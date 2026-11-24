@@ -46,7 +46,7 @@ export class PlaceOrderService {
   }
 
   /**
-   * @param ctx.origin adres strony z żądania - powrót z P24 i powiadomienia trafiają do tego samego wdrożenia (także podglądów)
+   * @param ctx.origin adres strony z żądania - powrót z bramki trafia do tego samego wdrożenia (także podglądów)
    * @param ctx.clientHash skrót IP klienta - limit nieopłaconych rezerwacji (MAX_PENDING_PER_CLIENT)
    */
   async place(body: unknown, ctx: { origin: string; clientHash: string | null }): Promise<PlacedOrder> {

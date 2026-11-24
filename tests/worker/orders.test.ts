@@ -51,7 +51,7 @@ test('zamówienie: pozycje - duplikaty, ilości spoza zakresu, za dużo linii, p
   }
 });
 
-test('zamówienie: kwota poniżej minimum P24 (produkt za 0 zł) → błąd pozycji, nie 502 z P24', () => {
+test('zamówienie: kwota poniżej minimum bramki (produkt za 0 zł) → błąd pozycji, nie 502 z bramki', () => {
   const free = { gratis: ['Gratis', 0, 5, '/x/', ''] as [string, number, number, string, string] };
   assert.throws(() => parseOrderRequest({ ...ORDER_BODY, items: [{ id: 'gratis', qty: 1 }] }, free, { shipping: 0, promo2plus1: false }), ValidationError);
 });

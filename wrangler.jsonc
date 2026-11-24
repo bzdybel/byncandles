@@ -12,7 +12,7 @@
     "not_found_handling": "404-page",
     "run_worker_first": ["/api/*", "/katalog.json"]
   },
-  // Zamówienia, dziennik zdarzeń i powiadomienia P24. Utworzenie: `npx wrangler d1 create byncandles`
+  // Zamówienia, dziennik zdarzeń i powiadomienia HotPay. Utworzenie: `npx wrangler d1 create byncandles`
   // → wklej database_id poniżej; schemat: `npm run db:migrate`.
   "d1_databases": [
     {
@@ -29,7 +29,7 @@
     { "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
     { "name": "READ_LIMITER", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } }
   ],
-  // Co 10 min: zgubione powiadomienia P24, wygasłe rezerwacje, ponowienie przesyłek i e-maili (worker/jobs/).
+  // Co 10 min: zgubione powiadomienia HotPay, wygasłe rezerwacje, ponowienie przesyłek i e-maili (worker/jobs/).
   "triggers": { "crons": ["*/10 * * * *"] },
   // Logi Workera (JSON z correlationId) w Cloudflare → Workers → byncandles → Logs.
   "observability": { "enabled": true, "head_sampling_rate": 1 },

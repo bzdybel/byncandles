@@ -2,9 +2,9 @@
  * Podgląd zamówień dla sklepu / dewelopera (Basic auth i limit żądań - w routerze, worker/index.ts):
  *
  *   GET  /api/admin/orders?status=PAID&limit=20   lista ostatnich zamówień z problemami
- *   GET  /api/admin/orders/BN-7K3Q9X              zamówienie + pozycje + dziennik + surowe powiadomienia P24
+ *   GET  /api/admin/orders/BN-7K3Q9X              zamówienie + pozycje + dziennik + surowe powiadomienia płatności
  *   POST /api/admin/orders/BN-7K3Q9X/retry        ponów brakujące kroki (przesyłka, e-maile) po naprawie przyczyny
- *   POST /api/admin/orders/BN-7K3Q9X/check-payment  zapytaj P24 o stan płatności („klient pisze, że zapłacił”)
+ *   POST /api/admin/orders/BN-7K3Q9X/check-payment  zapytaj HotPay o stan płatności („klient pisze, że zapłacił”)
  *
  * `correlationIds` w odpowiedzi = filtry do Cloudflare → Workers → Logs (pełne logi ze stosem błędów).
  */

@@ -9,11 +9,11 @@ MOCK_EMAIL=1
 ADMIN_PASSWORD=lokalne-haslo
 SHOP_EMAIL=sklep@example.com
 
-# Sandbox Przelewy24 (usuń MOCK_PAYMENTS): https://panel.przelewy24.pl → konto testowe
-# SANDBOX=1
-# P24_MERCHANT_ID=
-# P24_API_KEY=
-# P24_CRC=
+# HotPay (usuń MOCK_PAYMENTS) - nie ma sandboxa: prawdziwa bramka, prawdziwe pieniądze.
+# Powiadomienia nie dotrą do localhost - bez nich zamówienie opłaci tylko HOTPAY_API_KEY (strona powrotu).
+# HOTPAY_SECRET=
+# HOTPAY_NOTIFY_PASSWORD=
+# HOTPAY_API_KEY=
 
 # Sandbox ShipX (usuń MOCK_INPOST): https://sandbox-manager.paczkomaty.pl
 # SHIPX_TOKEN=

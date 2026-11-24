@@ -1,4 +1,4 @@
-/** Port płatności: Przelewy24 na produkcji/sandboxie, noop lokalnie (MOCK_PAYMENTS=1). */
+/** Port płatności: HotPay na produkcji, noop lokalnie (MOCK_PAYMENTS=1). */
 
 export interface RegisterPaymentInput {
   sessionId: string;
@@ -8,20 +8,30 @@ export interface RegisterPaymentInput {
   client: string;
   phone: string;
   urlReturn: string;
+  /** Adres powiadomień - dostawcy, którzy przyjmują go per transakcja (HotPay: ustawiany w panelu usługi). */
   urlStatus: string;
 }
 
 /** Powiadomienie o wpłacie po sprawdzeniu podpisu, w formie niezależnej od dostawcy. */
 export interface PaymentNotification {
   sessionId: string;
-  reference: string; // orderId transakcji u dostawcy
+  reference: string; // identyfikator płatności u dostawcy
   amount: number;
   currency: string;
 }
 
 export type ParsedNotification =
-  | { valid: true; notification: PaymentNotification }
+  /** Podpis poprawny, wpłata przyjęta. */
+  | { valid: true; paid: true; notification: PaymentNotification }
+  /** Podpis poprawny, ale to nie wpłata (np. HotPay PENDING / FAILURE) - odnotowujemy, nie opłacamy. */
+  | { valid: true; paid: false; sessionId: string; reference: string; providerStatus: string }
   | { valid: false; reason: string; sessionId?: string; reference?: string };
+
+/** Zamówienie (sessionId) i płatność (reference), których dotyczy powiadomienie - także odrzucone. */
+export function notificationIds(p: ParsedNotification): { sessionId?: string; reference?: string } {
+  if (p.valid && p.paid) return { sessionId: p.notification.sessionId, reference: p.notification.reference };
+  return { sessionId: p.sessionId, reference: p.reference };
+}
 
 export type ProviderPaymentState =
   | { state: 'unpaid'; providerStatus: unknown }
@@ -33,7 +43,9 @@ export interface PaymentProvider {
   register(input: RegisterPaymentInput): Promise<{ redirectUrl: string }>;
   /** Sprawdza podpis surowego powiadomienia - bez tego każdy mógłby „opłacić” zamówienie. */
   parseNotification(rawBody: string): Promise<ParsedNotification>;
-  /** Potwierdza transakcję u dostawcy - dopiero wtedy pieniądze są zaksięgowane. */
+  /** Surowe powiadomienie bez sekretów - do zapisu w bazie (webhook_events). */
+  redact?(rawBody: string): string;
+  /** Potwierdza transakcję u dostawcy, jeśli ten tego wymaga (HotPay: nie). */
   verify(n: PaymentNotification): Promise<void>;
   /** Stan transakcji u dostawcy - zadanie cykliczne łapie zgubione powiadomienia. */
   status(sessionId: string): Promise<ProviderPaymentState>;

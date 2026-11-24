@@ -23,9 +23,12 @@ export const NAV = [
  * Usuń stronę z listy, gdy dostanie docelową treść.
  */
 export const NOINDEX_PATHS: readonly string[] = [
-  '/dostawa-i-zwroty/',
-  '/regulamin/',
-  '/polityka-prywatnosci/',
   '/zamowienie/',
   '/zamowienie/dziekuje/',
 ];
+
+/**
+ * Data, od której obowiązuje bieżąca wersja regulaminu i polityki prywatności.
+ * Zmieniasz treść dokumentu - zmień datę (zamówienia złożone wcześniej podlegają poprzedniej wersji).
+ */
+export const LEGAL_EFFECTIVE = '24 listopada 2026';

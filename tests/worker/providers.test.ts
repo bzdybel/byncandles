@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { p24Sign, Przelewy24Provider } from '../../worker/payments/Przelewy24Provider.ts';
+import { fromKwota, hotpayHash, HotPayProvider, toKwota } from '../../worker/payments/HotPayProvider.ts';
 import { shipmentBody, ShipXProvider } from '../../worker/shipping/ShipXProvider.ts';
 import { ProviderError } from '../../worker/errors/AppError.ts';
 import { InPostPoints } from '../../worker/shipping/PointsDirectory.ts';
 import { callProvider } from '../../worker/utils/providerHttp.ts';
 
-const cfg = { merchantId: 11111, posId: 11111, apiKey: 'key', crc: 'crc123', sandbox: true };
+const cfg = { secret: 'sekret', notifyPassword: 'haslo' };
 type Call = { url: string; init: RequestInit };
 function mockFetch(responses: Array<[number, unknown]>) {
   const calls: Call[] = [];
@@ -19,51 +19,74 @@ function mockFetch(responses: Array<[number, unknown]>) {
   return { fn, calls };
 }
 
-test('P24: podpis = SHA-384 z JSON-a bez escapowania „/” i polskich znaków', async () => {
-  const fields = { sessionId: 'a/ż', merchantId: 1, amount: 100, currency: 'PLN', crc: 'x' };
-  const expected = createHash('sha384').update('{"sessionId":"a/ż","merchantId":1,"amount":100,"currency":"PLN","crc":"x"}').digest('hex');
-  assert.equal(await p24Sign(fields), expected);
+test('HotPay: kwoty grosze ↔ zł bez błędów zaokrągleń', () => {
+  assert.deepEqual([toKwota(5499), toKwota(100), toKwota(5), toKwota(4000)], ['54.99', '1.00', '0.05', '40.00']);
+  assert.deepEqual(['54.99', '54,9', '54', '0.05'].map(fromKwota), [5499, 5490, 5400, 5]);
+  assert.deepEqual(['', 'abc', '1.234', '-5'].map(fromKwota), [undefined, undefined, undefined, undefined]);
 });
 
-test('P24: rejestracja wysyła podpisaną transakcję i zwraca adres bramki sandbox', async () => {
-  const { fn, calls } = mockFetch([[200, { data: { token: 'TOKEN' } }]]);
-  const p24 = new Przelewy24Provider(cfg, fn);
-  const { redirectUrl } = await p24.register({
-    sessionId: 's1', amount: 5499, description: 'd', email: 'a@b.pl', client: 'Anna', phone: '600100200', urlReturn: 'https://x/r', urlStatus: 'https://x/s',
+test('HotPay: podpis = SHA-256 z pól sklejonych „;”', async () => {
+  assert.equal(await hotpayHash(['a', 'b', 'ż']), createHash('sha256').update('a;b;ż').digest('hex'));
+});
+
+test('HotPay: INIT wysyła podpisany formularz i zwraca adres bramki', async () => {
+  const { fn, calls } = mockFetch([[200, { STATUS: true, URL: 'https://platnosc.hotpay.pl/x/TOKEN' }]]);
+  const { redirectUrl } = await new HotPayProvider(cfg, fn).register({
+    sessionId: 's1', amount: 5499, description: 'Zamówienie BN-1', email: 'a@b.pl', client: 'Anna', phone: '600100200', urlReturn: 'https://x/r', urlStatus: 'https://x/s',
   });
-  assert.equal(redirectUrl, 'https://sandbox.przelewy24.pl/trnRequest/TOKEN');
-  const body = JSON.parse(String(calls[0].init.body));
-  assert.equal(calls[0].url, 'https://sandbox.przelewy24.pl/api/v1/transaction/register');
-  assert.equal(body.sign, await p24Sign({ sessionId: 's1', merchantId: 11111, amount: 5499, currency: 'PLN', crc: 'crc123' }));
-  assert.equal(body.timeLimit, 30);
+  assert.equal(redirectUrl, 'https://platnosc.hotpay.pl/x/TOKEN');
+  assert.equal(calls[0].url, 'https://platnosc.hotpay.pl/');
+  const body = calls[0].init.body as FormData;
+  assert.deepEqual([body.get('TYP'), body.get('KWOTA'), body.get('ID_ZAMOWIENIA'), body.get('ADRES_WWW')], ['INIT', '54.99', 's1', 'https://x/r']);
+  assert.equal(body.get('HASH'), await hotpayHash(['haslo', '54.99', 'Zamówienie BN-1', 'https://x/r', 's1', 'sekret']));
 });
 
-test('P24: błąd rejestracji → ProviderError z odpowiedzią P24 (do dziennika)', async () => {
-  const { fn } = mockFetch([[400, { error: 'Incorrect CRC', code: 400 }]]);
-  await assert.rejects(new Przelewy24Provider(cfg, fn).register({} as never), (e: unknown) => e instanceof ProviderError && /Incorrect CRC/.test(JSON.stringify(e.details)));
+test('HotPay: odmowa INIT → ProviderError z komunikatem HotPay (do dziennika)', async () => {
+  const { fn } = mockFetch([[200, { STATUS: false, WIADOMOSC: 'Niepoprawny HASH' }]]);
+  await assert.rejects(new HotPayProvider(cfg, fn).register({ sessionId: 's', amount: 100 } as never), (e: unknown) => e instanceof ProviderError && /Niepoprawny HASH/.test(e.message));
 });
 
-async function notification(overrides: Record<string, unknown> = {}) {
-  const n = { merchantId: 11111, posId: 11111, sessionId: 's1', amount: 5499, originAmount: 5499, currency: 'PLN', orderId: 777, methodId: 25, statement: 'p24-A1', ...overrides };
-  const sign = await p24Sign({ ...n, crc: 'crc123' } as Record<string, string | number>);
-  return { ...n, sign };
+async function notification(overrides: Record<string, string> = {}, password = 'haslo') {
+  const n = { KWOTA: '54.99', ID_PLATNOSCI: 'HP-1', ID_ZAMOWIENIA: 's1', STATUS: 'SUCCESS', SECURE: 'sec', SEKRET: 'sekret', ...overrides };
+  return { ...n, HASH: await hotpayHash([password, n.KWOTA, n.ID_PLATNOSCI, n.ID_ZAMOWIENIA, n.STATUS, n.SECURE, n.SEKRET]) };
 }
 
-test('P24: powiadomienie - poprawny podpis przechodzi, podrobiony nie', async () => {
-  const p24 = new Przelewy24Provider(cfg);
-  const ok = await p24.parseNotification(JSON.stringify(await notification()));
-  assert.deepEqual(ok, { valid: true, notification: { sessionId: 's1', reference: '777', amount: 5499, currency: 'PLN' } });
-  const forged = { ...(await notification()), amount: 1 };
-  assert.deepEqual(await p24.parseNotification(JSON.stringify(forged)), { valid: false, reason: 'bad_signature', sessionId: 's1', reference: '777' });
-  assert.equal((await p24.parseNotification('nie json')).valid, false);
+test('HotPay: powiadomienie - poprawny podpis przechodzi, podrobiony nie', async () => {
+  const hp = new HotPayProvider(cfg);
+  assert.deepEqual(await hp.parseNotification(JSON.stringify(await notification())), {
+    valid: true, paid: true, notification: { sessionId: 's1', reference: 'HP-1', amount: 5499, currency: 'PLN' },
+  });
+  const forged = { ...(await notification()), KWOTA: '0.01' };
+  assert.deepEqual(await hp.parseNotification(JSON.stringify(forged)), { valid: false, reason: 'bad_signature', sessionId: 's1', reference: 'HP-1' });
+  assert.equal((await hp.parseNotification(JSON.stringify(await notification({}, 'zgadniete')))).valid, false, 'podpis innym hasłem');
+  assert.equal((await hp.parseNotification('nie json')).valid, false);
 });
 
-test('P24: stan transakcji - 2 opłacona, 1 do weryfikacji, 404 brak', async () => {
-  const { fn } = mockFetch([[200, { data: { status: 2, orderId: 9, amount: 100 } }], [200, { data: { status: 1, orderId: 9, amount: 100 } }], [404, {}]]);
-  const p24 = new Przelewy24Provider(cfg, fn);
-  assert.equal((await p24.status('s')).state, 'paid');
-  assert.equal((await p24.status('s')).state, 'paid_unverified');
-  assert.equal((await p24.status('s')).state, 'unpaid');
+test('HotPay: powiadomienie bez podpisu, z obcej usługi albo niepełne → odrzucone; PENDING/FAILURE → bez opłacenia', async () => {
+  const hp = new HotPayProvider(cfg);
+  const n = await notification();
+  assert.equal((await hp.parseNotification(JSON.stringify({ ...n, HASH: undefined }))).valid, false);
+  assert.equal((await hp.parseNotification('null')).valid, false);
+  assert.deepEqual(await hp.parseNotification(JSON.stringify(await notification({ SEKRET: 'obca' }))), { valid: false, reason: 'service_mismatch', sessionId: 's1', reference: 'HP-1' });
+  assert.deepEqual(await hp.parseNotification(JSON.stringify(await notification({ STATUS: 'FAILURE' }))), {
+    valid: true, paid: false, sessionId: 's1', reference: 'HP-1', providerStatus: 'FAILURE',
+  });
+  assert.equal((await hp.parseNotification(JSON.stringify(await notification({ KWOTA: 'dużo' })))).valid, false);
+  assert.doesNotMatch(hp.redact(JSON.stringify(n)), /"sekret"/, 'sekret usługi nie trafia do bazy');
+});
+
+test('HotPay: stan transakcji - bez klucza API wyłączony; SUCCESS opłacona; brak transakcji nieopłacona', async () => {
+  assert.deepEqual(await new HotPayProvider(cfg).status('s'), { state: 'unpaid', providerStatus: 'status_api_disabled' });
+  const { fn, calls } = mockFetch([
+    [200, { STATUS: true, TRANSAKCJE: [{ ID_PLATNOSCI: 'HP-9', KWOTA: '1.00', STATUS: 'SUCCESS' }] }],
+    [200, { STATUS: true, TRANSAKCJE: [{ ID_PLATNOSCI: 'HP-9', KWOTA: '1.00', STATUS: 'PENDING' }] }],
+    [200, { STATUS: false, WIADOMOSC: 'Brak transakcji' }],
+  ]);
+  const hp = new HotPayProvider({ ...cfg, apiKey: 'api' }, fn);
+  assert.deepEqual(await hp.status('s'), { state: 'paid', reference: 'HP-9', amount: 100, providerStatus: 'SUCCESS' });
+  assert.equal((await hp.status('s')).state, 'unpaid');
+  assert.equal((await hp.status('s')).state, 'unpaid');
+  assert.equal((calls[0].init.body as FormData).get('ID_ZAMOWIENIA'), 's');
 });
 
 test('ShipX: przesyłka paczkomatowa z imieniem, nazwiskiem i kodem paczkomatu', async () => {
@@ -83,16 +106,6 @@ test('dostawca: zawieszone API → ProviderError „timeout” zamiast wisząceg
   const keepAlive = setTimeout(() => {}, 1000); // w Node timer AbortSignal.timeout nie podtrzymuje procesu
   await assert.rejects(callProvider('x', 'https://x', {}, hanging, 20), (e: unknown) => e instanceof ProviderError && /timeout after 20 ms/.test(e.message));
   clearTimeout(keepAlive);
-});
-
-test('P24: powiadomienie bez podpisu, z obcym merchantem albo niepełne → odrzucone', async () => {
-  const p24 = new Przelewy24Provider(cfg);
-  const n = await notification();
-  assert.equal((await p24.parseNotification(JSON.stringify({ ...n, sign: undefined }))).valid, false);
-  assert.equal((await p24.parseNotification('null')).valid, false);
-  assert.deepEqual(await p24.parseNotification(JSON.stringify({ ...n, amount: '5499' })), { valid: false, reason: 'invalid_payload', sessionId: 's1', reference: '777' }, 'kwota jako tekst');
-  const foreign = await notification({ merchantId: 999 });
-  assert.deepEqual(await p24.parseNotification(JSON.stringify(foreign)), { valid: false, reason: 'merchant_mismatch', sessionId: 's1', reference: '777' });
 });
 
 test('paczkomaty: 200 istnieje, 404 nie istnieje, awaria API = nie wiadomo (nie blokuje)', async () => {

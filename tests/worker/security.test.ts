@@ -6,7 +6,7 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../../worker/index.ts';
 import { MAX_PENDING_PER_CLIENT } from '../../worker/domain/order.ts';
-import { adminAuth, assets, CATALOG, captureConsole, ORDER_BODY, rateLimiter, routeFetch, testEnv } from './helpers.ts';
+import { adminAuth, assets, CATALOG, captureConsole, HOTPAY_ENV, hotpayFetch, ORDER_BODY, rateLimiter, routeFetch, testEnv } from './helpers.ts';
 
 const ORIGIN = 'https://sklep.test';
 const ctx = { waitUntil: () => {} };
@@ -67,12 +67,12 @@ test('A3: rotacja IP - Turnstile wymagany, gdy skonfigurowany; awaria Turnstile 
 });
 
 test('A4: śmieciowe powiadomienia nie zapisują się w bazie; dotyczące zamówienia - tak (z surową treścią)', async () => {
-  const env = testEnv({ MOCK_PAYMENTS: undefined, P24_MERCHANT_ID: '11111', P24_API_KEY: 'k', P24_CRC: 'crc' });
-  for (let i = 0; i < 20; i++) await post(env, '/api/payments/webhook', { sessionId: crypto.randomUUID(), junk: 'x'.repeat(5000) });
+  const env = testEnv(HOTPAY_ENV);
+  for (let i = 0; i < 20; i++) await post(env, '/api/payments/webhook', { ID_ZAMOWIENIA: crypto.randomUUID(), junk: 'x'.repeat(5000) });
   assert.equal(count(env, 'SELECT COUNT(*) AS n FROM webhook_events'), 0);
-  globalThis.fetch = routeFetch([['/transaction/register', 200, { data: { token: 'T' } }]]);
+  globalThis.fetch = hotpayFetch();
   const { orderId } = await (await post(env, '/api/orders', ORDER_BODY, ip(8))).json();
-  assert.equal((await post(env, '/api/payments/webhook', { sessionId: orderId, sign: 'zly' })).status, 400);
+  assert.equal((await post(env, '/api/payments/webhook', { ID_ZAMOWIENIA: orderId, HASH: 'zly' })).status, 400);
   assert.equal(count(env, "SELECT COUNT(*) AS n FROM webhook_events WHERE outcome = 'REJECTED'"), 1);
   assert.equal((await post(env, '/api/payments/webhook', 'x'.repeat(9000))).status, 413);
 });
@@ -87,7 +87,7 @@ test('A5: e-mail z kilkoma adresami / nawiasami odrzucony (Resend wysłałby do 
 
 test('A6: MOCK_PAYMENTS poza sandboxem ignorowane - bez opłacania zamówień jednym żądaniem', async () => {
   const env = testEnv({ SANDBOX: undefined });
-  assert.equal((await post(env, '/api/orders', ORDER_BODY, ip(10))).status, 503, 'brak P24 = sklep nie przyjmuje zamówień');
+  assert.equal((await post(env, '/api/orders', ORDER_BODY, ip(10))).status, 503, 'brak HotPay = sklep nie przyjmuje zamówień');
   env.DB.raw.exec(`INSERT INTO orders (id, number, status, correlation_id, created_at, customer_name, email, phone, delivery_point_id, items_total, discount, delivery_cost, total)
     VALUES ('11111111-1111-4111-8111-111111111111', 'BN-OLD', 'PAYMENT_PENDING', 'c', ${Date.now()}, 'A B', 'a@b.pl', '600100200', 'KRA01M', 5499, 0, 0, 5499)`);
   const forged = { sessionId: '11111111-1111-4111-8111-111111111111', reference: 'free', amount: 5499, currency: 'PLN' };

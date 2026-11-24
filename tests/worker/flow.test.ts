@@ -1,17 +1,16 @@
 /**
  * Pełny przepływ przez worker/index.ts: zamówienie → płatność → przesyłka → e-maile → dziennik.
- * Adaptery noop (jak lokalnie) albo prawdziwe P24/ShipX z podmienionym fetch.
+ * Adaptery noop (jak lokalnie) albo prawdziwe HotPay/ShipX z podmienionym fetch.
  */
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../../worker/index.ts';
-import { p24Sign } from '../../worker/payments/Przelewy24Provider.ts';
 import { reconcileOrders } from '../../worker/jobs/ReconcileOrdersJob.ts';
 import { createServices } from '../../worker/services/init.ts';
 import { createLogger } from '../../worker/utils/logger.ts';
 import { OrderEvent } from '../../worker/domain/events.ts';
 import { MAX_ATTEMPTS } from '../../worker/domain/order.ts';
-import { adminAuth, captureConsole, ORDER_BODY, rateLimiter, routeFetch, testEnv } from './helpers.ts';
+import { adminAuth, captureConsole, HOTPAY_ENV, hotpayFetch, hotpayNotification, ORDER_BODY, rateLimiter, routeFetch, testEnv } from './helpers.ts';
 
 const ORIGIN = 'https://sklep.test';
 /** Zadania w tle (waitUntil) - `settle()` czeka na ich koniec, jak runtime Workers po odpowiedzi. */
@@ -135,112 +134,117 @@ test('ponowna próba z tej samej przeglądarki zwalnia sztukę poprzedniego zam�
   assert.equal(old.events.at(-1).type, OrderEvent.ORDER_CANCELED_BY_RETRY);
 });
 
-const P24_ENV = { MOCK_PAYMENTS: undefined, P24_MERCHANT_ID: '11111', P24_API_KEY: 'k', P24_CRC: 'crc' };
+const HOTPAY_API = { ...HOTPAY_ENV, HOTPAY_API_KEY: 'klucz-api' };
+const webhook = (env: TestEnv, form: FormData) => call(env, '/api/payments/webhook', { method: 'POST', body: form });
 
-test('P24: brak konfiguracji → 503, zamówienia nie są przyjmowane bez płatności', async () => {
+test('HotPay: brak konfiguracji → 503, zamówienia nie są przyjmowane bez płatności', async () => {
   const env = testEnv({ MOCK_PAYMENTS: undefined });
   const res = await post(env, '/api/orders', ORDER_BODY);
   assert.equal(res.status, 503);
   assert.equal(env.DB.raw.prepare('SELECT COUNT(*) AS n FROM orders').get()?.n, 0);
 });
 
-test('P24: awaria rejestracji płatności → 502, sztuki zwolnione, błąd w dzienniku', async () => {
-  const env = testEnv(P24_ENV);
-  globalThis.fetch = routeFetch([['/transaction/register', 400, { error: 'Incorrect CRC' }]]);
+test('HotPay: odmowa utworzenia płatności → 502, sztuki zwolnione, błąd w dzienniku', async () => {
+  const env = testEnv(HOTPAY_ENV);
+  globalThis.fetch = routeFetch([['platnosc.hotpay.pl', 200, { STATUS: false, WIADOMOSC: 'Usługa nieaktywna' }]]);
   const res = await post(env, '/api/orders', { ...ORDER_BODY, items: [{ id: 'muszla', qty: 1 }] });
   assert.equal(res.status, 502);
   const [{ number }] = env.DB.raw.prepare('SELECT number FROM orders').all() as Array<{ number: string }>;
   const detail = await admin(env, number);
   assert.equal(detail.order.status, 'FAILED');
   assert.equal(detail.events.at(-1).type, OrderEvent.PAYMENT_REGISTER_FAILED);
-  assert.match(JSON.stringify(detail.events.at(-1).data), /Incorrect CRC/);
+  assert.match(JSON.stringify(detail.events.at(-1).data), /Usługa nieaktywna/);
   assert.ok((await (await call(env, '/katalog.json')).json()).muszla, 'sztuka wraca do sprzedaży');
 });
 
-async function p24Order(env: TestEnv) {
-  globalThis.fetch = routeFetch([['/transaction/register', 200, { data: { token: 'T' } }], ['/transaction/verify', 200, { data: { status: 'success' } }]]);
-  const { orderId, number } = await (await post(env, '/api/orders', ORDER_BODY)).json();
-  const total = 4000 + 1499;
-  const n = { merchantId: 11111, posId: 11111, sessionId: orderId, amount: total, originAmount: total, currency: 'PLN', orderId: 555, methodId: 1, statement: 's' };
-  return { orderId, number, n, signed: async (o = n) => ({ ...o, sign: await p24Sign({ ...o, crc: 'crc' }) }) };
+async function hotpayOrder(env: TestEnv) {
+  globalThis.fetch = hotpayFetch();
+  const res = await post(env, '/api/orders', ORDER_BODY);
+  const { orderId, number, redirect } = await res.json();
+  assert.equal(redirect, 'https://platnosc.hotpay.pl/platnosc/T');
+  const paid = { KWOTA: '54.99', ID_PLATNOSCI: 'HP-555', ID_ZAMOWIENIA: orderId, STATUS: 'SUCCESS' }; // 40 zł + 14,99 zł dostawa
+  return { orderId, number, paid };
 }
 
-test('P24: podrobione powiadomienie odrzucone i zapisane z surową treścią; prawdziwe opłaca; powtórka bez skutków', async () => {
-  const env = testEnv(P24_ENV);
-  const { number, n, signed } = await p24Order(env);
-  assert.equal((await post(env, '/api/payments/webhook', { ...n, sign: 'zly' })).status, 400);
-  assert.equal((await post(env, '/api/payments/webhook', await signed())).status, 200);
-  assert.equal((await post(env, '/api/payments/webhook', await signed())).status, 200);
+test('HotPay: podrobione powiadomienie odrzucone (zapis bez sekretu); prawdziwe opłaca; powtórka bez skutków', async () => {
+  const env = testEnv(HOTPAY_ENV);
+  const { number, paid } = await hotpayOrder(env);
+  assert.equal((await webhook(env, await hotpayNotification(paid, { hash: 'zly' }))).status, 400);
+  assert.equal((await webhook(env, await hotpayNotification(paid))).status, 200);
+  assert.equal((await webhook(env, await hotpayNotification(paid))).status, 200);
 
   const detail = await admin(env, number);
   assert.equal(detail.order.status, 'PAID');
-  assert.equal(detail.order.paymentReference, '555');
+  assert.equal(detail.order.paymentReference, 'HP-555');
   assert.deepEqual(detail.webhooks.map((w: { outcome: string }) => w.outcome), ['REJECTED', 'ACCEPTED', 'DUPLICATE']);
-  assert.match(detail.webhooks[0].rawPayload, /"sign":"zly"/);
+  assert.match(detail.webhooks[0].rawPayload, /"HASH":"zly"/);
+  assert.ok(detail.webhooks.every((w: { rawPayload: string }) => !w.rawPayload.includes(HOTPAY_ENV.HOTPAY_SECRET)), 'sekret usługi nie ląduje w bazie');
   assert.equal(types(detail).filter((t) => t === OrderEvent.SHIPMENT_CREATED).length, 1, 'jedna przesyłka mimo powtórki');
 });
 
-test('P24: kwota niezgodna z zamówieniem → nie opłacamy, P24 ponowi; nieudana weryfikacja → 500', async () => {
-  const env = testEnv(P24_ENV);
-  const { number, n, signed } = await p24Order(env);
-  const res = await post(env, '/api/payments/webhook', await signed({ ...n, amount: 1, originAmount: 1 }));
-  assert.equal(res.status, 400);
-  globalThis.fetch = routeFetch([['/transaction/verify', 400, { error: 'bad' }]]);
-  assert.equal((await post(env, '/api/payments/webhook', await signed())).status, 502);
+test('HotPay: PENDING/FAILURE → 200 bez opłacenia; kwota niezgodna → nie opłacamy, HotPay ponowi', async () => {
+  const env = testEnv(HOTPAY_ENV);
+  const { number, paid } = await hotpayOrder(env);
+  assert.equal((await webhook(env, await hotpayNotification({ ...paid, STATUS: 'PENDING' }))).status, 200);
+  assert.equal((await webhook(env, await hotpayNotification({ ...paid, STATUS: 'FAILURE' }))).status, 200);
+  assert.equal((await webhook(env, await hotpayNotification({ ...paid, KWOTA: '0.01' }))).status, 400);
   const detail = await admin(env, number);
   assert.equal(detail.order.status, 'PAYMENT_PENDING');
+  assert.equal(types(detail).filter((t) => t === OrderEvent.WEBHOOK_NOT_PAID).length, 2);
   assert.ok(types(detail).includes(OrderEvent.PAYMENT_AMOUNT_MISMATCH));
-  assert.ok(types(detail).includes(OrderEvent.PAYMENT_VERIFY_FAILED));
-  assert.deepEqual(detail.webhooks.map((w: { outcome: string }) => w.outcome), ['ERROR', 'ERROR']);
+  assert.deepEqual(detail.webhooks.map((w: { outcome: string }) => w.outcome), ['IGNORED', 'IGNORED', 'ERROR']);
 });
 
-test('P24: powiadomienie zginęło → cron pyta P24 i opłaca; nieopłacone po rezerwacji → EXPIRED', async () => {
-  const env = testEnv(P24_ENV);
-  const paid = await p24Order(env);
+test('HotPay: powiadomienie zginęło → cron pyta API HotPay i opłaca; nieopłacone po rezerwacji → EXPIRED', async () => {
+  const env = testEnv(HOTPAY_API);
+  const paid = await hotpayOrder(env);
   const unpaid = await (await post(env, '/api/orders', { ...ORDER_BODY, items: [{ id: 'muszla', qty: 1 }] })).json();
   env.DB.raw.prepare('UPDATE orders SET created_at = created_at - ?').run(2 * 60 * 60_000); // 2 h temu
-  globalThis.fetch = routeFetch([
-    [`/by/sessionId/${paid.orderId}`, 200, { data: { status: 2, orderId: 555, amount: 5499 } }],
-    [`/by/sessionId/${unpaid.orderId}`, 404, {}],
-  ]);
+  globalThis.fetch = hotpayFetch({ [paid.orderId]: '54.99' });
   const stats = await reconcileOrders(services(env));
   assert.deepEqual([stats.paid, stats.expired, stats.failed], [1, 1, 0]);
   assert.equal((await admin(env, paid.number)).order.status, 'PAID');
   assert.equal((await admin(env, unpaid.number)).order.status, 'EXPIRED');
 });
 
-test('P24: powiadomienie nie dociera (np. localhost) → strona powrotu pyta P24 i pokazuje „opłacone”', async () => {
-  const env = testEnv(P24_ENV);
-  const { orderId, number } = await p24Order(env);
-  globalThis.fetch = routeFetch([[`/by/sessionId/${orderId}`, 200, { data: { status: 0, orderId: 0, amount: 0 } }]]);
+test('HotPay bez klucza API: cron wygasza nieopłacone, a spóźnione powiadomienie i tak opłaca (z ostrzeżeniem)', async () => {
+  const env = testEnv(HOTPAY_ENV);
+  const { number, paid } = await hotpayOrder(env);
+  env.DB.raw.prepare('UPDATE orders SET created_at = created_at - ?').run(2 * 60 * 60_000);
+  assert.equal((await reconcileOrders(services(env))).expired, 1);
+  assert.equal((await webhook(env, await hotpayNotification(paid))).status, 200);
+  const detail = await admin(env, number);
+  assert.equal(detail.order.status, 'PAID');
+  assert.ok(types(detail).includes(OrderEvent.PAID_AFTER_EXPIRY), 'sklep sprawdzi, czy sztuka jest jeszcze na stanie');
+});
+
+test('HotPay: powiadomienie nie dociera → strona powrotu pyta API HotPay i pokazuje „opłacone”', async () => {
+  const env = testEnv(HOTPAY_API);
+  const { orderId, number } = await hotpayOrder(env);
   assert.equal((await (await call(env, `/api/orders/${orderId}`)).json()).status, 'pending', 'jeszcze nie zapłacone');
 
-  globalThis.fetch = routeFetch([]); // P24 niedostępne - strona działa, status z bazy, ostrzeżenie w logach
+  globalThis.fetch = routeFetch([]); // HotPay niedostępny - strona działa, status z bazy, ostrzeżenie w logach
   const down = await call(env, `/api/orders/${orderId}`);
   assert.deepEqual([down.status, (await down.json()).status], [200, 'pending']);
   assert.ok(con.logs.some((l) => l.level === 'warn' && l.message === 'Payment check on return page failed'));
 
-  globalThis.fetch = routeFetch([
-    [`/by/sessionId/${orderId}`, 200, { data: { status: 1, orderId: 555, amount: 5499 } }],
-    ['/transaction/verify', 200, { data: { status: 'success' } }],
-  ]);
+  globalThis.fetch = hotpayFetch({ [orderId]: '54.99' });
   assert.equal((await (await call(env, `/api/orders/${orderId}`)).json()).status, 'paid');
   assert.equal(background.length, 1, 'przesyłka i e-maile w tle - klient nie czeka na ShipX i Resend');
 
   await settle();
   const detail = await admin(env, number);
-  assert.equal(detail.order.paymentReference, '555');
+  assert.equal(detail.order.paymentReference, 'HP-555');
   const checked = detail.events.find((e: { type: string }) => e.type === OrderEvent.PAYMENT_CONFIRMED_BY_CHECK);
   assert.deepEqual([checked.level, checked.data.source], ['info', 'return_page']);
   assert.ok(!types(detail).includes(OrderEvent.PAYMENT_RECOVERED), '„recovered” tylko dla crona (anomalia)');
-  assert.ok(types(detail).includes(OrderEvent.PAYMENT_VERIFIED), 'wpłata wstępna potwierdzona w P24');
   assert.ok(types(detail).includes(OrderEvent.SHIPMENT_CREATED) && detail.order.emailSentAt, 'realizacja po odpowiedzi');
 });
 
-test('admin: „klient pisze, że zapłacił” → sprawdzenie płatności w P24 na żądanie', async () => {
-  const env = testEnv(P24_ENV);
-  const { orderId, number } = await p24Order(env);
-  globalThis.fetch = routeFetch([[`/by/sessionId/${orderId}`, 200, { data: { status: 2, orderId: 777, amount: 5499 } }]]);
+test('admin: „klient pisze, że zapłacił” → sprawdzenie płatności w HotPay na żądanie', async () => {
+  const env = testEnv(HOTPAY_API);
+  const { orderId, number } = await hotpayOrder(env);
+  globalThis.fetch = hotpayFetch({ [orderId]: '54.99' });
   const res = await call(env, `/api/admin/orders/${number}/check-payment`, { method: 'POST', headers: adminAuth });
   assert.equal((await res.json()).order.status, 'PAID');
   assert.equal((await call(env, `/api/admin/orders/${number}/check-payment`, { method: 'POST', headers: adminAuth })).status, 409, 'już opłacone');

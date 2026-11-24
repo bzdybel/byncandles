@@ -75,7 +75,7 @@ export function parseOrderRequest(body: unknown, catalog: Catalog, cfg: ShopConf
 
   const lines: OrderItem[] = items.data.map(({ id, qty }) => ({ productId: id, name: catalog[id][0], unitPrice: catalog[id][1], quantity: qty }));
   const sum = totals(lines.map((i) => ({ id: i.productId, price: i.unitPrice, qty: i.quantity })), cfg);
-  // P24 nie przyjmie transakcji poniżej 1 zł (np. produkt z ceną 0 w panelu).
+  // Bramka nie przyjmie transakcji poniżej 1 zł (np. produkt z ceną 0 w panelu).
   if (sum.total < MIN_ORDER_TOTAL) throw new ValidationError(['items']);
 
   const f = form.data;

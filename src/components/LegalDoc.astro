@@ -1,0 +1,61 @@
+---
+/**
+ * Układ dokumentu prawnego (regulamin, polityka prywatności): data obowiązywania, ramka „W skrócie”,
+ * spis treści z kotwicami i czytelna typografia. Treść dokumentu - w slocie (sekcje <section id="…"><h2>…).
+ */
+import Base from '../layouts/Base.astro';
+import { legal } from '../i18n/pl';
+import { fill } from '../lib/i18n';
+import { LEGAL_EFFECTIVE } from '../lib/site';
+
+interface Props {
+  title: string;
+  description: string;
+  /** Najważniejsze zasady prostym językiem - nad dokumentem (nie zastępuje jego treści). */
+  summary: string[];
+  toc: readonly { id: string; title: string }[];
+}
+const { title, description, summary, toc } = Astro.props;
+---
+<Base title={title} description={description}>
+  <article class="container section--tight doc">
+    <h1>{title}</h1>
+    <p class="t-muted t-small">{fill(legal.effective, { date: LEGAL_EFFECTIVE })}</p>
+
+    <aside class="summary" aria-labelledby="doc-summary">
+      <p class="overline" id="doc-summary">{legal.summary}</p>
+      <ul>{summary.map((s) => <li>{s}</li>)}</ul>
+    </aside>
+
+    <nav class="toc" aria-labelledby="doc-toc">
+      <p class="overline" id="doc-toc">{legal.toc}</p>
+      <ol>{toc.map((s) => <li><a href={`#${s.id}`}>{s.title}</a></li>)}</ol>
+    </nav>
+
+    <div class="body"><slot /></div>
+
+    <p class="t-small t-muted end">
+      {legal.save}<br />
+      {legal.questionsBefore}<a href="/kontakt/">{legal.questionsLink}</a>.
+    </p>
+  </article>
+</Base>
+
+<style>
+  .doc { max-width: 46rem; }
+  .summary { margin: var(--sp-6) 0; padding: var(--sp-5); background: var(--c-surface-alt); border-radius: var(--r-md); }
+  .summary ul { margin: 0; padding-left: 1.2em; display: grid; gap: var(--sp-2); }
+  .toc { margin-bottom: var(--sp-7); }
+  .toc ol { margin: 0; padding-left: 1.6em; columns: 2 16rem; column-gap: var(--sp-6); }
+  .toc li { break-inside: avoid; padding-block: var(--sp-1); }
+  .body :global(section) { scroll-margin-top: var(--sp-8); }
+  .body :global(h2) { font-size: var(--fs-xl); margin-top: var(--sp-8); }
+  .body :global(h3) { font-size: var(--fs-lg); margin-top: var(--sp-6); }
+  .body :global(ol), .body :global(ul) { padding-left: 1.4em; display: grid; gap: var(--sp-2); }
+  .body :global(ol ol), .body :global(ol ul) { margin-top: var(--sp-2); }
+  .body :global(.form) {
+    margin-top: var(--sp-5); padding: var(--sp-5); border: 1px dashed var(--c-border-strong); border-radius: var(--r-md);
+    background: var(--c-surface);
+  }
+  .end { margin-top: var(--sp-8); padding-top: var(--sp-5); border-top: 1px solid var(--c-border); }
+</style>

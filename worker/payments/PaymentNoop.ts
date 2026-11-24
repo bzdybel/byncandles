@@ -1,6 +1,6 @@
 /**
- * Płatności „na niby” do lokalnego rozwoju (MOCK_PAYMENTS=1): zamiast bramki P24 klient trafia na
- * /api/dev/payments/:id/complete, który wysyła powiadomienie tą samą ścieżką co prawdziwe P24
+ * Płatności „na niby” do lokalnego rozwoju (MOCK_PAYMENTS=1): zamiast bramki HotPay klient trafia na
+ * /api/dev/payments/:id/complete, który wysyła powiadomienie tą samą ścieżką co prawdziwy HotPay
  * (webhook → zapis w webhook_events → opłacenie → przesyłka → e-maile).
  */
 import * as z from 'zod/mini';
@@ -29,7 +29,7 @@ export class PaymentNoop implements PaymentProvider {
       return { valid: false, reason: 'invalid_json' };
     }
     const parsed = z.safeParse(noopNotification, json);
-    return parsed.success ? { valid: true, notification: parsed.data } : { valid: false, reason: 'invalid_payload' };
+    return parsed.success ? { valid: true, paid: true, notification: parsed.data } : { valid: false, reason: 'invalid_payload' };
   }
 
   async verify(_n: PaymentNotification) {}
@@ -40,7 +40,7 @@ export class PaymentNoop implements PaymentProvider {
 }
 
 /**
- * Brak skonfigurowanego dostawcy (np. usunięte klucze P24): każda operacja odrzucona. NIE noop - noop przyjmuje
+ * Brak skonfigurowanego dostawcy (np. usunięte klucze HotPay): każda operacja odrzucona. NIE noop - noop przyjmuje
  * powiadomienia bez podpisu, więc jako „zapas” pozwoliłby opłacić istniejące zamówienia jednym żądaniem.
  */
 export class PaymentUnavailable implements PaymentProvider {

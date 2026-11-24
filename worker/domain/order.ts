@@ -4,14 +4,14 @@
  */
 
 export const OrderStatus = {
-  /** Zapisane, sztuki zarezerwowane, transakcja w P24 jeszcze niezarejestrowana. */
+  /** Zapisane, sztuki zarezerwowane, płatność u dostawcy jeszcze niezarejestrowana. */
   CREATED: 'CREATED',
   /** Klient przekierowany do płatności. */
   PAYMENT_PENDING: 'PAYMENT_PENDING',
   PAID: 'PAID',
   /** Nie udało się zarejestrować płatności - sztuki zwolnione. */
   FAILED: 'FAILED',
-  /** Nieopłacone w czasie rezerwacji (potwierdzone w P24 przez zadanie cykliczne). */
+  /** Nieopłacone w czasie rezerwacji (wygaszone przez zadanie cykliczne). */
   EXPIRED: 'EXPIRED',
   /** Zastąpione nową próbą z tej samej przeglądarki albo anulowane ręcznie. */
   CANCELED: 'CANCELED',
@@ -25,13 +25,13 @@ export type ReleasedStatus = typeof OrderStatus.FAILED | typeof OrderStatus.EXPI
 
 // ── Polityki czasowe ───────────────────────────────────────────
 
-/** Ile minut klient ma na zapłatę (P24 `timeLimit`). */
+/** Ile minut zakładamy na zapłatę - potem cron sprawdza płatność (HotPay nie ma limitu czasu transakcji). */
 export const PAYMENT_TIME_LIMIT_MIN = 30;
-/** Rezerwacja trwa dłużej niż limit płatności - zapas na spóźnione powiadomienie z P24. */
+/** Rezerwacja trwa dłużej niż czas na płatność - zapas na spóźnione powiadomienie. Wpłata po czasie: PAID_AFTER_EXPIRY. */
 export const RESERVATION_MS = (PAYMENT_TIME_LIMIT_MIN + 15) * 60_000;
 /** Po tylu próbach krok realizacji (przesyłka, e-mail) czeka na człowieka. */
 export const MAX_ATTEMPTS = 3;
-/** Kwota minimalna transakcji w P24 (grosze). */
+/** Kwota minimalna zamówienia (grosze) - bramki nie przyjmują groszowych transakcji. */
 export const MIN_ORDER_TOTAL = 100;
 
 // ── Limity przeciw blokowaniu sklepu (rezerwacja bez płatności zabiera sztuki innym na RESERVATION_MS) ──

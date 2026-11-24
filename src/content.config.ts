@@ -69,6 +69,13 @@ const ustawienia = defineCollection({
     wysylkaKurier: opt(z.number().nonnegative()),
     darmowaWysylkaOd: opt(z.number().nonnegative()),
     promocja2plus1: z.boolean().nullish().transform((v) => v ?? false),
+    /** Ile dni roboczych od zaksięgowania płatności do nadania paczki (regulamin, strona dostawy). */
+    czasRealizacjiDni: z.number().int().positive().nullish().transform((v) => v ?? 3),
+    /**
+     * Sprzedawca (osoba prowadząca działalność nierejestrowaną) - strona umowy w regulaminie
+     * i administrator danych w polityce prywatności. Rejestracja firmy = zmiana treści obu dokumentów.
+     */
+    sprzedawca: z.object({ nazwa: z.string().min(1), adres: z.string().min(1) }),
     producent: opt(z.object({ nazwa: optText, adres: optText, kontakt: optText })),
   }),
 });

@@ -8,7 +8,8 @@ Instagram: [@by_n.candles](https://www.instagram.com/by_n.candles/)
 - [Astro](https://astro.build) - statyczny HTML, minimum JS (priorytet: SEO i szybkość)
 - Hosting: Cloudflare Workers - statyczne assets (darmowe, adres tymczasowy `byncandles.devbz.workers.dev`)
 - Keystatic (CMS na plikach w repo)
-- Worker (`worker/`) - API zamówień: Cloudflare D1, Przelewy24, InPost ShipX, Resend
+- Worker (`worker/`) - API zamówień: Cloudflare D1, HotPay, InPost ShipX, Resend
+- Sprzedawca: Natalia, działalność nierejestrowana (bez NIP i VAT) - dane w Ustawieniach sklepu
 
 ## Uruchomienie
 
@@ -54,7 +55,8 @@ tests/                  # npm test (node --test, bez zależności)
 ### Zasady
 - **Teksty** tylko w `src/i18n/pl.ts`, pogrupowane w eksporty nazwane (`home`, `cart`, `checkout`…).
   Skrypty przeglądarki importują wyłącznie `cart`; teksty innych stron osadzamy jako JSON z serwera,
-  żeby nie trafiały do wspólnej paczki JS. Wyjątek: komunikaty panelu Keystatic i błędy buildu (dla Natalii/dewelopera).
+  żeby nie trafiały do wspólnej paczki JS. Wyjątki: komunikaty panelu Keystatic i błędy buildu (dla Natalii/dewelopera)
+  oraz treść dokumentów prawnych (`regulamin.astro`, `polityka-prywatnosci.astro` - to tekst umowy, nie interfejs).
 - **Style**: wartości (kolor, rozmiar, odstęp, czas) wyłącznie przez tokeny z `global.css`.
   Wzorce używane w 2+ miejscach (`.actions`, `.split`, `.section-head`, `.icon-btn`, `.link-btn`, `.frame`)
   są globalne; style jednego komponentu zostają w nim (scoped).
@@ -83,7 +85,7 @@ tests/                  # npm test (node --test, bez zależności)
   usunięcie lub status *Ukryty* go chowa). Pola: nazwa, cena (opcjonalna), promocja (+ najniższa cena z 30 dni - Omnibus), stan, zdjęcia z opisem `alt`,
   kompozycja zapachowa, szczegóły, ostrzeżenia CLP. Status *Ukryty* = produkt niewidoczny na stronie.
 - **Kategorie**: strona kategorii powstaje dopiero, gdy ma co najmniej jeden widoczny produkt.
-- **Ustawienia sklepu**: **cena domyślna** (`cenaDomyslna` w `src/content/ustawienia.yaml` - cena każdego produktu
+- **Ustawienia sklepu**: dane sprzedawcy (regulamin, polityka, kontakt), czas realizacji, **cena domyślna** (`cenaDomyslna` w `src/content/ustawienia.yaml` - cena każdego produktu
   bez własnej ceny, czyli zmiana ceny całego sklepu w jednym miejscu), koszty wysyłki InPost, dane producenta (GPSR).
 - **Zdjęcia**: WebP (strona serwuje wyłącznie WebP; JPEG tylko dla podglądów linków w Open Graph).
 
@@ -94,7 +96,7 @@ Logowanie przez GitHub dla Natalii (edycja bez lokalnego środowiska) - kolejny 
 
 - Koszyk: `src/scripts/cart-store.ts` + `src/lib/pricing.ts` + panel `src/components/CartDrawer.astro` (`<dialog>`) - szczegóły w sekcji Architektura.
 - Promocja 2+1 i koszty dostawy: **Ustawienia sklepu** w panelu Keystatic.
-- Zamówienie: `/zamowienie/` → `POST /api/orders` → Przelewy24 → `/zamowienie/dziekuje/`.
+- Zamówienie: `/zamowienie/` → `POST /api/orders` → HotPay → `/zamowienie/dziekuje/`.
   Zmienne buildu (Cloudflare → Settings → Build → Variables):
   - `PUBLIC_CHECKOUT_ENDPOINT=/api/orders` - włącza płatności online. Bez niego formularz tworzy
     podsumowanie do wysłania na Instagramie (wyłącznik awaryjny: usuń zmienną i przebuduj).
@@ -117,10 +119,10 @@ worker/
   handlers/                   # HTTP: OrderHandlers, CatalogHandler, AdminOrdersHandler, DevPaymentHandler
   services/
     PlaceOrderService.ts      #   złożenie zamówienia: walidacja, paczkomat, zapis + rezerwacja, rejestracja płatności
-    PaymentService.ts         #   powiadomienie P24, potwierdzenie wpłaty, odzyskanie zgubionej (cron)
+    PaymentService.ts         #   powiadomienie HotPay, potwierdzenie wpłaty, odzyskanie zgubionej (cron)
     FulfillmentService.ts     #   przesyłka → e-mail klienta → powiadomienie sklepu (lease + wspólny cykl kroku)
     OrderJournal.ts, StockService.ts, CatalogService.ts, OrderFactory.ts, init.ts (composition root)
-  payments/ shipping/ email/  # port + adapter (Przelewy24 / ShipX + punkty InPost / Resend) + noop
+  payments/ shipping/ email/  # port + adapter (HotPay / ShipX + punkty InPost / Resend) + noop
   jobs/ReconcileOrdersJob.ts  # cron co 10 min - siatka bezpieczeństwa
   storage/OrderStorage.ts     # D1
 migrations/                   # schemat D1 (kolejne pliki = kolejne zmiany)
@@ -128,20 +130,20 @@ migrations/                   # schemat D1 (kolejne pliki = kolejne zmiany)
 
 **Walidacja (Zod, `zod/mini`):** jeden schemat formularza w `src/lib/checkout.ts` - ten sam w przeglądarce i w API
 (normalizuje telefon i kod paczkomatu). Po stronie serwera schematami są też: żądanie zamówienia (`OrderFactory`),
-powiadomienie P24, odpowiedzi P24/ShipX/Resend (`expectResponse` - zmiana API dostawcy = czytelny błąd w dzienniku),
+powiadomienie HotPay, odpowiedzi HotPay/ShipX/Resend (`expectResponse` - zmiana API dostawcy = czytelny błąd w dzienniku),
 katalog i konfiguracja z buildu, zmienne środowiska (`appConfig` - zła wartość jest ignorowana z ostrzeżeniem)
 i parametry panelu admina. `zod/mini` zamiast `zod`: to samo API w wersji funkcyjnej, które się „wytrząsa” -
 strona zamówienia +5 KB gzip zamiast ~90 KB.
 
 **Przepływ:** walidacja + ceny z katalogu z buildu (klient wysyła tylko `id` + `qty`) → sprawdzenie, czy paczkomat
 istnieje (publiczne API InPost; awaria API nie blokuje) → zapis i **atomowa rezerwacja** sztuk w jednym batchu D1 →
-rejestracja transakcji P24 → klient płaci → powiadomienie P24 (podpis SHA-384) → weryfikacja → `PAID` + licznik sprzedaży →
+utworzenie płatności w HotPay (`TYP=INIT`) → klient płaci → powiadomienie HotPay (formularz, podpis SHA-256) → `PAID` + licznik sprzedaży →
 przesyłka ShipX → e-mail do klienta → powiadomienie sklepu.
 Kroki po opłaceniu są niezależne i idempotentne; lease na zamówieniu nie pozwala webhookowi i cronowi wykonać ich
 równolegle (podwójna przesyłka). Nieudany krok ponawia cron (do 3 prób), potem `POST …/retry` z panelu.
 
 **Stan magazynowy:** dostępne = `stan` z panelu − sprzedane (licznik `product_sales`) − zarezerwowane (zamówienia czekające
-na płatność, 45 min; P24 daje klientowi 30). Licznik zamiast sumowania historii: D1 nalicza odczytane wiersze,
+na płatność, 45 min; HotPay nie ma limitu czasu - wpłata po czasie opłaca zamówienie z ostrzeżeniem `paid_after_expiry`). Licznik zamiast sumowania historii: D1 nalicza odczytane wiersze,
 a `/katalog.json` odpytuje każdy koszyk i każda strona produktu. `stan` w panelu = ile sztuk łącznie wystawiono -
 dorobione sztuki się **dodaje**, sprzedaż online odejmuje się sama.
 
@@ -154,7 +156,7 @@ dorobione sztuki się **dodaje**, sprzedaż online odejmuje się sama.
 | seryjne nieopłacone zamówienia z jednego IP | max 2 nieopłacone rezerwacje na klienta (skrót IP z solą), sprawdzane atomowo w batchu D1 |
 | boty zmieniające IP | Cloudflare Turnstile (`TURNSTILE_SECRET` + `PUBLIC_TURNSTILE_SITE_KEY`); bez niego - ostrzeżenie w logach |
 | zalew żądań | limity per IP: zamówienia i admin 10/min (`RATE_LIMITER`), odczyty 120/min (`READ_LIMITER`) |
-| sfałszowane powiadomienie P24 | podpis SHA-384 + kwota; brak kluczy P24 = dostawca odrzucający wszystko (nigdy noop) |
+| sfałszowane powiadomienie HotPay | podpis SHA-256 z hasłem notyfikacji + sekret usługi + kwota; brak kluczy = dostawca odrzucający wszystko (nigdy noop) |
 | `MOCK_PAYMENTS` na produkcji (opłacenie jednym żądaniem) | adaptery MOCK działają tylko z `SANDBOX=1` |
 | zapychanie bazy śmieciowymi powiadomieniami | do D1 trafiają tylko powiadomienia istniejących zamówień |
 | anulowanie cudzej rezerwacji (`previous`) | wymagany ten sam e-mail |
@@ -163,19 +165,20 @@ dorobione sztuki się **dodaje**, sprzedaż online odejmuje się sama.
 | zamówienie z obcej strony (CSRF) | tylko `Content-Type: application/json` (preflight CORS) |
 | zgadywanie hasła admina | limit 10/min, porównanie w stałym czasie, ostrzeżenie przy haśle < 12 znaków |
 
-**Strona powrotu z P24** sama pyta P24 o stan transakcji (powiadomienie bywa sekundy za klientem albo nie dociera -
-np. lokalnie, bo P24 nie widzi `localhost`), więc klient od razu widzi „opłacone”; przesyłka i e-maile idą wtedy w tle
+**Strona powrotu z HotPay** pyta HotPay o stan transakcji (tylko z `HOTPAY_API_KEY`; powiadomienie bywa sekundy za klientem),
+a bez klucza odpytuje własne API przez chwilę, czekając na powiadomienie; przesyłka i e-maile idą w tle
 (`waitUntil`). W dzienniku: `payment_confirmed_by_check` (zwykły wyścig) vs `payment_recovered` (cron - powiadomienie zginęło).
-P24 przy powrocie nie mówi, czy płatność odrzucono - nieopłacone zamówienie od razu pokazuje przycisk ponowienia.
+Powrót z bramki nie mówi, czy płatność odrzucono - nieopłacone zamówienie od razu pokazuje przycisk ponowienia.
+Powiadomienia HotPay `PENDING` / `FAILURE` trafiają do dziennika (`webhook_not_paid`), nie zmieniają zamówienia.
 
-**Cron (co 10 min):** pyta P24 o zamówienia bez powiadomienia (zgubiony webhook → opłaca), wygasza nieopłacone (`EXPIRED`),
+**Cron (co 10 min):** pyta HotPay o zamówienia bez powiadomienia (z `HOTPAY_API_KEY`; zgubiony webhook → opłaca), wygasza nieopłacone (`EXPIRED`),
 ponawia brakującą przesyłkę / e-maile.
 
 ### Co się stało z zamówieniem? (logi i dziennik)
 
 1. **Dziennik zamówienia** (trwały, w D1) - każdy krok z wynikiem, błędem i `correlationId`:
    ```sh
-   curl -u admin:$ADMIN_PASSWORD https://<strona>/api/admin/orders/BN-7K3Q9X     # zamówienie, pozycje, dziennik, surowe webhooki P24
+   curl -u admin:$ADMIN_PASSWORD https://<strona>/api/admin/orders/BN-7K3Q9X     # zamówienie, pozycje, dziennik, powiadomienia HotPay (bez sekretu)
    curl -u admin:$ADMIN_PASSWORD 'https://<strona>/api/admin/orders?status=PAID'  # lista z kolumną „problems”
    curl -u admin:$ADMIN_PASSWORD -X POST https://<strona>/api/admin/orders/BN-7K3Q9X/retry  # ponów przesyłkę/e-maile po naprawie
    curl -u admin:$ADMIN_PASSWORD -X POST https://<strona>/api/admin/orders/BN-7K3Q9X/check-payment  # „klient pisze, że zapłacił”
@@ -184,7 +187,7 @@ ponawia brakującą przesyłkę / e-maile.
 2. **Logi Workera** (Cloudflare → Workers → byncandles → Logs, ze stosem błędów i odpowiedziami dostawców):
    filtr `correlationId` z dziennika albo `metadata.orderNumber`. Klient przy błędzie widzi „Kod błędu” =
    pierwsze 8 znaków `correlationId` (filtr „contains”). Każda odpowiedź API ma nagłówek `correlation-id`.
-3. **Powiadomienia P24** - tabela `webhook_events`: każde, także odrzucone (zły podpis) i powtórzone, z surową treścią.
+3. **Powiadomienia HotPay** - tabela `webhook_events`: każde, także odrzucone (zły podpis) i powtórzone, z treścią (pole `SEKRET` ukryte).
 
 Typy zdarzeń: `worker/domain/events.ts` (`OrderEvent`), klucze metadanych w logach: `worker/constants/logKeys.ts`.
 
@@ -193,15 +196,25 @@ Typy zdarzeń: `worker/domain/events.ts` (`OrderEvent`), klucze metadanych w log
 1. `npx wrangler d1 create byncandles` → `database_id` do `wrangler.jsonc`; `npm run db:migrate`.
    Każda nowa migracja (np. `0002_sales_and_lease.sql`): `npm run db:migrate` **przed** wdrożeniem kodu, który jej potrzebuje -
    migracje tylko dodają tabele/kolumny, więc poprzednia wersja Workera działa na nowym schemacie.
-2. Sekrety (`npx wrangler secret put NAZWA`): `P24_MERCHANT_ID`, `P24_API_KEY`, `P24_CRC` (opcjonalnie `P24_POS_ID`),
+2. Sekrety (`npx wrangler secret put NAZWA`): `HOTPAY_SECRET`, `HOTPAY_NOTIFY_PASSWORD` (opcjonalnie `HOTPAY_API_KEY`),
    `SHIPX_TOKEN`, `SHIPX_ORG_ID`, `RESEND_API_KEY`, `MAIL_FROM`, `SHOP_EMAIL`, `ADMIN_PASSWORD` (min. 12 znaków),
    `TURNSTILE_SECRET`, `CLIENT_HASH_SALT` (losowy ciąg). Zmienna buildu: `PUBLIC_TURNSTILE_SITE_KEY`
    (Cloudflare → Turnstile → dodaj witrynę, tryb „Managed”).
-   Brak P24 = API odpowiada 503 (zamówienia nie przechodzą bez płatności); brak ShipX/Resend = ostrzeżenie w logach.
-3. Testy na sandboxach (`SANDBOX=1` w `wrangler.jsonc` → `vars`): zamówienie, płatność testowa, przesyłka w sandbox-Managerze Paczek.
+   Brak HotPay = API odpowiada 503 (zamówienia nie przechodzą bez płatności); brak ShipX/Resend = ostrzeżenie w logach.
+3. Testy przesyłek na sandboxie ShipX (`SANDBOX=1` w `wrangler.jsonc` → `vars`) - przesyłka w sandbox-Managerze Paczek.
 4. Produkcja: `SANDBOX` na `"0"`, prawdziwe klucze, `PUBLIC_CHECKOUT_ENDPOINT=/api/orders` w zmiennych buildu.
-   W panelu P24 nie trzeba ustawiać adresu powiadomień - Worker podaje go przy każdej transakcji.
-5. Przed startem: treść regulaminu i polityki prywatności (zamówienie z obowiązkiem zapłaty, dane osobowe w D1, Resend, InPost).
+   Działalność nierejestrowana: limit przychodu na kwartał (2026: 10 813,50 zł) - po przekroczeniu 7 dni na wpis do CEIDG,
+   a regulamin i polityka prywatności do zmiany (dane firmy, VAT).
+   **HotPay** (hotpay.pl → konto prywatne → Usługi → przelewy): usługa wymaga akceptacji HotPay (podaje się adres sklepu,
+   link do regulaminu, e-mail i telefon). W ustawieniach usługi: **adres notyfikacji** `https://<domena>/api/payments/webhook`,
+   „Sekret” → `HOTPAY_SECRET`, „Hasło notyfikacji” → `HOTPAY_NOTIFY_PASSWORD`. HotPay nie ma sandboxa - przepływ testuj
+   lokalnie z `MOCK_PAYMENTS=1`, a na produkcji jednym prawdziwym zamówieniem za małą kwotę.
+   `HOTPAY_API_KEY` (hotpay.pl/profil) włącza sprawdzanie stanu płatności (cron, strona powrotu, admin) - przed włączeniem
+   potwierdź w HotPay adres „API konta” (`HOTPAY_TRANSACTIONS_URL` w `worker/payments/HotPayProvider.ts`; w dokumentacji `KONTO` w ścieżce).
+5. Dokumenty prawne: `/regulamin/`, `/polityka-prywatnosci/`, `/dostawa-i-zwroty/` (układ `LegalDoc.astro`).
+   Dane sprzedawcy, e-mail i czas realizacji biorą z **Ustawień sklepu** (`sprzedawca`, `email`, `czasRealizacjiDni`).
+   Zmiana treści dokumentu → nowa data `LEGAL_EFFECTIVE` w `src/lib/site.ts`. Nowy dostawca lub narzędzie
+   (np. analityka, newsletter) → aktualizacja polityki prywatności (i ewentualnie baner zgód).
 
 ## SEO - zasady
 

@@ -6,7 +6,7 @@ import { LogKey } from '../constants/logKeys.ts';
 import { OrderEvent, WebhookOutcome, type WebhookOutcomeType } from '../domain/events.ts';
 import { isAwaitingPayment, isPaidLate, OrderStatus, reservationCutoff, type Order } from '../domain/order.ts';
 import { AppError } from '../errors/AppError.ts';
-import type { PaymentNotification, PaymentProvider } from '../payments/PaymentProvider.ts';
+import { notificationIds, type ParsedNotification, type PaymentNotification, type PaymentProvider } from '../payments/PaymentProvider.ts';
 import type { OrderStorage } from '../storage/OrderStorage.ts';
 import type { LoggerPort } from '../utils/logger.ts';
 import { isUuid, type ClockPort, type Defer } from '../utils/ports.ts';
@@ -31,7 +31,7 @@ export class PaymentAmountMismatchError extends AppError {
 /** Wynik obsługi powiadomienia: co zapisać w webhook_events i co odpowiedzieć dostawcy. */
 export interface NotificationResult {
   outcome: WebhookOutcomeType;
-  /** Błąd do zwrócenia dostawcy (≠ 200 → P24 ponowi powiadomienie). */
+  /** Błąd do zwrócenia dostawcy (≠ 200 → dostawca ponowi powiadomienie). */
   error?: unknown;
 }
 
@@ -57,18 +57,18 @@ export class PaymentService {
   async handleNotification(raw: string): Promise<NotificationResult> {
     const { payments, storage } = this.d;
     const parsed = await payments.parseNotification(raw);
-    const sessionId = parsed.valid ? parsed.notification.sessionId : parsed.sessionId;
-    const reference = (parsed.valid ? parsed.notification.reference : parsed.reference) ?? null;
-    const order = isUuid(sessionId) ? await storage.getById(sessionId) : null;
+    const ids = notificationIds(parsed);
+    const reference = ids.reference ?? null;
+    const order = isUuid(ids.sessionId) ? await storage.getById(ids.sessionId) : null;
 
     const result = await this.process(parsed, order, reference);
     // Do bazy tylko powiadomienia dotyczące istniejących zamówień (UUID nie do zgadnięcia). Śmieci z internetu
     // zostają w logach - inaczej każdy mógłby zapychać D1 i zużywać dzienny limit zapisów.
-    if (order) await this.recordWebhook(raw, order, reference, parsed.valid, result.outcome);
+    if (order) await this.recordWebhook(payments.redact?.(raw) ?? raw, order, reference, parsed.valid, result.outcome);
     return result;
   }
 
-  private async process(parsed: Awaited<ReturnType<PaymentProvider['parseNotification']>>, order: Order | null, reference: string | null): Promise<NotificationResult> {
+  private async process(parsed: ParsedNotification, order: Order | null, reference: string | null): Promise<NotificationResult> {
     const { journal, logger } = this.d;
     if (!parsed.valid) {
       if (order) await journal.warn(order, OrderEvent.WEBHOOK_REJECTED, { reason: parsed.reason, [LogKey.PAYMENT_REFERENCE]: reference });
@@ -78,6 +78,11 @@ export class PaymentService {
     if (!order) {
       logger.warn({ message: 'Webhook for unknown order', metadata: { [LogKey.PAYMENT_REFERENCE]: reference } });
       return { outcome: WebhookOutcome.REJECTED, error: new AppError('Order not found', { statusCode: 404, code: 'not_found' }) };
+    }
+    if (!parsed.paid) {
+      // Płatność w toku albo odrzucona - rezerwację wygasi cron, a klient może ponowić z koszyka.
+      await journal.info(order, OrderEvent.WEBHOOK_NOT_PAID, { [LogKey.PAYMENT_REFERENCE]: reference, [LogKey.PROVIDER_STATUS]: parsed.providerStatus });
+      return { outcome: WebhookOutcome.IGNORED };
     }
     if (order.status === OrderStatus.PAID) {
       await journal.info(order, OrderEvent.WEBHOOK_DUPLICATE, { [LogKey.PAYMENT_REFERENCE]: reference });
@@ -118,7 +123,7 @@ export class PaymentService {
   /**
    * Potwierdza wpłatę u dostawcy i oznacza zamówienie jako opłacone; przy pierwszym opłaceniu - realizacja.
    * @returns true przy pierwszym opłaceniu, false przy powtórzeniu
-   * @throws przy niezgodnej kwocie lub nieudanej weryfikacji - P24 albo cron spróbują ponownie
+   * @throws przy niezgodnej kwocie lub nieudanej weryfikacji - dostawca albo cron spróbują ponownie
    */
   async confirmPaid(order: Order, n: PaymentNotification, { verify = true, defer }: ConfirmOptions = {}): Promise<boolean> {
     const { journal, payments, storage, clock } = this.d;
@@ -167,7 +172,7 @@ export class PaymentService {
   /**
    * Pyta dostawcę o stan transakcji; opłacona → confirmPaid. Nie wygasza zamówień.
    * Źródła: cron (zgubione powiadomienie), strona podziękowania (powiadomienie jeszcze w drodze - albo nie dotrze,
-   * np. lokalnie, gdy P24 nie widzi localhost), panel admina („klient pisze, że zapłacił”).
+   * np. lokalnie, gdy dostawca nie widzi localhost), panel admina („klient pisze, że zapłacił”).
    */
   async checkWithProvider(order: Order, source: CheckSource, defer?: Defer): Promise<{ result: 'paid' | 'unpaid' | 'unchanged'; providerStatus: unknown }> {
     const state = await this.d.payments.status(order.id);
@@ -182,7 +187,7 @@ export class PaymentService {
   }
 
   /**
-   * Strona podziękowania: zamówienie czekające na płatność sprawdzamy od razu u dostawcy - klient wraca z P24 zwykle
+   * Strona podziękowania: zamówienie czekające na płatność sprawdzamy od razu u dostawcy - klient wraca z bramki zwykle
    * szybciej niż powiadomienie, a gdy ono nie dotrze (awaria, lokalnie localhost), i tak zobaczy „opłacone”.
    * Realizacja idzie w tle (`defer`), żeby klient nie czekał na ShipX i e-maile.
    * Niedostępny dostawca nie psuje strony - zostaje stan z bazy, a powiadomienie / cron dokończą sprawę.

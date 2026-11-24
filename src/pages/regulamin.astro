@@ -1,5 +1,203 @@
 ---
-import LegalPending from '../components/LegalPending.astro';
-import { legal } from '../i18n/pl';
+/**
+ * Regulamin sklepu. Dokument prawny - treść celowo tutaj, nie w src/i18n/pl.ts (to tekst umowy, nie interfejs).
+ * Dane sprzedawcy, e-mail i czas realizacji: Ustawienia sklepu (src/content/ustawienia.yaml).
+ * Zmiana treści = zmiana LEGAL_EFFECTIVE w src/lib/site.ts.
+ */
+import LegalDoc from '../components/LegalDoc.astro';
+import { brand, legal } from '../i18n/pl';
+import { ustawienia } from '../lib/shop';
+import { SITE_URL } from '../lib/site';
+
+const u = await ustawienia();
+const s = u.sprzedawca;
+const email = u.email ?? '';
+const dni = u.czasRealizacjiDni === 1 ? '1 dnia roboczego' : `${u.czasRealizacjiDni} dni roboczych`;
+const host = new URL(SITE_URL).host;
+
+const toc = [
+  { id: 'definicje', title: 'Postanowienia ogólne i definicje' },
+  { id: 'sprzedawca', title: 'Sprzedawca i kontakt' },
+  { id: 'uslugi', title: 'Usługi elektroniczne i wymagania techniczne' },
+  { id: 'produkty', title: 'Produkty i ceny' },
+  { id: 'zamowienia', title: 'Zamówienia i zawarcie umowy' },
+  { id: 'platnosci', title: 'Płatności i dowód zakupu' },
+  { id: 'dostawa', title: 'Dostawa' },
+  { id: 'odstapienie', title: 'Odstąpienie od umowy (zwrot)' },
+  { id: 'reklamacje', title: 'Reklamacje - niezgodność towaru z umową' },
+  { id: 'przedsiebiorcy', title: 'Przedsiębiorcy na prawach konsumenta' },
+  { id: 'spory', title: 'Pozasądowe rozwiązywanie sporów' },
+  { id: 'dane', title: 'Dane osobowe' },
+  { id: 'koncowe', title: 'Postanowienia końcowe' },
+  { id: 'formularz-odstapienia', title: 'Załącznik: wzór formularza odstąpienia' },
+] as const;
+
+const summary = [
+  `Sprzedawcą jest ${s.nazwa} (działalność nierejestrowana). Kontakt: ${email}.`,
+  'Płacisz online przez HotPay. Umowa zostaje zawarta po zaksięgowaniu płatności - potwierdzenie dostaniesz e-mailem.',
+  `Paczkę nadaję do Paczkomatu InPost w ciągu ${dni} od zaksięgowania płatności.`,
+  'Jako konsument masz 14 dni na zwrot bez podawania przyczyny (nie dotyczy świec robionych na indywidualne zamówienie).',
+  'Za wady odpowiadam przez 2 lata od dostarczenia. Na reklamację odpowiem w ciągu 14 dni.',
+];
 ---
-<LegalPending title={legal.terms} description={legal.termsDescription} />
+<LegalDoc title={legal.terms} description={legal.termsDescription} {toc} {summary}>
+  <section id="definicje">
+    <h2>§ 1. Postanowienia ogólne i definicje</h2>
+    <ol>
+      <li>Regulamin określa zasady korzystania ze sklepu internetowego {brand.name} działającego pod adresem {host} (dalej: „Sklep”), składania zamówień, zawierania i wykonywania umów sprzedaży, odstąpienia od umowy oraz składania reklamacji.</li>
+      <li>Regulamin jest udostępniany nieodpłatnie przed zawarciem umowy w sposób umożliwiający jego pozyskanie, odtworzenie i utrwalenie (zapisanie lub wydruk).</li>
+      <li>Definicje:
+        <ul>
+          <li><strong>Sprzedawca</strong> - podmiot wskazany w § 2.</li>
+          <li><strong>Klient</strong> - osoba fizyczna mająca co najmniej ograniczoną zdolność do czynności prawnych, osoba prawna lub jednostka organizacyjna z przyznaną zdolnością prawną, która korzysta ze Sklepu lub składa zamówienie.</li>
+          <li><strong>Konsument</strong> - Klient będący osobą fizyczną, który zawiera umowę niezwiązaną bezpośrednio z jego działalnością gospodarczą lub zawodową (art. 22<sup>1</sup> Kodeksu cywilnego).</li>
+          <li><strong>Przedsiębiorca na prawach konsumenta</strong> - osoba fizyczna zawierająca umowę bezpośrednio związaną z jej działalnością gospodarczą, gdy z treści umowy wynika, że nie ma ona dla niej charakteru zawodowego (§ 10).</li>
+          <li><strong>Produkt</strong> - rzecz ruchoma (świeca lub inny wyrób) prezentowana w Sklepie.</li>
+          <li><strong>Zamówienie</strong> - oświadczenie woli Klienta złożone przez formularz zamówienia, zmierzające do zawarcia umowy sprzedaży.</li>
+          <li><strong>Dzień roboczy</strong> - dzień od poniedziałku do piątku z wyłączeniem dni ustawowo wolnych od pracy.</li>
+        </ul>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sprzedawca">
+    <h2>§ 2. Sprzedawca i kontakt</h2>
+    <ol>
+      <li>Sprzedawcą jest <strong>{s.nazwa}</strong>, adres: {s.adres}, prowadząca działalność nierejestrowaną w rozumieniu art. 5 ust. 1 ustawy z dnia 6 marca 2018 r. - Prawo przedsiębiorców. Sprzedawca osobiście wykonuje świece oferowane pod marką {brand.name}.</li>
+      <li>Kontakt ze Sprzedawcą: e-mail <a href={`mailto:${email}`}>{email}</a>, korespondencyjnie na adres wskazany w ust. 1. Pytania można też zadać wiadomością na Instagramie, jednak oświadczenia o odstąpieniu od umowy i reklamacje najlepiej przesyłać e-mailem - ułatwia to ich udokumentowanie.</li>
+    </ol>
+  </section>
+
+  <section id="uslugi">
+    <h2>§ 3. Usługi elektroniczne i wymagania techniczne</h2>
+    <ol>
+      <li>Sprzedawca świadczy nieodpłatnie usługi drogą elektroniczną: przeglądanie Sklepu, prowadzenie koszyka oraz formularz zamówienia. Umowa o prowadzenie koszyka zawierana jest z chwilą dodania produktu do koszyka i rozwiązuje się z chwilą złożenia zamówienia lub usunięcia zawartości koszyka. Umowa o korzystanie z formularza zawierana jest z chwilą rozpoczęcia jego wypełniania i rozwiązuje się z chwilą złożenia zamówienia lub zaprzestania wypełniania.</li>
+      <li>Do korzystania ze Sklepu potrzebne są: urządzenie z dostępem do Internetu, aktualna przeglądarka internetowa z włączoną obsługą JavaScript i pamięci lokalnej (koszyk jest zapisywany w przeglądarce Klienta) oraz aktywny adres e-mail.</li>
+      <li>Zabronione jest dostarczanie przez Klienta treści o charakterze bezprawnym oraz działania zakłócające pracę Sklepu (np. masowe składanie nieopłaconych zamówień). Sklep stosuje automatyczne zabezpieczenia przed nadużyciami, w tym weryfikację „nie jestem robotem” i limity liczby zamówień.</li>
+      <li>Reklamacje dotyczące usług elektronicznych można składać e-mailem na adres <a href={`mailto:${email}`}>{email}</a>. Sprzedawca rozpatruje je w ciągu 14 dni.</li>
+      <li>Korzystanie z Internetu wiąże się z typowymi zagrożeniami (np. złośliwe oprogramowanie, phishing). Sprzedawca nigdy nie prosi o podanie haseł ani danych karty poza bezpiecznym serwisem płatności.</li>
+    </ol>
+  </section>
+
+  <section id="produkty">
+    <h2>§ 4. Produkty i ceny</h2>
+    <ol>
+      <li>Produkty są nowe, wykonywane ręcznie w małych partiach. Każdy egzemplarz może nieznacznie różnić się od zdjęcia odcieniem, fakturą czy kształtem detali - zdjęcia przedstawiają przykładowy egzemplarz. Naturalne cechy wosku sojowego i pszczelego, takie jak delikatny biały nalot (tzw. frosting lub bloom), opisane są przy produktach.</li>
+      <li>Ceny podawane są w złotych polskich i są cenami końcowymi. Sprzedawca nie jest czynnym podatnikiem VAT (zwolnienie podmiotowe - art. 113 ust. 1 ustawy o podatku od towarów i usług), więc ceny nie zawierają podatku VAT. Cena nie obejmuje kosztów dostawy, które są wskazane w koszyku i w formularzu zamówienia przed jego złożeniem.</li>
+      <li>Przy obniżce ceny Sklep podaje także najniższą cenę produktu z 30 dni przed wprowadzeniem obniżki.</li>
+      <li>Zasady promocji (np. „2+1”) są opisane w Sklepie przy promocji i w koszyku. Promocje nie łączą się, chyba że ich opis stanowi inaczej.</li>
+      <li>Prezentacja produktów w Sklepie stanowi zaproszenie do zawarcia umowy (art. 71 Kodeksu cywilnego).</li>
+      <li>Informacje o bezpiecznym używaniu produktu oraz dane producenta znajdują się na stronie produktu i na etykiecie. Świece-rzeźby zmieniają kształt podczas palenia - jest to ich naturalna właściwość, a nie wada.</li>
+    </ol>
+  </section>
+
+  <section id="zamowienia">
+    <h2>§ 5. Zamówienia i zawarcie umowy</h2>
+    <ol>
+      <li>Aby złożyć zamówienie, należy dodać produkty do koszyka, przejść do formularza zamówienia, podać imię i nazwisko, adres e-mail, numer telefonu i wybrany Paczkomat InPost, zaakceptować Regulamin, a następnie kliknąć przycisk „Zamawiam z obowiązkiem zapłaty”. Przed kliknięciem Klient widzi podsumowanie: produkty, ich ceny, koszt dostawy i łączną kwotę do zapłaty.</li>
+      <li>Po złożeniu zamówienia Klient zostaje przekierowany do serwisu płatności HotPay w celu zapłaty. Produkty z zamówienia są rezerwowane na czas płatności.</li>
+      <li>Umowa sprzedaży zostaje zawarta z chwilą wysłania Klientowi e-maila potwierdzającego przyjęcie zamówienia do realizacji, który Sprzedawca wysyła po zaksięgowaniu płatności. E-mail zawiera treść zamówienia, a wraz z niniejszym Regulaminem - dostępnym pod wskazanym w nim adresem - stanowi potwierdzenie zawarcia umowy.</li>
+      <li>Jeżeli płatność nie zostanie dokonana w ciągu 45 minut od złożenia zamówienia, zamówienie wygasa, a rezerwacja produktów zostaje zwolniona. Klient może złożyć zamówienie ponownie.</li>
+      <li>Jeżeli płatność wpłynie po wygaśnięciu zamówienia, a produkt nie jest już dostępny, Sprzedawca niezwłocznie poinformuje o tym Klienta i zwróci całą wpłaconą kwotę - nie później niż w ciągu 14 dni. Umowa w takim przypadku nie zostaje zawarta.</li>
+      <li>Zamówienia indywidualne (np. wybrany kolor, zapach lub zestaw) ustalane są indywidualnie przez kontakt ze Sprzedawcą; Regulamin stosuje się do nich odpowiednio, z uwzględnieniem § 8 ust. 9.</li>
+    </ol>
+  </section>
+
+  <section id="platnosci">
+    <h2>§ 6. Płatności i dowód zakupu</h2>
+    <ol>
+      <li>Płatność następuje z góry, za pośrednictwem serwisu płatności HotPay (hotpay.pl). Dostępne metody płatności Klient wybiera w serwisie HotPay.</li>
+      <li>Zwroty płatności (np. po odstąpieniu od umowy) są realizowane tą samą metodą, którą Klient zapłacił, chyba że Klient wyraźnie zgodzi się na inny sposób, niewiążący się dla niego z kosztami.</li>
+      <li>Potwierdzeniem zakupu jest e-mail z treścią zamówienia. Na żądanie Klienta Sprzedawca wystawia rachunek albo fakturę bez VAT (zwolnienie podmiotowe) - prośbę i dane do dokumentu należy podać w uwagach do zamówienia lub e-mailem.</li>
+    </ol>
+  </section>
+
+  <section id="dostawa">
+    <h2>§ 7. Dostawa</h2>
+    <ol>
+      <li>Dostawa odbywa się na terytorium Polski, do wybranego przez Klienta Paczkomatu InPost.</li>
+      <li>Koszt dostawy jest podany w koszyku, w formularzu zamówienia oraz na stronie <a href="/dostawa-i-zwroty/">Dostawa i zwroty</a>.</li>
+      <li>Sprzedawca nadaje przesyłkę w terminie do {dni} od zaksięgowania płatności. Doręczenie przez InPost trwa zwykle 1-2 dni robocze od nadania. Po nadaniu InPost przesyła Klientowi SMS i e-mail z numerem przesyłki i kodem odbioru.</li>
+      <li>Na życzenie Klienta (opcja w formularzu zamówienia) Sprzedawca bezpłatnie pakuje produkty na prezent.</li>
+      <li>Klient powinien odebrać przesyłkę w terminie wskazanym przez InPost. Zalecamy sprawdzenie paczki przy odbiorze; w razie uszkodzenia warto zrobić zdjęcia i zgłosić to Sprzedawcy. Nie jest to warunek skorzystania z uprawnień z § 9.</li>
+      <li>Jeżeli przesyłka nie zostanie odebrana i wróci do Sprzedawcy, Sprzedawca skontaktuje się z Klientem w celu ustalenia ponownej wysyłki. Gdy Klient - będący konsumentem - nie ustali ponownej wysyłki, Sprzedawca może odstąpić od umowy i zwrócić Klientowi zapłaconą cenę.</li>
+    </ol>
+  </section>
+
+  <section id="odstapienie">
+    <h2>§ 8. Odstąpienie od umowy (zwrot)</h2>
+    <ol>
+      <li>Konsument może odstąpić od umowy w terminie <strong>14 dni</strong> bez podawania przyczyny i bez ponoszenia kosztów, z wyjątkiem kosztów wskazanych w ust. 6-7. Termin biegnie od dnia, w którym Konsument (lub wskazana przez niego osoba inna niż przewoźnik) objął produkt w posiadanie; przy zamówieniu obejmującym wiele produktów dostarczanych osobno - od objęcia w posiadanie ostatniego z nich.</li>
+      <li>Aby odstąpić od umowy, należy przed upływem terminu złożyć Sprzedawcy jednoznaczne oświadczenie, np. e-mailem na adres <a href={`mailto:${email}`}>{email}</a> lub pisemnie na adres {s.adres}. Można skorzystać z <a href="#formularz-odstapienia">wzoru formularza</a>, ale nie jest to obowiązkowe. Do zachowania terminu wystarczy wysłanie oświadczenia przed jego upływem.</li>
+      <li>Sprzedawca niezwłocznie potwierdzi otrzymanie oświadczenia e-mailem.</li>
+      <li>Konsument odsyła produkt na adres: <strong>{s.nazwa}, {s.adres}</strong> niezwłocznie, nie później niż w terminie 14 dni od dnia odstąpienia od umowy. Do zachowania terminu wystarczy odesłanie produktu przed jego upływem. Prosimy nie wysyłać zwrotów za pobraniem.</li>
+      <li>Sprzedawca zwraca wszystkie otrzymane płatności, w tym koszt dostawy do Klienta (do wysokości najtańszego zwykłego sposobu dostawy oferowanego w Sklepie), niezwłocznie, nie później niż w ciągu 14 dni od otrzymania oświadczenia o odstąpieniu. Sprzedawca może wstrzymać się ze zwrotem do chwili otrzymania produktu lub dostarczenia dowodu jego odesłania, w zależności od tego, które zdarzenie nastąpi wcześniej.</li>
+      <li>Konsument ponosi bezpośredni koszt odesłania produktu.</li>
+      <li>Konsument odpowiada za zmniejszenie wartości produktu wynikające z korzystania z niego w sposób wykraczający poza konieczny do stwierdzenia jego charakteru, cech i funkcjonowania. W przypadku świecy oznacza to w szczególności jej zapalenie.</li>
+      <li>Produkt należy zapakować tak, aby nie uległ uszkodzeniu w transporcie - świece są delikatne, a wosk wrażliwy na wysoką temperaturę.</li>
+      <li>Prawo odstąpienia od umowy nie przysługuje w odniesieniu do produktów nieprefabrykowanych, wyprodukowanych według specyfikacji Konsumenta lub służących zaspokojeniu jego zindywidualizowanych potrzeb (art. 38 ust. 1 pkt 3 ustawy o prawach konsumenta), np. świec wykonanych na indywidualne zamówienie w wybranym kolorze, zapachu lub z personalizacją. Produkty z oferty Sklepu zamawiane bez zmian nie są objęte tym wyjątkiem.</li>
+    </ol>
+  </section>
+
+  <section id="reklamacje">
+    <h2>§ 9. Reklamacje - niezgodność towaru z umową</h2>
+    <ol>
+      <li>Sprzedawca ma obowiązek dostarczyć produkt zgodny z umową. Odpowiada wobec Konsumenta za brak zgodności z umową istniejący w chwili dostarczenia i ujawniony w ciągu <strong>2 lat</strong> od tej chwili, na zasadach ustawy o prawach konsumenta.</li>
+      <li>Reklamację można złożyć e-mailem na adres <a href={`mailto:${email}`}>{email}</a> lub pisemnie na adres {s.adres}. Aby ułatwić jej rozpatrzenie, warto podać numer zamówienia, opis niezgodności, datę jej stwierdzenia, swoje żądanie oraz dołączyć zdjęcia - nie są to jednak warunki rozpatrzenia reklamacji.</li>
+      <li>W przypadku niezgodności Konsument może żądać naprawy lub wymiany produktu. Sprzedawca może dokonać wymiany, gdy Konsument żąda naprawy, albo naprawy, gdy żąda wymiany, jeśli wybrany sposób jest niemożliwy lub wymagałby nadmiernych kosztów. Ze względu na ręczny charakter wyrobów zwykle proponowana jest wymiana na inny egzemplarz albo zwrot pieniędzy.</li>
+      <li>Konsument może złożyć oświadczenie o obniżeniu ceny albo odstąpieniu od umowy, gdy: Sprzedawca odmówił lub nie dokonał naprawy albo wymiany, niezgodność występuje nadal, jest tak istotna, że uzasadnia to bez wcześniejszej naprawy lub wymiany, albo z oświadczenia Sprzedawcy wynika, że nie doprowadzi produktu do zgodności z umową w rozsądnym czasie lub bez nadmiernych niedogodności. Nie można odstąpić od umowy, jeżeli niezgodność jest nieistotna.</li>
+      <li>Koszty związane z reklamacją, w tym odesłania produktu, ponosi Sprzedawca.</li>
+      <li>Sprzedawca odpowiada na reklamację w ciągu <strong>14 dni</strong> od jej otrzymania. Brak odpowiedzi w tym terminie oznacza uznanie reklamacji.</li>
+      <li>Zwrot pieniędzy w związku z reklamacją następuje niezwłocznie, nie później niż w ciągu 14 dni od otrzymania oświadczenia o obniżeniu ceny lub odstąpieniu od umowy.</li>
+      <li>Wobec Klientów niebędących Konsumentami ani Przedsiębiorcami na prawach konsumenta odpowiedzialność Sprzedawcy z tytułu rękojmi za wady jest wyłączona.</li>
+    </ol>
+  </section>
+
+  <section id="przedsiebiorcy">
+    <h2>§ 10. Przedsiębiorcy na prawach konsumenta</h2>
+    <ol>
+      <li>Postanowienia Regulaminu dotyczące Konsumentów - w zakresie odstąpienia od umowy, niezgodności towaru z umową i niedozwolonych postanowień umownych - stosuje się także do Przedsiębiorców na prawach konsumenta (art. 7aa i art. 38a ustawy o prawach konsumenta).</li>
+      <li>Zawodowy charakter umowy ocenia się w szczególności na podstawie przedmiotu działalności gospodarczej Klienta udostępnionego w CEIDG.</li>
+    </ol>
+  </section>
+
+  <section id="spory">
+    <h2>§ 11. Pozasądowe rozwiązywanie sporów</h2>
+    <ol>
+      <li>Konsument może skorzystać z pozasądowych sposobów rozpatrywania reklamacji i dochodzenia roszczeń, m.in. zwrócić się o pomoc do miejskiego lub powiatowego rzecznika konsumentów, organizacji konsumenckiej (np. Federacji Konsumentów) albo do wojewódzkiego inspektoratu Inspekcji Handlowej z wnioskiem o mediację lub rozpatrzenie sprawy przez stały polubowny sąd konsumencki.</li>
+      <li>Informacje o tych procedurach są dostępne na stronie Urzędu Ochrony Konkurencji i Konsumentów: <a href="https://uokik.gov.pl" rel="noopener">uokik.gov.pl</a>.</li>
+      <li>Skorzystanie z tych sposobów jest dobrowolne i nie wyłącza prawa do dochodzenia roszczeń przed sądem.</li>
+    </ol>
+  </section>
+
+  <section id="dane">
+    <h2>§ 12. Dane osobowe</h2>
+    <p>Administratorem danych osobowych Klientów jest Sprzedawca. Zasady przetwarzania danych i prawa Klientów opisuje <a href="/polityka-prywatnosci/">Polityka prywatności</a>.</p>
+  </section>
+
+  <section id="koncowe">
+    <h2>§ 13. Postanowienia końcowe</h2>
+    <ol>
+      <li>Umowy zawierane są w języku polskim, zgodnie z prawem polskim. Wybór prawa nie pozbawia Konsumenta ochrony przyznanej mu przez bezwzględnie obowiązujące przepisy prawa państwa jego zwykłego pobytu.</li>
+      <li>Postanowienia Regulaminu nie wyłączają ani nie ograniczają praw Konsumenta wynikających z bezwzględnie obowiązujących przepisów. W sprawach nieuregulowanych stosuje się w szczególności Kodeks cywilny, ustawę o prawach konsumenta oraz ustawę o świadczeniu usług drogą elektroniczną.</li>
+      <li>Sprzedawca może zmienić Regulamin z ważnych przyczyn (np. zmiana przepisów, metod płatności lub dostawy). Do zamówień złożonych przed zmianą stosuje się Regulamin w brzmieniu z dnia złożenia zamówienia.</li>
+      <li>Spory z Klientami niebędącymi Konsumentami ani Przedsiębiorcami na prawach konsumenta rozstrzyga sąd właściwy dla miejsca zamieszkania Sprzedawcy.</li>
+    </ol>
+  </section>
+
+  <section id="formularz-odstapienia">
+    <h2>Załącznik - wzór formularza odstąpienia od umowy</h2>
+    <p class="t-small t-muted">Formularz należy wypełnić i odesłać tylko w przypadku chęci odstąpienia od umowy. Można go skopiować do wiadomości e-mail.</p>
+    <div class="form">
+      <p>Adresat: {s.nazwa}, {s.adres}, e-mail: {email}</p>
+      <p>Ja/My(*) niniejszym informuję/informujemy(*) o moim/naszym(*) odstąpieniu od umowy sprzedaży następujących rzeczy: ………………………</p>
+      <p>Numer zamówienia: ………………………</p>
+      <p>Data zawarcia umowy / data odbioru(*): ………………………</p>
+      <p>Imię i nazwisko konsumenta(-ów): ………………………</p>
+      <p>Adres konsumenta(-ów): ………………………</p>
+      <p>Podpis konsumenta(-ów) (tylko jeżeli formularz jest przesyłany w wersji papierowej): ………………………</p>
+      <p>Data: ………………………</p>
+      <p class="t-small t-muted">(*) Niepotrzebne skreślić.</p>
+    </div>
+  </section>
+</LegalDoc>

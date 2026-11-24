@@ -1,7 +1,7 @@
 /**
  * Zadanie cykliczne (cron w wrangler.jsonc, co 10 min) - siatka bezpieczeństwa na wypadek zgubionych zdarzeń:
  *
- * 1. Zamówienia czekające na płatność dłużej niż limit P24 → pytamy P24 o stan transakcji
+ * 1. Zamówienia czekające na płatność dłużej niż czas na zapłatę → pytamy dostawcę (HotPay) o stan transakcji
  *    (opłacone - zgubione powiadomienie → opłacamy; nieopłacone po czasie rezerwacji → EXPIRED).
  * 2. Opłacone zamówienia z niewykonanym krokiem realizacji → ponawiamy (lease chroni przed równoległym webhookiem).
  *
@@ -12,7 +12,7 @@ import { MAX_ATTEMPTS, PAYMENT_TIME_LIMIT_MIN, type Order } from '../domain/orde
 import type { Services } from '../services/init.ts';
 import { Stopwatch } from '../utils/ports.ts';
 
-/** Zapas po limicie płatności, zanim zapytamy P24 (powiadomienie mogło być jeszcze w drodze). */
+/** Zapas po limicie płatności, zanim zapytamy dostawcę (powiadomienie mogło być jeszcze w drodze). */
 const PAYMENT_GRACE_MS = (PAYMENT_TIME_LIMIT_MIN + 5) * 60_000;
 /** Opłacone dawniej nie są już ponawiane automatycznie (wtedy: /api/admin/orders/:numer/retry). */
 const FOLLOW_UP_WINDOW_MS = 3 * 24 * 60 * 60_000;

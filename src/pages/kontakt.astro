@@ -4,7 +4,7 @@ import { common, contact } from '../i18n/pl';
 import { ustawienia } from '../lib/shop';
 import { SITE, SITE_URL } from '../lib/site';
 
-const { email } = await ustawienia();
+const { email, sprzedawca: s } = await ustawienia();
 const jsonLd = { '@type': 'ContactPage', url: `${SITE_URL}/kontakt/`, about: { '@id': `${SITE_URL}/#organization` } };
 ---
 <Base title={contact.metaTitle} description={contact.metaDescription} jsonLd={jsonLd}>
@@ -27,6 +27,14 @@ const jsonLd = { '@type': 'ContactPage', url: `${SITE_URL}/kontakt/`, about: { '
       </ul>
       <h2 class="h3">{contact.customTitle}</h2>
       <p>{contact.customText}</p>
+
+      <h2 class="h3">{contact.sellerTitle}</h2>
+      <address class="seller">
+        {s.nazwa}<br />
+        {s.adres}<br />
+        {contact.sellerUnregistered}
+      </address>
+      <p class="t-small">{contact.returnsBefore}<a href="/dostawa-i-zwroty/#zwroty">{contact.returnsLink}</a>.</p>
     </div>
   </section>
 </Base>
@@ -40,4 +48,5 @@ const jsonLd = { '@type': 'ContactPage', url: `${SITE_URL}/kontakt/`, about: { '
   .channel { display: inline-flex; align-items: center; min-height: var(--tap); font-family: var(--f-serif); font-size: var(--fs-xl); text-decoration: none; }
   .channel:hover { text-decoration: underline; }
   .h3 { font-size: var(--fs-xl); }
+  .seller { font-style: normal; color: var(--c-text-muted); }
 </style>
