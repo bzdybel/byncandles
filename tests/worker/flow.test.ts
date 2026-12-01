@@ -322,12 +322,13 @@ test('Resend chwilowo niedostępny: sklep czeka z powiadomieniem, aż e-mail kli
   assert.doesNotMatch(sent[1], /klient nie dostał/, 'bez fałszywego alarmu');
 });
 
-test('admin: bez hasła lub ze złym 401, lista z problemami', async () => {
+test('admin: bez hasła lub ze złym 401, panel bez konfiguracji 503, lista z problemami', async () => {
   const env = testEnv();
   assert.equal((await call(env, '/api/admin/orders')).status, 401);
   assert.equal((await call(env, '/api/admin/orders', { headers: { Authorization: `Basic ${btoa('a:zle')}` } })).status, 401);
   assert.equal((await call(env, '/api/admin/orders', { headers: { Authorization: 'Basic !!!' } })).status, 401);
-  assert.equal((await call(testEnv({ ADMIN_PASSWORD: undefined }), '/api/admin/orders', { headers: adminAuth })).status, 401, 'brak hasła = panel wyłączony');
+  const off = await call(testEnv({ ADMIN_PASSWORD: undefined }), '/api/admin/orders', { headers: adminAuth });
+  assert.deepEqual([off.status, (await off.json()).error], [503, 'admin_disabled'], 'brak hasła = panel wyłączony');
   await post(env, '/api/orders', ORDER_BODY);
   const list = await (await call(env, '/api/admin/orders?status=PAYMENT_PENDING', { headers: adminAuth })).json();
   assert.equal(list.length, 1);

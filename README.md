@@ -163,7 +163,8 @@ dorobione sztuki się **dodaje**, sprzedaż online odejmuje się sama.
 | ogromne ciało żądania | limit bajtów sprawdzany przed i w trakcie czytania |
 | e-mail z kilkoma adresami (Resend jako przekaźnik) | `z.email()` |
 | zamówienie z obcej strony (CSRF) | tylko `Content-Type: application/json` (preflight CORS) |
-| zgadywanie hasła admina | limit 10/min, porównanie w stałym czasie, ostrzeżenie przy haśle < 12 znaków |
+| zgadywanie hasła admina | Cloudflare Access (MFA u dostawcy tożsamości) + weryfikacja JWT w Workerze i lista `ADMIN_EMAILS` - hasło nie jest wtedy sprawdzane; tryb awaryjny `password`: wygenerowane hasło ≥ 32 znaki (słabsze = panel wyłączony). Bez globalnej blokady - cudze próby nie zablokują właścicielki. Limity Cloudflare liczą per lokalizacja, więc nie są tu zabezpieczeniem |
+| panel na workers.dev / podglądach / adresach wersji | token Access sprawdzany w Workerze na każdym adresie; poza `SANDBOX` brak `ADMIN_AUTH_MODE` albo niepełna konfiguracja Access = 503 (nigdy ciche przejście na hasło) |
 
 **Strona powrotu z HotPay** pyta HotPay o stan transakcji (tylko z `HOTPAY_API_KEY`; powiadomienie bywa sekundy za klientem),
 a bez klucza odpytuje własne API przez chwilę, czekając na powiadomienie; przesyłka i e-maile idą w tle
@@ -198,10 +199,20 @@ Typy zdarzeń: `worker/domain/events.ts` (`OrderEvent`), klucze metadanych w log
    Każda nowa migracja (np. `0002_sales_and_lease.sql`): `npm run db:migrate` **przed** wdrożeniem kodu, który jej potrzebuje -
    migracje tylko dodają tabele/kolumny, więc poprzednia wersja Workera działa na nowym schemacie.
 2. Sekrety (`npx wrangler secret put NAZWA`): `HOTPAY_SECRET`, `HOTPAY_NOTIFY_PASSWORD` (opcjonalnie `HOTPAY_API_KEY`),
-   `SHIPX_TOKEN`, `SHIPX_ORG_ID`, `RESEND_API_KEY`, `MAIL_FROM`, `SHOP_EMAIL`, `ADMIN_PASSWORD` (min. 12 znaków),
-   `TURNSTILE_SECRET`, `CLIENT_HASH_SALT` (losowy ciąg). Zmienna buildu: `PUBLIC_TURNSTILE_SITE_KEY`
+   `SHIPX_TOKEN`, `SHIPX_ORG_ID`, `RESEND_API_KEY`, `MAIL_FROM`, `SHOP_EMAIL`,
+   `TURNSTILE_SECRET`, `CLIENT_HASH_SALT` (losowy ciąg) oraz dostęp do panelu (punkt 2a). Zmienna buildu: `PUBLIC_TURNSTILE_SITE_KEY`
    (Cloudflare → Turnstile → dodaj witrynę, tryb „Managed”).
    Brak HotPay = API odpowiada 503 (zamówienia nie przechodzą bez płatności); brak ShipX/Resend = ostrzeżenie w logach.
+2a. **Panel admina - Cloudflare Access** (zalecane; darmowe do 50 osób):
+   Cloudflare → Zero Trust → Access → Applications → Add → Self-hosted: ścieżka `/api/admin` na domenie sklepu
+   **i** na adresie `*.workers.dev` / podglądach Workera (Workers → byncandles → Settings → Domains & Routes → Cloudflare Access).
+   Polityka: tylko e-mail właścicielki, dostawca tożsamości **z MFA** (np. Google z weryfikacją dwuetapową; jednorazowy kod
+   e-mail to jeden składnik - tylko na start). Krótka sesja (np. 8 h). Potem zmienne:
+   `ADMIN_AUTH_MODE=access`, `ACCESS_TEAM_DOMAIN=https://<zespol>.cloudflareaccess.com`, `ACCESS_AUD` („Application
+   Audience (AUD) Tag” aplikacji), `ADMIN_EMAILS` (e-maile; skrypty: Client ID tokenu usługi Access).
+   Panel otwiera się w przeglądarce po zalogowaniu; `curl` - z tokenem usługi (`CF-Access-Client-Id` / `-Secret`).
+   Tryb awaryjny bez Access: `ADMIN_AUTH_MODE=password` i `ADMIN_PASSWORD` z `openssl rand -base64 32`.
+   Gdy panel jest niedostępny (np. awaria Access): dane zamówień są w D1 - `npx wrangler d1 execute byncandles --remote --command "..."`.
 3. Testy przesyłek na sandboxie ShipX (`SANDBOX=1` w `wrangler.jsonc` → `vars`) - przesyłka w sandbox-Managerze Paczek.
 4. Produkcja: `SANDBOX` na `"0"`, prawdziwe klucze, `PUBLIC_CHECKOUT_ENDPOINT=/api/orders` w zmiennych buildu.
    Działalność nierejestrowana: limit przychodu na kwartał (2026: 10 813,50 zł) - po przekroczeniu 7 dni na wpis do CEIDG,

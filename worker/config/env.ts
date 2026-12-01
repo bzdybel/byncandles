@@ -38,8 +38,19 @@ export interface Env {
   /** Skrzynka sklepu - powiadomienia o zamówieniach i adres Reply-To dla klientów. */
   SHOP_EMAIL?: string;
 
-  /** Hasło do /api/admin/* (Basic auth, użytkownik dowolny). Bez niego panel jest wyłączony. */
+  /**
+   * Dostęp do /api/admin/*: "access" (Cloudflare Access, zalecany) albo "password" (Basic auth ADMIN_PASSWORD).
+   * Poza SANDBOX=1 wymagany jawnie - bez niego panel odpowiada 503.
+   */
+  ADMIN_AUTH_MODE?: string;
+  /** Hasło do /api/admin/* w trybie "password" (Basic auth, użytkownik dowolny). Poza sandboxem: min. 32 znaki, wygenerowane. */
   ADMIN_PASSWORD?: string;
+  /** Tryb "access": domena zespołu Zero Trust, np. https://byncandles.cloudflareaccess.com */
+  ACCESS_TEAM_DOMAIN?: string;
+  /** Tryb "access": „Application Audience (AUD) Tag” aplikacji Access chroniącej /api/admin/*. */
+  ACCESS_AUD?: string;
+  /** Tryb "access": e-maile (albo Client ID tokenów usług) wpuszczane do panelu, rozdzielone przecinkami. */
+  ADMIN_EMAILS?: string;
 
   /** Sekret Cloudflare Turnstile („nie jestem robotem”). Klucz strony: zmienna buildu PUBLIC_TURNSTILE_SITE_KEY. */
   TURNSTILE_SECRET?: string;
@@ -50,6 +61,11 @@ export interface Env {
   RATE_LIMITER?: RateLimiter;
   /** Łagodniejszy limit dla odczytów (/katalog.json, status zamówienia). */
   READ_LIMITER?: RateLimiter;
+  /**
+   * Nieudane logowania hasłem do panelu, per źródło (IPv4 / IPv6 /56). Liczone tylko po błędnym haśle, więc poprawne
+   * hasło nigdy nie jest blokowane. To higiena (mniej śmieci w logach), nie zabezpieczenie - tym jest entropia hasła.
+   */
+  ADMIN_FAIL_LIMITER?: RateLimiter;
 }
 
 export interface RateLimiter {

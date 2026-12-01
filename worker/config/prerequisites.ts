@@ -2,7 +2,7 @@
  * Sprawdzenie konfiguracji (wzorzec Prerequisites): błędy = sklep nie przyjmuje zamówień (503, zamiast
  * przyjmować je bez płatności), ostrzeżenia = działa, ale bez części automatyzacji. Wynik idzie do logów.
  */
-import { MIN_ADMIN_PASSWORD, type AppConfig } from './appConfig.ts';
+import { isStrongAdminPassword, MIN_ADMIN_PASSWORD, type AppConfig } from './appConfig.ts';
 
 export interface PrerequisiteResult {
   passed: boolean;
@@ -26,8 +26,11 @@ export function checkPrerequisites(c: AppConfig): PrerequisiteResult {
   if (c.email.kind === 'noop') warnings.push('MOCK_EMAIL=1 - e-maile tylko w logach');
   if (c.email.kind === 'disabled') warnings.push('Resend nieskonfigurowany - brak e-maili z potwierdzeniem (wymagane prawem: potwierdzenie umowy na trwałym nośniku)');
   if (!c.shopEmail) warnings.push('SHOP_EMAIL pusty - sklep nie dostanie powiadomień o zamówieniach');
-  if (!c.adminPassword) warnings.push('ADMIN_PASSWORD pusty - podgląd zamówień /api/admin/* wyłączony');
-  else if (c.adminPassword.length < MIN_ADMIN_PASSWORD) warnings.push(`ADMIN_PASSWORD krótsze niż ${MIN_ADMIN_PASSWORD} znaków - łatwe do zgadnięcia`);
+  // Panel admina nie wpływa na zamówienia - jego problemy to ostrzeżenia, nie błędy (sklep sprzedaje dalej).
+  if (c.admin.kind === 'disabled') warnings.push(`Panel admina /api/admin/* wyłączony (503): ${c.admin.reason}`);
+  if (c.admin.kind === 'password' && !c.sandbox) warnings.push('Panel admina chroniony tylko hasłem - zalecany Cloudflare Access (ADMIN_AUTH_MODE=access)');
+  if (c.admin.kind === 'password' && c.sandbox && !isStrongAdminPassword(c.admin.password))
+    warnings.push(`ADMIN_PASSWORD słabe - poza sandboxem panel będzie wyłączony (min. ${MIN_ADMIN_PASSWORD} znaków)`);
 
   if (!c.turnstileSecret) warnings.push('TURNSTILE_SECRET pusty - boty zmieniające IP mogą blokować sztuki nieopłaconymi zamówieniami');
 
