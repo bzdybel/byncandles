@@ -51,19 +51,21 @@ export class PaymentService {
   }
 
   /**
-   * Powiadomienie od dostawcy. Każde dotyczące istniejącego zamówienia - także odrzucone i powtórzone - trafia
-   * do webhook_events z surową treścią, żeby dało się odtworzyć, co dokładnie przyszło.
+   * Powiadomienie od dostawcy. Każde przyjęte przez parseNotification (poprawny podpis i treść) dotyczące istniejącego
+   * zamówienia - także powtórzone - trafia do webhook_events z surową treścią, żeby dało się odtworzyć, co dokładnie
+   * przyszło. Odrzucone zostają tylko w logach.
    */
   async handleNotification(raw: string): Promise<NotificationResult> {
     const { payments, storage } = this.d;
     const parsed = await payments.parseNotification(raw);
     const ids = notificationIds(parsed);
     const reference = ids.reference ?? null;
-    const order = isUuid(ids.sessionId) ? await storage.getById(ids.sessionId) : null;
+    // Do bazy (webhook_events, order_events) tylko powiadomienia z poprawnym podpisem dotyczące istniejących zamówień.
+    // UUID zamówienia zna każdy, kto złożył własne - gdyby wystarczał, każdy mógłby zapychać D1 i zużywać dzienny
+    // limit zapisów podrobionymi powiadomieniami. Śmieci z internetu zostają w logach.
+    const order = parsed.valid && isUuid(ids.sessionId) ? await storage.getById(ids.sessionId) : null;
 
     const result = await this.process(parsed, order, reference);
-    // Do bazy tylko powiadomienia dotyczące istniejących zamówień (UUID nie do zgadnięcia). Śmieci z internetu
-    // zostają w logach - inaczej każdy mógłby zapychać D1 i zużywać dzienny limit zapisów.
     if (order) await this.recordWebhook(payments.redact?.(raw) ?? raw, order, reference, parsed.valid, result.outcome);
     return result;
   }
@@ -71,8 +73,9 @@ export class PaymentService {
   private async process(parsed: ParsedNotification, order: Order | null, reference: string | null): Promise<NotificationResult> {
     const { journal, logger } = this.d;
     if (!parsed.valid) {
-      if (order) await journal.warn(order, OrderEvent.WEBHOOK_REJECTED, { reason: parsed.reason, [LogKey.PAYMENT_REFERENCE]: reference });
-      else logger.warn({ message: 'Webhook rejected', metadata: { reason: parsed.reason } });
+      // Bez zapisu w dzienniku zamówienia (order_events) - patrz handleNotification.
+      const orderId = isUuid(parsed.sessionId) ? parsed.sessionId : undefined;
+      logger.warn({ message: 'Webhook rejected', metadata: { reason: parsed.reason, [LogKey.ORDER_ID]: orderId, [LogKey.PAYMENT_REFERENCE]: reference } });
       return { outcome: WebhookOutcome.REJECTED, error: new AppError(`Webhook rejected: ${parsed.reason}`, { statusCode: 400, code: 'webhook_rejected' }) };
     }
     if (!order) {

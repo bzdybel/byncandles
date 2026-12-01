@@ -166,9 +166,9 @@ async function hotpayOrder(env: TestEnv) {
   return { orderId, number, paid };
 }
 
-test('HotPay: podrobione powiadomienie odrzucone (zapis bez sekretu); prawdziwe opłaca; powtórka bez skutków', async () => {
+test('HotPay: podrobione powiadomienie odrzucone (tylko w logach); prawdziwe opłaca (zapis bez sekretu); powtórka bez skutków', async () => {
   const env = testEnv(HOTPAY_ENV);
-  const { number, paid } = await hotpayOrder(env);
+  const { orderId, number, paid } = await hotpayOrder(env);
   assert.equal((await webhook(env, await hotpayNotification(paid, { hash: 'zly' }))).status, 400);
   assert.equal((await webhook(env, await hotpayNotification(paid))).status, 200);
   assert.equal((await webhook(env, await hotpayNotification(paid))).status, 200);
@@ -176,8 +176,10 @@ test('HotPay: podrobione powiadomienie odrzucone (zapis bez sekretu); prawdziwe 
   const detail = await admin(env, number);
   assert.equal(detail.order.status, 'PAID');
   assert.equal(detail.order.paymentReference, 'HP-555');
-  assert.deepEqual(detail.webhooks.map((w: { outcome: string }) => w.outcome), ['REJECTED', 'ACCEPTED', 'DUPLICATE']);
-  assert.match(detail.webhooks[0].rawPayload, /"HASH":"zly"/);
+  assert.deepEqual(detail.webhooks.map((w: { outcome: string }) => w.outcome), ['ACCEPTED', 'DUPLICATE']);
+  assert.ok(!types(detail).includes(OrderEvent.WEBHOOK_REJECTED));
+  assert.ok(con.logs.some((l) => l.message === 'Webhook rejected' && (l.metadata as Record<string, unknown>)?.orderId === orderId));
+  assert.match(detail.webhooks[0].rawPayload, /"SEKRET":"\[ukryty\]"/);
   assert.ok(detail.webhooks.every((w: { rawPayload: string }) => !w.rawPayload.includes(HOTPAY_ENV.HOTPAY_SECRET)), 'sekret usługi nie ląduje w bazie');
   assert.equal(types(detail).filter((t) => t === OrderEvent.SHIPMENT_CREATED).length, 1, 'jedna przesyłka mimo powtórki');
 });

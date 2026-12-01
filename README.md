@@ -187,7 +187,8 @@ ponawia brakującą przesyłkę / e-maile.
 2. **Logi Workera** (Cloudflare → Workers → byncandles → Logs, ze stosem błędów i odpowiedziami dostawców):
    filtr `correlationId` z dziennika albo `metadata.orderNumber`. Klient przy błędzie widzi „Kod błędu” =
    pierwsze 8 znaków `correlationId` (filtr „contains”). Każda odpowiedź API ma nagłówek `correlation-id`.
-3. **Powiadomienia HotPay** - tabela `webhook_events`: każde, także odrzucone (zły podpis) i powtórzone, z treścią (pole `SEKRET` ukryte).
+3. **Powiadomienia HotPay** - tabela `webhook_events`: każde przyjęte (poprawny podpis i treść), także powtórzone, z treścią (pole `SEKRET` ukryte).
+   Odrzucone (zły podpis, obca usługa, niepełne lub z błędną kwotą) nie trafiają do bazy - tylko do logów Workera (`Webhook rejected`, `metadata.orderId`).
 
 Typy zdarzeń: `worker/domain/events.ts` (`OrderEvent`), klucze metadanych w logach: `worker/constants/logKeys.ts`.
 
