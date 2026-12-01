@@ -9,7 +9,14 @@ import type { Env } from './config/env.ts';
 import { checkPrerequisites } from './config/prerequisites.ts';
 import { LogKey } from './constants/logKeys.ts';
 import { AppError, RateLimitedError, ValidationError } from './errors/AppError.ts';
-import { AdminCheckPaymentHandler, AdminListOrdersHandler, AdminOrderHandler, AdminRetryOrderHandler } from './handlers/AdminOrdersHandler.ts';
+import {
+  AdminCheckPaymentHandler,
+  AdminHoldsHandler,
+  AdminListOrdersHandler,
+  AdminOrderHandler,
+  AdminReleaseHoldsHandler,
+  AdminRetryOrderHandler,
+} from './handlers/AdminOrdersHandler.ts';
 import { CatalogHandler } from './handlers/CatalogHandler.ts';
 import { DevPaymentHandler } from './handlers/DevPaymentHandler.ts';
 import { CreateOrderHandler, OrderStatusHandler, PaymentWebhookHandler } from './handlers/OrderHandlers.ts';
@@ -48,6 +55,8 @@ const ROUTES: Route[] = [
   { method: 'GET', pattern: /^\/api\/admin\/orders\/(?<key>[^/]+)\/?$/, handler: AdminOrderHandler, admin: true, rateLimit: { kind: 'write', key: 'admin' } },
   { method: 'POST', pattern: /^\/api\/admin\/orders\/(?<key>[^/]+)\/retry\/?$/, handler: AdminRetryOrderHandler, admin: true, rateLimit: { kind: 'write', key: 'admin' } },
   { method: 'POST', pattern: /^\/api\/admin\/orders\/(?<key>[^/]+)\/check-payment\/?$/, handler: AdminCheckPaymentHandler, admin: true, rateLimit: { kind: 'write', key: 'admin' } },
+  { method: 'GET', pattern: /^\/api\/admin\/holds\/?$/, handler: AdminHoldsHandler, admin: true, rateLimit: { kind: 'write', key: 'admin' } },
+  { method: 'POST', pattern: /^\/api\/admin\/holds\/release\/?$/, handler: AdminReleaseHoldsHandler, admin: true, rateLimit: { kind: 'write', key: 'admin' } },
 ];
 
 const SLOW_MS = 1000;

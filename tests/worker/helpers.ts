@@ -27,7 +27,7 @@ function statement(db: DatabaseSync, sql: string, params: Value[] = []): D1Prepa
   };
 }
 
-export const MIGRATIONS = ['0001_orders.sql', '0002_sales_and_lease.sql', '0003_client_hash.sql'];
+export const MIGRATIONS = ['0001_orders.sql', '0002_sales_and_lease.sql', '0003_client_hash.sql', '0004_hold_until.sql'];
 
 /** @param migrations domyślnie wszystkie - test migracji podaje tylko część */
 export function createD1(migrations = MIGRATIONS): D1Database & { raw: DatabaseSync } {

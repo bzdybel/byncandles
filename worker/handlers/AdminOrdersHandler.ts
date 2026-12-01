@@ -5,12 +5,14 @@
  *   GET  /api/admin/orders/BN-7K3Q9X              zamówienie + pozycje + dziennik + surowe powiadomienia płatności
  *   POST /api/admin/orders/BN-7K3Q9X/retry        ponów brakujące kroki (przesyłka, e-maile) po naprawie przyczyny
  *   POST /api/admin/orders/BN-7K3Q9X/check-payment  zapytaj HotPay o stan płatności („klient pisze, że zapłacił”)
+ *   GET  /api/admin/holds                          kto trzyma nieopłacone sztuki (presja na sklep)
+ *   POST /api/admin/holds/release?client=<hash>    zwolnij rezerwacje jednego klienta
  *
  * `correlationIds` w odpowiedzi = filtry do Cloudflare → Workers → Logs (pełne logi ze stosem błędów).
  */
 import * as z from 'zod/mini';
 import { LogKey } from '../constants/logKeys.ts';
-import { isAwaitingPayment, orderProblems, OrderStatus, type Order } from '../domain/order.ts';
+import { isAwaitingPayment, orderProblems, OrderStatus, RESERVATION_MS, type Order } from '../domain/order.ts';
 import { AppError, NotFoundError } from '../errors/AppError.ts';
 import { json } from '../utils/http.ts';
 import { isUuid } from '../utils/ports.ts';
@@ -81,6 +83,31 @@ export const AdminRetryOrderHandler: Handler = async (ctx) => {
   const results = fresh ? await s.fulfillment.fulfill(fresh) : null;
   if (!results) throw new AppError('Order is being processed right now, try again in a minute', { statusCode: 409, code: 'busy' });
   return AdminOrderHandler(ctx);
+};
+
+/**
+ * Kto blokuje sklep: nieopłacone rezerwacje względem pozostałych sztuk i klienci (skróty IP) trzymający najwięcej.
+ * `shortHolds: true` = nowe zamówienia dostają krótszą rezerwację (domain/order.ts → PRESSURE_HOLD_MS).
+ */
+export const AdminHoldsHandler: Handler = async ({ services: s }) => {
+  const now = s.clock.now();
+  const [pressure, holders] = await Promise.all([s.stock.pressure(await s.catalog.catalog()), s.storage.topHolders(now)]);
+  return json({
+    heldUnits: pressure.heldUnits,
+    remainingUnits: pressure.remainingUnits,
+    holdMinutes: pressure.holdMs / 60_000,
+    shortHolds: pressure.holdMs < RESERVATION_MS,
+    topClients: holders,
+  });
+};
+
+/** Zwolnij wszystkie nieopłacone rezerwacje jednego klienta: POST /api/admin/holds/release?client=<clientHash>. */
+export const AdminReleaseHoldsHandler: Handler = async ({ url, services: s }) => {
+  const client = url.searchParams.get('client') ?? '';
+  if (!/^[0-9a-f]{32}$/.test(client)) throw new AppError('Expected ?client=<32 hex clientHash>', { statusCode: 400, code: 'invalid' });
+  const released = await s.storage.releaseClientHolds(client);
+  s.logger.warn({ message: 'Admin released client holds', metadata: { clientHash: client, released } });
+  return json({ released });
 };
 
 /** „Klient pisze, że zapłacił”: zapytaj dostawcę płatności teraz, zamiast czekać na powiadomienie lub cron. */

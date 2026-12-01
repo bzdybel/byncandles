@@ -4,7 +4,7 @@
  */
 import { LogKey } from '../constants/logKeys.ts';
 import { OrderEvent, WebhookOutcome, type WebhookOutcomeType } from '../domain/events.ts';
-import { isAwaitingPayment, isPaidLate, OrderStatus, reservationCutoff, type Order } from '../domain/order.ts';
+import { holdsStock, isAwaitingPayment, isPaidLate, OrderStatus, type Order } from '../domain/order.ts';
 import { AppError } from '../errors/AppError.ts';
 import { notificationIds, type ParsedNotification, type PaymentNotification, type PaymentProvider } from '../payments/PaymentProvider.ts';
 import type { OrderStorage } from '../storage/OrderStorage.ts';
@@ -213,7 +213,7 @@ export class PaymentService {
     const { journal, storage, clock } = this.d;
     const { result, providerStatus } = await this.checkWithProvider(order, 'cron');
     if (result !== 'unpaid') return result;
-    if (order.createdAt > reservationCutoff(clock.now())) return 'unchanged';
+    if (holdsStock(order, clock.now())) return 'unchanged';
     if (!(await storage.markReleased(order.id, OrderStatus.EXPIRED))) return 'unchanged';
     await journal.info(order, OrderEvent.ORDER_EXPIRED, { [LogKey.PROVIDER_STATUS]: providerStatus });
     return 'expired';

@@ -9,7 +9,7 @@
  */
 import { LogKey } from '../constants/logKeys.ts';
 import { OrderEvent, type OrderEventType } from '../domain/events.ts';
-import { MAX_ATTEMPTS, RESERVATION_MS, type Order, type OrderItem } from '../domain/order.ts';
+import { holdEnd, MAX_ATTEMPTS, type Order, type OrderItem } from '../domain/order.ts';
 import type { EmailProvider } from '../email/EmailProvider.ts';
 import { customerConfirmation, shopNotification, type ShipmentOutcome } from '../email/templates.ts';
 import { PROVIDER_TIMEOUT_MS } from '../utils/providerHttp.ts';
@@ -89,7 +89,7 @@ export class FulfillmentService {
       const ctx: Context = {
         order: { ...order }, // kopia - kroki uzupełniają ją o wyniki (ID przesyłki, czas e-maila)
         items: await storage.getItems(order.id),
-        paidLate: opts.paidLate ?? (order.paymentConfirmedAt ?? 0) - order.createdAt > RESERVATION_MS,
+        paidLate: opts.paidLate ?? (order.paymentConfirmedAt ?? 0) >= holdEnd(order),
         results: {},
         errors: {},
       };

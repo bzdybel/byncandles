@@ -17,7 +17,7 @@ export const CreateOrderHandler: Handler = async ({ request, url, services: s })
   if (!request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json')) throw new UnsupportedMediaTypeError();
 
   const body = await readJson(request);
-  const captcha = await s.captcha.verify((body as { captcha?: unknown } | null)?.captcha, clientIp(request));
+  const captcha = await s.captcha.verify((body as { captcha?: unknown } | null)?.captcha, clientIp(request), url.hostname);
   if (captcha) throw new CaptchaError(captcha);
 
   const placed = await s.placeOrder.place(body, { origin: url.origin, clientHash: await clientHash(request, s.config.clientHashSalt) });

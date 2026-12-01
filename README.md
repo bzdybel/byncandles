@@ -153,8 +153,9 @@ dorobione sztuki się **dodaje**, sprzedaż online odejmuje się sama.
 |---|---|
 | podmiana ceny / ilości w żądaniu | ceny tylko z katalogu z buildu, ilości schematem Zod |
 | jedno żądanie rezerwuje cały sklep | limity: 10 szt. produktu, 20 szt. i 20 produktów na zamówienie (`src/lib/checkout.ts`) |
-| seryjne nieopłacone zamówienia z jednego IP | max 2 nieopłacone rezerwacje na klienta (skrót IP z solą), sprawdzane atomowo w batchu D1 |
-| boty zmieniające IP | Cloudflare Turnstile (`TURNSTILE_SECRET` + `PUBLIC_TURNSTILE_SITE_KEY`); bez niego - ostrzeżenie w logach |
+| seryjne nieopłacone zamówienia z jednego IP | max 2 nieopłacone rezerwacje i 20 sztuk w nich na klienta (skrót z solą: IPv4 albo IPv6 /64), sprawdzane atomowo w batchu D1 |
+| boty zmieniające IP | Cloudflare Turnstile - **wymagany poza sandboxem** (bez `TURNSTILE_SECRET` zamówienia 503); token sprawdzany z akcją `order` i adresem sklepu |
+| blokowanie całego stanu z wielu adresów | rezerwacja ma własny koniec (`hold_until`); gdy nieopłacone trzymają ≥ 50% pozostałych sztuk, nowe dostają 10 min zamiast 45; alarm w logach (`Hold pressure`); `GET /api/admin/holds` + zwolnienie rezerwacji klienta. To podnosi koszt ataku, ale nie zatrzyma rozproszonego atakującego |
 | zalew żądań | limity per IP: zamówienia i admin 10/min (`RATE_LIMITER`), odczyty 120/min (`READ_LIMITER`) |
 | sfałszowane powiadomienie HotPay | podpis SHA-256 z hasłem notyfikacji + sekret usługi + kwota; brak kluczy = dostawca odrzucający wszystko (nigdy noop) |
 | `MOCK_PAYMENTS` na produkcji (opłacenie jednym żądaniem) | adaptery MOCK działają tylko z `SANDBOX=1` |
@@ -183,7 +184,10 @@ ponawia brakującą przesyłkę / e-maile.
    curl -u admin:$ADMIN_PASSWORD 'https://<strona>/api/admin/orders?status=PAID'  # lista z kolumną „problems”
    curl -u admin:$ADMIN_PASSWORD -X POST https://<strona>/api/admin/orders/BN-7K3Q9X/retry  # ponów przesyłkę/e-maile po naprawie
    curl -u admin:$ADMIN_PASSWORD -X POST https://<strona>/api/admin/orders/BN-7K3Q9X/check-payment  # „klient pisze, że zapłacił”
+   curl -u admin:$ADMIN_PASSWORD https://<strona>/api/admin/holds                      # kto trzyma nieopłacone sztuki (presja)
+   curl -u admin:$ADMIN_PASSWORD -X POST 'https://<strona>/api/admin/holds/release?client=<clientHash>'  # zwolnij rezerwacje klienta
    ```
+   (W trybie Cloudflare Access zamiast `-u` - token usługi: `-H "CF-Access-Client-Id: …" -H "CF-Access-Client-Secret: …"`.)
    Albo SQL: `npx wrangler d1 execute byncandles --remote --command "SELECT * FROM order_events WHERE order_id = (SELECT id FROM orders WHERE number = 'BN-7K3Q9X')"`.
 2. **Logi Workera** (Cloudflare → Workers → byncandles → Logs, ze stosem błędów i odpowiedziami dostawców):
    filtr `correlationId` z dziennika albo `metadata.orderNumber`. Klient przy błędzie widzi „Kod błędu” =
@@ -200,7 +204,9 @@ Typy zdarzeń: `worker/domain/events.ts` (`OrderEvent`), klucze metadanych w log
    migracje tylko dodają tabele/kolumny, więc poprzednia wersja Workera działa na nowym schemacie.
 2. Sekrety (`npx wrangler secret put NAZWA`): `HOTPAY_SECRET`, `HOTPAY_NOTIFY_PASSWORD` (opcjonalnie `HOTPAY_API_KEY`),
    `SHIPX_TOKEN`, `SHIPX_ORG_ID`, `RESEND_API_KEY`, `MAIL_FROM`, `SHOP_EMAIL`,
-   `TURNSTILE_SECRET`, `CLIENT_HASH_SALT` (losowy ciąg) oraz dostęp do panelu (punkt 2a). Zmienna buildu: `PUBLIC_TURNSTILE_SITE_KEY`
+   `TURNSTILE_SECRET` (**wymagany** poza sandboxem - bez niego zamówienia 503; widżet musi być w buildzie przez
+   `PUBLIC_TURNSTILE_SITE_KEY`, inaczej każde zamówienie dostanie błąd „captcha”), `CLIENT_HASH_SALT` (losowy ciąg)
+   oraz dostęp do panelu (punkt 2a). Migracja `0004_hold_until.sql` (`npm run db:migrate`) przed wdrożeniem tego kodu. Zmienna buildu: `PUBLIC_TURNSTILE_SITE_KEY`
    (Cloudflare → Turnstile → dodaj witrynę, tryb „Managed”).
    Brak HotPay = API odpowiada 503 (zamówienia nie przechodzą bez płatności); brak ShipX/Resend = ostrzeżenie w logach.
 2a. **Panel admina - Cloudflare Access** (zalecane; darmowe do 50 osób):

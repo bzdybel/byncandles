@@ -5,7 +5,7 @@
 import type { Catalog } from '../../src/scripts/cart-store.ts';
 import { LogKey } from '../constants/logKeys.ts';
 import { OrderEvent } from '../domain/events.ts';
-import { orderNumber, OrderStatus, type NewOrder, type OrderItem } from '../domain/order.ts';
+import { orderNumber, OrderStatus, RESERVATION_MS, type NewOrder, type OrderItem } from '../domain/order.ts';
 import { InsufficientStockError, TooManyPendingOrdersError, ValidationError } from '../errors/AppError.ts';
 import type { PaymentProvider } from '../payments/PaymentProvider.ts';
 import type { PointsDirectory } from '../shipping/PointsDirectory.ts';
@@ -72,13 +72,23 @@ export class PlaceOrderService {
     const { storage, journal, logger, ids, clock, stock } = this.d;
     const stockByProduct = Object.fromEntries(parsed.items.map((i) => [i.productId, base[i.productId][2]]));
     const meta = { [LogKey.ITEMS]: summarize(parsed.items), [LogKey.AMOUNT]: parsed.fields.total };
+    const pressure = await stock.pressure(base);
+    if (pressure.holdMs < RESERVATION_MS) {
+      // Alarm w logach (bez zapisu w D1): ktoś może blokować sklep nieopłaconymi zamówieniami - panel: GET /api/admin/holds.
+      logger.warn({ message: 'Hold pressure: short reservations', metadata: { heldUnits: pressure.heldUnits, remainingUnits: pressure.remainingUnits } });
+    }
 
     for (let attempt = 1; ; attempt++) {
-      const order: NewOrder = { id: ids.uuid(), number: orderNumber(ids.bytes(6)), correlationId: logger.correlationId, createdAt: clock.now(), clientHash, ...parsed.fields };
+      const now = clock.now();
+      const order: NewOrder = {
+        id: ids.uuid(), number: orderNumber(ids.bytes(6)), correlationId: logger.correlationId, createdAt: now, clientHash,
+        holdUntil: now + pressure.holdMs, ...parsed.fields,
+      };
       try {
-        const { canceledPrevious } = await storage.insertWithReservation(order, parsed.items, stockByProduct, stock.cutoff(), parsed.previousOrderId);
+        const { canceledPrevious } = await storage.insertWithReservation(order, parsed.items, stockByProduct, now, parsed.previousOrderId);
         await journal.info(order, OrderEvent.ORDER_CREATED, {
           ...meta,
+          holdMinutes: pressure.holdMs / 60_000,
           itemsTotal: order.itemsTotal,
           discount: order.discount,
           deliveryCost: order.deliveryCost,

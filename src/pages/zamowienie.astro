@@ -97,7 +97,7 @@ const fields = [
         </label>
         <p class="err" id="co-terms-err" data-msg={ERRORS.terms}></p>
 
-        {turnstileKey && <div class="cf-turnstile captcha" data-sitekey={turnstileKey} data-language="pl" data-appearance="interaction-only" data-size="flexible"></div>}
+        {turnstileKey && <div class="cf-turnstile captcha" data-sitekey={turnstileKey} data-action="order" data-language="pl" data-appearance="interaction-only" data-size="flexible"></div>}
         <button class="btn btn--block btn--lg" type="submit" data-co-submit>{endpoint ? t.submitPay : t.submitPrepare}</button>
         {endpoint && <p class="t-small t-muted center">{t.payments}</p>}
       </form>

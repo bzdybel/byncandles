@@ -25,37 +25,37 @@ const newOrder = (createdAt = NOW, number?: string): NewOrder => {
     discount: 0,
     deliveryCost: 0,
     total: 3000,
+    holdUntil: createdAt + RESERVATION_MS,
   };
 };
 const ITEM: OrderItem = { productId: 'muszla', name: 'Muszla', unitPrice: 3000, quantity: 1 };
-const cutoff = NOW - RESERVATION_MS;
 const sold = (db: ReturnType<typeof createD1>, id = 'muszla') => (db.raw.prepare('SELECT sold FROM product_sales WHERE product_id = ?').get(id) as { sold: number } | undefined)?.sold;
 
 test('rezerwacja: ostatniej sztuki nie kupią dwie osoby, nieudany batch nic nie zapisuje', async () => {
   const s = new OrderStorage(createD1());
   const a = newOrder();
   const b = newOrder();
-  await s.insertWithReservation(a, [ITEM], { muszla: 1 }, cutoff);
-  await assert.rejects(s.insertWithReservation(b, [ITEM], { muszla: 1 }, cutoff), InsufficientStockError);
+  await s.insertWithReservation(a, [ITEM], { muszla: 1 }, NOW);
+  await assert.rejects(s.insertWithReservation(b, [ITEM], { muszla: 1 }, NOW), InsufficientStockError);
   assert.equal(await s.getById(b.id), null, 'zamówienie B wycofane razem z pozycją');
-  assert.equal((await s.reservedCounts(cutoff)).get('muszla'), 1);
+  assert.equal((await s.reservedCounts(NOW)).get('muszla'), 1);
 });
 
 test('rezerwacja: brak jednej z pozycji wycofuje całe zamówienie', async () => {
   const s = new OrderStorage(createD1());
   const roza: OrderItem = { productId: 'roza', name: 'Róża', unitPrice: 4000, quantity: 1 };
-  await assert.rejects(s.insertWithReservation(newOrder(), [roza, { ...ITEM, quantity: 2 }], { roza: 5, muszla: 1 }, cutoff), InsufficientStockError);
-  assert.equal((await s.reservedCounts(cutoff)).size, 0);
+  await assert.rejects(s.insertWithReservation(newOrder(), [roza, { ...ITEM, quantity: 2 }], { roza: 5, muszla: 1 }, NOW), InsufficientStockError);
+  assert.equal((await s.reservedCounts(NOW)).size, 0);
 });
 
 test('rezerwacja: nieopłacone po czasie rezerwacji oddaje sztukę, opłacone trzyma zawsze', async () => {
   const s = new OrderStorage(createD1());
   const old = newOrder(NOW - RESERVATION_MS - 1);
-  await s.insertWithReservation(old, [ITEM], { muszla: 1 }, old.createdAt - RESERVATION_MS);
-  assert.equal((await s.reservedCounts(cutoff)).get('muszla'), undefined, 'wygasła rezerwacja nie liczy się');
+  await s.insertWithReservation(old, [ITEM], { muszla: 1 }, old.createdAt);
+  assert.equal((await s.reservedCounts(NOW)).get('muszla'), undefined, 'wygasła rezerwacja nie liczy się');
 
   const fresh = newOrder();
-  await s.insertWithReservation(fresh, [ITEM], { muszla: 1 }, cutoff);
+  await s.insertWithReservation(fresh, [ITEM], { muszla: 1 }, NOW);
   assert.ok(await s.markPaid(fresh.id, 'HP-1', NOW));
   assert.equal((await s.reservedCounts(NOW + 10 * RESERVATION_MS)).get('muszla'), 1, 'opłacone nie wygasa');
 });
@@ -64,22 +64,22 @@ test('sprzedaż: licznik doliczany raz - powtórzone opłacenie nie podwaja sztu
   const db = createD1();
   const s = new OrderStorage(db);
   const o = newOrder();
-  await s.insertWithReservation(o, [{ ...ITEM, quantity: 2 }], { muszla: 5 }, cutoff);
+  await s.insertWithReservation(o, [{ ...ITEM, quantity: 2 }], { muszla: 5 }, NOW);
   assert.equal(await s.markPaid(o.id, 'HP-1', NOW), true);
   assert.equal(await s.markPaid(o.id, 'HP-1', NOW), false);
   assert.equal(sold(db), 2);
-  assert.equal((await s.reservedCounts(cutoff)).get('muszla'), 2, 'opłacone liczone z licznika, nie podwójnie z rezerwacji');
+  assert.equal((await s.reservedCounts(NOW)).get('muszla'), 2, 'opłacone liczone z licznika, nie podwójnie z rezerwacji');
 
   const next = newOrder();
-  await s.insertWithReservation(next, [{ ...ITEM, quantity: 3 }], { muszla: 5 }, cutoff);
-  await assert.rejects(s.insertWithReservation(newOrder(), [ITEM], { muszla: 5 }, cutoff), InsufficientStockError, '2 sprzedane + 3 zarezerwowane = 5');
+  await s.insertWithReservation(next, [{ ...ITEM, quantity: 3 }], { muszla: 5 }, NOW);
+  await assert.rejects(s.insertWithReservation(newOrder(), [ITEM], { muszla: 5 }, NOW), InsufficientStockError, '2 sprzedane + 3 zarezerwowane = 5');
 });
 
 test('sprzedaż: opłacenie zamówienia po wygaśnięciu też dolicza sprzedaż', async () => {
   const db = createD1();
   const s = new OrderStorage(db);
   const o = newOrder();
-  await s.insertWithReservation(o, [ITEM], { muszla: 1 }, cutoff);
+  await s.insertWithReservation(o, [ITEM], { muszla: 1 }, NOW);
   await s.markReleased(o.id, OrderStatus.EXPIRED);
   assert.ok(await s.markPaid(o.id, 'late', NOW));
   assert.equal(sold(db), 1);
@@ -88,8 +88,8 @@ test('sprzedaż: opłacenie zamówienia po wygaśnięciu też dolicza sprzedaż'
 test('rezerwacja: ponowna próba z tej samej przeglądarki zwalnia poprzednie zamówienie', async () => {
   const s = new OrderStorage(createD1());
   const first = newOrder();
-  await s.insertWithReservation(first, [ITEM], { muszla: 1 }, cutoff);
-  const r = await s.insertWithReservation(newOrder(), [ITEM], { muszla: 1 }, cutoff, first.id);
+  await s.insertWithReservation(first, [ITEM], { muszla: 1 }, NOW);
+  const r = await s.insertWithReservation(newOrder(), [ITEM], { muszla: 1 }, NOW, first.id);
   assert.equal(r.canceledPrevious, true);
   assert.equal((await s.getById(first.id))?.status, OrderStatus.CANCELED);
 });
@@ -97,23 +97,23 @@ test('rezerwacja: ponowna próba z tej samej przeglądarki zwalnia poprzednie za
 test('rezerwacja: opłaconego zamówienia nie da się anulować ani wygasić', async () => {
   const s = new OrderStorage(createD1());
   const o = newOrder();
-  await s.insertWithReservation(o, [ITEM], { muszla: 1 }, cutoff);
+  await s.insertWithReservation(o, [ITEM], { muszla: 1 }, NOW);
   await s.markPaid(o.id, 'x', NOW);
   assert.equal(await s.markReleased(o.id, OrderStatus.EXPIRED), false);
-  await assert.rejects(s.insertWithReservation(newOrder(), [ITEM], { muszla: 1 }, cutoff, o.id), InsufficientStockError);
+  await assert.rejects(s.insertWithReservation(newOrder(), [ITEM], { muszla: 1 }, NOW, o.id), InsufficientStockError);
   assert.equal((await s.getById(o.id))?.status, OrderStatus.PAID);
 });
 
 test('numer zamówienia: kolizja → DuplicateOrderNumberError (serwis losuje nowy)', async () => {
   const s = new OrderStorage(createD1());
-  await s.insertWithReservation(newOrder(NOW, 'BN-SAME'), [ITEM], { muszla: 5 }, cutoff);
-  await assert.rejects(s.insertWithReservation(newOrder(NOW, 'BN-SAME'), [ITEM], { muszla: 5 }, cutoff), DuplicateOrderNumberError);
+  await s.insertWithReservation(newOrder(NOW, 'BN-SAME'), [ITEM], { muszla: 5 }, NOW);
+  await assert.rejects(s.insertWithReservation(newOrder(NOW, 'BN-SAME'), [ITEM], { muszla: 5 }, NOW), DuplicateOrderNumberError);
 });
 
 test('lease: drugi wykonawca nie dostaje zamówienia, wygasły lease można przejąć', async () => {
   const s = new OrderStorage(createD1());
   const o = newOrder();
-  await s.insertWithReservation(o, [ITEM], { muszla: 1 }, cutoff);
+  await s.insertWithReservation(o, [ITEM], { muszla: 1 }, NOW);
   assert.equal(await s.acquireLease(o.id, NOW, NOW + 1000), false, 'nieopłacone - bez realizacji');
   await s.markPaid(o.id, 'x', NOW);
   assert.equal(await s.acquireLease(o.id, NOW, NOW + 1000), true);

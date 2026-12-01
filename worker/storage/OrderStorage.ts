@@ -6,7 +6,7 @@
  * wymusza tę kolejność w SQLite - więc czytają tylko zamówienia czekające na płatność, nie całą historię.
  */
 import type { OrderEventType, WebhookOutcomeType } from '../domain/events.ts';
-import { AWAITING_PAYMENT, MAX_PENDING_PER_CLIENT, OrderStatus, type NewOrder, type Order, type OrderItem, type OrderStatusType, type ReleasedStatus } from '../domain/order.ts';
+import { AWAITING_PAYMENT, MAX_PENDING_PER_CLIENT, MAX_PENDING_UNITS_PER_CLIENT, OrderStatus, type NewOrder, type Order, type OrderItem, type OrderStatusType, type ReleasedStatus } from '../domain/order.ts';
 import { InsufficientStockError, TooManyPendingOrdersError } from '../errors/AppError.ts';
 import type { D1Database, D1PreparedStatement } from './d1.ts';
 
@@ -45,13 +45,29 @@ const ORDER_COLUMNS = `id, number, status, correlation_id AS correlationId, crea
   gift, notes, items_total AS itemsTotal, discount, delivery_cost AS deliveryCost, total, shipment_id AS shipmentId,
   shipment_status AS shipmentStatus, shipment_attempts AS shipmentAttempts, shipment_error AS shipmentError,
   email_sent_at AS emailSentAt, email_attempts AS emailAttempts, shop_notified_at AS shopNotifiedAt,
-  shop_notify_attempts AS shopNotifyAttempts, client_hash AS clientHash`;
+  shop_notify_attempts AS shopNotifyAttempts, client_hash AS clientHash, hold_until AS holdUntil`;
 
 const AWAITING_SQL = AWAITING_PAYMENT.map((s) => `'${s}'`).join(', ');
 
-/** Aktywne rezerwacje: zamówienia czekające na płatność, młodsze niż granica (parametr SQL `cutoff`). */
-const ACTIVE_HOLDS = (cutoff: string) => `FROM orders o CROSS JOIN order_items i ON i.order_id = o.id
-  WHERE o.status IN (${AWAITING_SQL}) AND o.created_at > ${cutoff}`;
+/**
+ * Aktywne rezerwacje: zamówienia czekające na płatność z końcem rezerwacji po `now` (parametr SQL).
+ * Ten sam warunek co domain/order.ts → holdsStock - zwolnienie sztuk nie zależy od crona.
+ */
+const ACTIVE_HOLDS = (now: string) => `FROM orders o CROSS JOIN order_items i ON i.order_id = o.id
+  WHERE o.status IN (${AWAITING_SQL}) AND o.hold_until > ${now}`;
+
+export interface StockUsage {
+  /** Sprzedane (opłacone) sztuki per produkt. */
+  sold: Map<string, number>;
+  /** Sztuki w aktywnych, nieopłaconych rezerwacjach per produkt. */
+  held: Map<string, number>;
+}
+
+export interface HoldHolder {
+  clientHash: string;
+  orders: number;
+  units: number;
+}
 
 const toOrder = (row: Record<string, unknown> | null): Order | null => (row ? ({ ...row, gift: Boolean(row.gift) } as unknown as Order) : null);
 const toOrders = (rows: Record<string, unknown>[]) => rows.map((r) => toOrder(r)!);
@@ -68,29 +84,62 @@ export class OrderStorage {
   // ── Stan magazynowy ──────────────────────────────────────────
 
   /**
-   * Sztuki zajęte per produkt: sprzedane (licznik) + zarezerwowane.
+   * Sprzedane i zarezerwowane sztuki per produkt (osobno - presja liczy rezerwacje względem pozostałych sztuk).
    * @param excludeOrderId rezerwacja, którą ponowna próba zaraz zwolni
    */
-  async reservedCounts(cutoff: number, excludeOrderId = ''): Promise<Map<string, number>> {
+  async stockUsage(now: number, excludeOrderId = ''): Promise<StockUsage> {
     type Row = { productId: string; quantity: number };
     const [sold, held] = await Promise.all([
       this.db.prepare(`SELECT product_id AS productId, sold AS quantity FROM product_sales WHERE sold > 0`).all<Row>(),
       this.db
         .prepare(`SELECT i.product_id AS productId, SUM(i.quantity) AS quantity ${ACTIVE_HOLDS('?1')} AND o.id != ?2 GROUP BY i.product_id`)
-        .bind(cutoff, excludeOrderId)
+        .bind(now, excludeOrderId)
         .all<Row>(),
     ]);
-    const out = new Map<string, number>();
-    for (const r of [...sold.results, ...held.results]) out.set(r.productId, (out.get(r.productId) ?? 0) + r.quantity);
+    const toMap = (rows: Row[]) => new Map(rows.map((r) => [r.productId, r.quantity]));
+    return { sold: toMap(sold.results), held: toMap(held.results) };
+  }
+
+  /** Sztuki zajęte per produkt: sprzedane (licznik) + zarezerwowane. */
+  async reservedCounts(now: number, excludeOrderId = ''): Promise<Map<string, number>> {
+    const { sold, held } = await this.stockUsage(now, excludeOrderId);
+    const out = new Map(sold);
+    for (const [id, q] of held) out.set(id, (out.get(id) ?? 0) + q);
     return out;
+  }
+
+  /** Klienci trzymający najwięcej nieopłaconych sztuk (panel admina: kto blokuje sklep). */
+  async topHolders(now: number, limit = 10): Promise<HoldHolder[]> {
+    const { results } = await this.db
+      .prepare(
+        `SELECT o.client_hash AS clientHash, COUNT(DISTINCT o.id) AS orders, SUM(i.quantity) AS units ${ACTIVE_HOLDS('?1')}
+           AND o.client_hash IS NOT NULL GROUP BY o.client_hash ORDER BY units DESC LIMIT ?2`,
+      )
+      .bind(now, limit)
+      .all<HoldHolder>();
+    return results;
+  }
+
+  /**
+   * Zwalnia wszystkie nieopłacone rezerwacje jednego klienta (panel admina, gdy ktoś blokuje sklep).
+   * @returns liczba anulowanych zamówień
+   */
+  async releaseClientHolds(clientHash: string): Promise<number> {
+    const r = await this.db
+      .prepare(`UPDATE orders SET status = '${OrderStatus.CANCELED}' WHERE client_hash = ? AND status IN (${AWAITING_SQL})`)
+      .bind(clientHash)
+      .run();
+    return r.meta.changes;
   }
 
   /**
    * Zapis zamówienia + rezerwacja sztuk w jednym batchu (transakcja D1).
    * Brak sztuk → INSERT z NULL w kolumnie NOT NULL → błąd → nic nie zostaje zapisane.
    * D1 ma jednego zapisującego, więc dwie osoby nie kupią tej samej ostatniej sztuki.
-   * Ten sam mechanizm pilnuje limitu nieopłaconych rezerwacji klienta (status NULL → błąd), także przy równoległych żądaniach.
+   * Ten sam mechanizm pilnuje limitów klienta (status NULL → błąd), także przy równoległych żądaniach:
+   * MAX_PENDING_PER_CLIENT nieopłaconych zamówień i MAX_PENDING_UNITS_PER_CLIENT sztuk w nich łącznie.
    * @param stock stan z panelu (przed odjęciem sprzedaży i rezerwacji) dla każdego produktu w zamówieniu
+   * @param now chwila zapisu - rezerwacje z hold_until ≤ now już nie trzymają sztuk
    * @param cancelPreviousId nieopłacone zamówienie z tej samej przeglądarki - zwalniamy jego sztuki
    *   (tylko z tym samym e-mailem: samo id nie wystarczy, żeby anulować cudze zamówienie)
    * @throws InsufficientStockError | TooManyPendingOrdersError | DuplicateOrderNumberError
@@ -99,9 +148,10 @@ export class OrderStorage {
     order: NewOrder,
     items: OrderItem[],
     stock: Record<string, number>,
-    cutoff: number,
+    now: number,
     cancelPreviousId?: string,
   ): Promise<{ canceledPrevious: boolean }> {
+    const units = items.reduce((sum, i) => sum + i.quantity, 0);
     const statements: D1PreparedStatement[] = [];
     if (cancelPreviousId) {
       statements.push(
@@ -113,15 +163,17 @@ export class OrderStorage {
     statements.push(
       this.db
         .prepare(
-          `INSERT INTO orders (id, number, status, correlation_id, created_at, client_hash, customer_name, email, phone, delivery_point_id, gift, notes, items_total, discount, delivery_cost, total)
+          `INSERT INTO orders (id, number, status, correlation_id, created_at, client_hash, customer_name, email, phone, delivery_point_id, gift, notes, items_total, discount, delivery_cost, total, hold_until)
            SELECT ?1, ?2, CASE WHEN ?3 IS NULL OR (
-               SELECT COUNT(*) FROM orders WHERE client_hash = ?3 AND status IN (${AWAITING_SQL}) AND created_at > ?4
-             ) < ${MAX_PENDING_PER_CLIENT} THEN '${OrderStatus.CREATED}' END,
-             ?5, ?6, ?3, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16`,
+               (SELECT COUNT(*) FROM orders WHERE client_hash = ?3 AND status IN (${AWAITING_SQL}) AND hold_until > ?4) < ${MAX_PENDING_PER_CLIENT}
+               AND COALESCE((SELECT SUM(i.quantity) ${ACTIVE_HOLDS('?4')} AND o.client_hash = ?3), 0) + ?18 <= ${MAX_PENDING_UNITS_PER_CLIENT}
+             ) THEN '${OrderStatus.CREATED}' END,
+             ?5, ?6, ?3, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17`,
         )
         .bind(
-          order.id, order.number, order.clientHash, cutoff, order.correlationId, order.createdAt, order.customerName, order.email,
+          order.id, order.number, order.clientHash, now, order.correlationId, order.createdAt, order.customerName, order.email,
           order.phone, order.deliveryPointId, order.gift ? 1 : 0, order.notes, order.itemsTotal, order.discount, order.deliveryCost, order.total,
+          order.holdUntil, units,
         ),
     );
     for (const item of items) {
@@ -134,7 +186,7 @@ export class OrderStorage {
                - COALESCE((SELECT SUM(i.quantity) ${ACTIVE_HOLDS('?7')} AND o.id != ?1 AND i.product_id = ?2), 0)
                >= ?5 THEN ?5 END`,
           )
-          .bind(order.id, item.productId, item.name, item.unitPrice, item.quantity, stock[item.productId] ?? 0, cutoff),
+          .bind(order.id, item.productId, item.name, item.unitPrice, item.quantity, stock[item.productId] ?? 0, now),
       );
     }
     try {

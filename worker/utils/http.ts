@@ -93,12 +93,13 @@ export async function etag(body: string): Promise<string> {
 }
 
 /**
- * Identyfikator klienta do limitów: skrót SHA-256 z soli i IP (CF-Connecting-IP ustawia Cloudflare - klient go nie podrobi).
- * Samo IP nie trafia do bazy.
+ * Identyfikator klienta do limitów nieopłaconych rezerwacji: skrót SHA-256 z soli i sieci klienta - IPv4 albo IPv6 /64
+ * (CF-Connecting-IP ustawia Cloudflare - klient go nie podrobi; jeden klient IPv6 ma zwykle całą /64, więc zmiana adresu
+ * w jej obrębie nie daje nowego limitu). Samo IP nie trafia do bazy. Dla IPv4 skrót jest taki sam jak wcześniej.
  */
 export async function clientHash(request: Request, salt: string): Promise<string> {
-  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
-  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}:${ip}`));
+  const key = clientNetwork(request, 64);
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}:${key}`));
   return [...new Uint8Array(hash)].slice(0, 16).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 

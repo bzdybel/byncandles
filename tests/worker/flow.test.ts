@@ -201,7 +201,7 @@ test('HotPay: powiadomienie zginęło → cron pyta API HotPay i opłaca; nieop�
   const env = testEnv(HOTPAY_API);
   const paid = await hotpayOrder(env);
   const unpaid = await (await post(env, '/api/orders', { ...ORDER_BODY, items: [{ id: 'muszla', qty: 1 }] })).json();
-  env.DB.raw.prepare('UPDATE orders SET created_at = created_at - ?').run(2 * 60 * 60_000); // 2 h temu
+  env.DB.raw.prepare('UPDATE orders SET created_at = created_at - ?1, hold_until = hold_until - ?1').run(2 * 60 * 60_000); // 2 h temu
   globalThis.fetch = hotpayFetch({ [paid.orderId]: '54.99' });
   const stats = await reconcileOrders(services(env));
   assert.deepEqual([stats.paid, stats.expired, stats.failed], [1, 1, 0]);
@@ -212,7 +212,7 @@ test('HotPay: powiadomienie zginęło → cron pyta API HotPay i opłaca; nieop�
 test('HotPay bez klucza API: cron wygasza nieopłacone, a spóźnione powiadomienie i tak opłaca (z ostrzeżeniem)', async () => {
   const env = testEnv(HOTPAY_ENV);
   const { number, paid } = await hotpayOrder(env);
-  env.DB.raw.prepare('UPDATE orders SET created_at = created_at - ?').run(2 * 60 * 60_000);
+  env.DB.raw.prepare('UPDATE orders SET created_at = created_at - ?1, hold_until = hold_until - ?1').run(2 * 60 * 60_000);
   assert.equal((await reconcileOrders(services(env))).expired, 1);
   assert.equal((await webhook(env, await hotpayNotification(paid))).status, 200);
   const detail = await admin(env, number);

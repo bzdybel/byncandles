@@ -32,7 +32,9 @@ export function checkPrerequisites(c: AppConfig): PrerequisiteResult {
   if (c.admin.kind === 'password' && c.sandbox && !isStrongAdminPassword(c.admin.password))
     warnings.push(`ADMIN_PASSWORD słabe - poza sandboxem panel będzie wyłączony (min. ${MIN_ADMIN_PASSWORD} znaków)`);
 
-  if (!c.turnstileSecret) warnings.push('TURNSTILE_SECRET pusty - boty zmieniające IP mogą blokować sztuki nieopłaconymi zamówieniami');
+  // Poza sandboxem Turnstile jest wymagany: bez niego skrypt zmieniający IP blokuje cały stan nieopłaconymi zamówieniami.
+  if (!c.turnstileSecret && !c.sandbox) errors.push('TURNSTILE_SECRET pusty - bez „nie jestem robotem” zamówienia są wyłączone (ustaw też PUBLIC_TURNSTILE_SITE_KEY w buildzie)');
+  else if (!c.turnstileSecret) warnings.push('TURNSTILE_SECRET pusty - boty zmieniające IP mogą blokować sztuki nieopłaconymi zamówieniami');
 
   return { passed: errors.length === 0, errors, warnings };
 }

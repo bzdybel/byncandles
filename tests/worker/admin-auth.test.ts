@@ -9,7 +9,7 @@ import { loadConfig } from '../../worker/config/appConfig.ts';
 import type { Env } from '../../worker/config/env.ts';
 import { resetAccessKeyCache, verifyAccessJwt } from '../../worker/security/AccessJwt.ts';
 import { clientNetwork, ipv6Groups } from '../../worker/utils/http.ts';
-import { assets, captureConsole, HOTPAY_ENV, hotpayFetch, ORDER_BODY, rateLimiter, testEnv } from './helpers.ts';
+import { assets, captureConsole, HOTPAY_ENV, hotpayFetch, ORDER_BODY, rateLimiter, routeFetch, testEnv } from './helpers.ts';
 
 const ORIGIN = 'https://sklep.test';
 const TEAM = 'https://byncandles.cloudflareaccess.com';
@@ -177,9 +177,9 @@ test('K4: poza sandboxem - brak trybu, niepełny Access albo słabe hasło wył�
   }
   const strong = testEnv({ ...prod, ADMIN_AUTH_MODE: 'password', ADMIN_PASSWORD: STRONG } as Partial<Env>);
   assert.equal((await call(strong, '/api/admin/orders', { headers: { Authorization: `Basic ${btoa(`a:${STRONG}`)}` } })).status, 200);
-  globalThis.fetch = hotpayFetch();
-  const order = await call(testEnv({ ...prod } as Partial<Env>), '/api/orders', {
-    method: 'POST', body: JSON.stringify(ORDER_BODY), headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.60' },
+  globalThis.fetch = hotpayFetch({}, routeFetch([['/points/', 200, {}], ['siteverify', 200, { success: true, action: 'order', hostname: 'sklep.test' }]]));
+  const order = await call(testEnv({ ...prod, TURNSTILE_SECRET: 's' } as Partial<Env>), '/api/orders', {
+    method: 'POST', body: JSON.stringify({ ...ORDER_BODY, captcha: 't' }), headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.60' },
   });
   assert.equal(order.status, 201, 'zamówienia bez wpływu');
 });
