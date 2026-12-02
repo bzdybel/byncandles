@@ -1,139 +1,21 @@
 ---
 /**
- * Polityka prywatności (obowiązek informacyjny z art. 13 RODO + informacja o pamięci przeglądarki).
- * Treść musi odpowiadać temu, co naprawdę robi kod: dostawcy z worker/ (HotPay, InPost, Resend), Cloudflare (hosting, D1,
- * Turnstile, logi), skrót IP w D1, koszyk w localStorage. Nowe narzędzie (np. analityka) = aktualizacja tego dokumentu.
+ * Privacy policy (GDPR art. 13 information + browser storage). Text: src/i18n/legal.pl.ts (`privacyPolicy`) - it must
+ * match what the code really does (providers in worker/, Cloudflare, IP hash in D1, cart in localStorage).
  */
 import LegalDoc from '../components/LegalDoc.astro';
+import LegalSections from '../components/LegalSections.astro';
 import { brand, legal } from '../i18n/pl';
+import { privacyPolicy as doc } from '../i18n/legal.pl';
+import { fill } from '../lib/i18n';
 import { settings } from '../lib/shop';
 import { SITE_URL } from '../lib/site';
 
-const shopSettings = await settings();
-const s = shopSettings.seller;
-const email = shopSettings.email ?? '';
-const host = new URL(SITE_URL).host;
-
-const toc = [
-  { id: 'administrator', title: 'Administrator danych' },
-  { id: 'jakie-dane', title: 'Jakie dane i skąd je mamy' },
-  { id: 'cele', title: 'Cele i podstawy prawne' },
-  { id: 'jak-dlugo', title: 'Jak długo przechowujemy dane' },
-  { id: 'odbiorcy', title: 'Komu przekazujemy dane' },
-  { id: 'poza-eog', title: 'Przekazywanie danych poza EOG' },
-  { id: 'prawa', title: 'Twoje prawa' },
-  { id: 'dobrowolnosc', title: 'Czy musisz podać dane' },
-  { id: 'cookies', title: 'Pliki cookie i pamięć przeglądarki' },
-  { id: 'bezpieczenstwo', title: 'Bezpieczeństwo' },
-  { id: 'zmiany', title: 'Zmiany polityki' },
-] as const;
-
-const summary = [
-  `Administratorem Twoich danych jest ${s.name} (${brand.name}). Kontakt: ${email}.`,
-  'Zbieram tylko dane potrzebne do realizacji zamówienia: imię i nazwisko, e-mail, telefon i wybrany paczkomat.',
-  'Dane trafiają tylko do firm, które pomagają zrealizować zamówienie: płatności (HotPay), dostawa (InPost), e-maile i hosting.',
-  'Nie używam plików cookie reklamowych ani analitycznych i nie wysyłam newslettera.',
-  'Możesz w każdej chwili poprosić o wgląd w swoje dane, ich poprawienie lub usunięcie.',
-];
+const { seller, email = '' } = await settings();
+const vars = { brand: brand.name, host: new URL(SITE_URL).host, sellerName: seller.name, sellerAddress: seller.address, email };
+const toc = doc.sections.map(({ id, title }) => ({ id, title }));
+const summary = doc.summary.map((line) => fill(line, vars));
 ---
 <LegalDoc title={legal.privacy} description={legal.privacyDescription} {toc} {summary}>
-  <section id="administrator">
-    <h2>1. Administrator danych</h2>
-    <p>Administratorem Twoich danych osobowych jest <strong>{s.name}</strong>, adres: {s.address}, prowadząca działalność nierejestrowaną - sklep {brand.name} działający pod adresem {host} (dalej: „Administrator”).</p>
-    <p>We wszystkich sprawach dotyczących danych osobowych możesz pisać na adres <a href={`mailto:${email}`}>{email}</a> lub pocztą na adres podany wyżej. Administrator nie wyznaczył inspektora ochrony danych.</p>
-  </section>
-
-  <section id="jakie-dane">
-    <h2>2. Jakie dane i skąd je mamy</h2>
-    <ul>
-      <li><strong>Zamówienie</strong> - imię i nazwisko, adres e-mail, numer telefonu, kod wybranego Paczkomatu InPost, zamówione produkty, opcja pakowania na prezent i uwagi do zamówienia (także dane do faktury, jeśli je podasz).</li>
-      <li><strong>Płatność</strong> - identyfikator i status transakcji otrzymane od HotPay. Nie mamy dostępu do danych Twojej karty ani konta bankowego.</li>
-      <li><strong>Kontakt</strong> - dane z wiadomości, które do nas wysyłasz (e-mail, Instagram), np. przy zamówieniu indywidualnym, odstąpieniu od umowy lub reklamacji.</li>
-      <li><strong>Dane techniczne</strong> - adres IP i informacje o przeglądarce, przetwarzane automatycznie przez serwer przy każdym wejściu na stronę. Przy składaniu zamówienia zapisujemy wyłącznie jednokierunkowy skrót adresu IP (z tajną „solą”), z którego nie da się odtworzyć adresu - służy tylko do ograniczania liczby nieopłaconych zamówień z jednego miejsca.</li>
-    </ul>
-  </section>
-
-  <section id="cele">
-    <h2>3. Cele i podstawy prawne przetwarzania</h2>
-    <ul>
-      <li><strong>Zawarcie i wykonanie umowy sprzedaży</strong> - przyjęcie zamówienia, płatność, wysyłka, e-maile o zamówieniu, obsługa zwrotów (art. 6 ust. 1 lit. b RODO).</li>
-      <li><strong>Obowiązki prawne</strong> - prowadzenie ewidencji sprzedaży i dokumentacji podatkowej, wystawianie rachunków, rozpatrywanie reklamacji i odstąpień od umowy (art. 6 ust. 1 lit. c RODO).</li>
-      <li><strong>Prawnie uzasadniony interes Administratora</strong> (art. 6 ust. 1 lit. f RODO):
-        <ul>
-          <li>odpowiadanie na wiadomości i pytania, w tym o zamówienia indywidualne,</li>
-          <li>ochrona sklepu przed nadużyciami i atakami (weryfikacja „nie jestem robotem”, limity zamówień, logi serwera),</li>
-          <li>ustalenie, dochodzenie i obrona roszczeń.</li>
-        </ul>
-      </li>
-    </ul>
-    <p>Twoje dane nie są wykorzystywane do profilowania ani do podejmowania decyzji wywołujących wobec Ciebie skutki prawne w sposób wyłącznie zautomatyzowany. Automatyczne zabezpieczenia (np. limit nieopłaconych zamówień) mogą czasowo uniemożliwić złożenie kolejnego zamówienia - w takiej sytuacji napisz do nas.</p>
-  </section>
-
-  <section id="jak-dlugo">
-    <h2>4. Jak długo przechowujemy dane</h2>
-    <ul>
-      <li><strong>Dane zamówień</strong> - przez czas realizacji umowy, a następnie do upływu terminów przedawnienia roszczeń i obowiązku przechowywania dokumentacji księgowej (5 lat od końca roku podatkowego), łącznie nie dłużej niż 6 lat od końca roku, w którym złożono zamówienie.</li>
-      <li><strong>Korespondencja</strong> - przez czas potrzebny do załatwienia sprawy, a jeśli dotyczy zamówienia, reklamacji lub zwrotu - tak długo jak dane tego zamówienia.</li>
-      <li><strong>Logi serwera</strong> - krótkotrwale, do 7 dni.</li>
-    </ul>
-  </section>
-
-  <section id="odbiorcy">
-    <h2>5. Komu przekazujemy dane</h2>
-    <p>Dane przekazujemy wyłącznie w zakresie niezbędnym do realizacji opisanych celów:</p>
-    <ul>
-      <li><strong>operator serwisu płatności HotPay</strong> (hotpay.pl) - obsługa płatności (imię i nazwisko, e-mail, kwota, numer zamówienia); w zakresie płatności przetwarza dane jako odrębny administrator, na zasadach własnej polityki prywatności.</li>
-      <li><strong>InPost sp. z o.o.</strong> (Kraków) - doręczenie przesyłki (imię i nazwisko, telefon, e-mail, kod paczkomatu); jest odrębnym administratorem danych w zakresie usługi przewozu. Mapa wyboru paczkomatu na stronie zamówienia jest dostarczana przez InPost.</li>
-      <li><strong>Cloudflare, Inc.</strong> - hosting strony, baza danych zamówień, ochrona przed botami (Cloudflare Turnstile) i logi serwera - jako podmiot przetwarzający na zlecenie Administratora.</li>
-      <li><strong>Resend</strong> (Plus Five Five, Inc.) - wysyłka e-maili o zamówieniu - jako podmiot przetwarzający.</li>
-      <li>dostawca skrzynki e-mail Administratora, a w razie potrzeby biuro rachunkowe i podmioty świadczące pomoc prawną - jako podmioty przetwarzające lub na podstawie obowiązku zachowania tajemnicy,</li>
-      <li>osoby upoważnione przez Administratora, np. pomagające przy pakowaniu i wysyłce zamówień,</li>
-      <li>organy publiczne - wyłącznie, gdy wymagają tego przepisy prawa.</li>
-    </ul>
-    <p>Jeżeli piszesz do nas na Instagramie, Twoje wiadomości przetwarza również Meta Platforms Ireland Ltd. na zasadach opisanych w jej polityce prywatności.</p>
-  </section>
-
-  <section id="poza-eog">
-    <h2>6. Przekazywanie danych poza Europejski Obszar Gospodarczy</h2>
-    <p>Cloudflare i Resend mogą przetwarzać dane także w Stanach Zjednoczonych. Odbywa się to na podstawie decyzji Komisji Europejskiej stwierdzającej odpowiedni stopień ochrony (EU-US Data Privacy Framework) lub standardowych klauzul umownych zatwierdzonych przez Komisję Europejską (art. 46 RODO). Kopię zabezpieczeń możesz uzyskać, pisząc na adres <a href={`mailto:${email}`}>{email}</a>.</p>
-  </section>
-
-  <section id="prawa">
-    <h2>7. Twoje prawa</h2>
-    <p>Masz prawo do:</p>
-    <ul>
-      <li>dostępu do swoich danych i otrzymania ich kopii,</li>
-      <li>sprostowania (poprawienia) danych,</li>
-      <li>usunięcia danych - jeżeli nie musimy ich dalej przechowywać na podstawie przepisów,</li>
-      <li>ograniczenia przetwarzania,</li>
-      <li>przenoszenia danych przetwarzanych na podstawie umowy,</li>
-      <li>sprzeciwu wobec przetwarzania opartego na prawnie uzasadnionym interesie,</li>
-      <li>wniesienia skargi do Prezesa Urzędu Ochrony Danych Osobowych (ul. Stawki 2, 00-193 Warszawa, <a href="https://uodo.gov.pl" rel="noopener">uodo.gov.pl</a>).</li>
-    </ul>
-    <p>Aby skorzystać z praw, napisz na adres <a href={`mailto:${email}`}>{email}</a>. Odpowiemy bez zbędnej zwłoki, najpóźniej w ciągu miesiąca.</p>
-  </section>
-
-  <section id="dobrowolnosc">
-    <h2>8. Czy musisz podać dane</h2>
-    <p>Podanie danych jest dobrowolne, ale niezbędne do złożenia i realizacji zamówienia - bez imienia i nazwiska, adresu e-mail, telefonu i paczkomatu nie możemy wysłać przesyłki ani potwierdzić zamówienia. Dane do faktury podajesz tylko wtedy, gdy chcesz ją otrzymać.</p>
-  </section>
-
-  <section id="cookies">
-    <h2>9. Pliki cookie i pamięć przeglądarki</h2>
-    <ul>
-      <li>Sklep nie używa plików cookie ani innych narzędzi analitycznych, reklamowych czy śledzących. Dlatego nie wyświetlamy banera zgód.</li>
-      <li>W pamięci Twojej przeglądarki (localStorage i pamięć sesji) zapisujemy zawartość koszyka, numer ostatniego zamówienia (żeby po powrocie z płatności pokazać jego status) oraz informację, czy pokazano już animację powitalną. Te dane są niezbędne do działania sklepu, nie służą do śledzenia i możesz je usunąć w ustawieniach przeglądarki.</li>
-      <li>Weryfikacja „nie jestem robotem” (Cloudflare Turnstile) oraz mapa paczkomatów InPost na stronie zamówienia mogą zapisywać w przeglądarce dane techniczne niezbędne do ich działania. Serwis HotPay, do którego przekierowujemy przy płatności, stosuje własne pliki cookie.</li>
-    </ul>
-  </section>
-
-  <section id="bezpieczenstwo">
-    <h2>10. Bezpieczeństwo</h2>
-    <p>Połączenie ze stroną jest szyfrowane (HTTPS). Dostęp do danych zamówień mają wyłącznie osoby upoważnione, a panel administracyjny jest chroniony hasłem i limitem prób logowania. Nie przechowujemy danych kart płatniczych.</p>
-  </section>
-
-  <section id="zmiany">
-    <h2>11. Zmiany polityki</h2>
-    <p>Polityka może zostać zaktualizowana, np. po zmianie przepisów lub dostawców usług. Aktualna wersja jest zawsze dostępna na tej stronie, z datą obowiązywania na górze.</p>
-  </section>
+  <LegalSections sections={doc.sections} {vars} />
 </LegalDoc>

@@ -137,14 +137,21 @@ export function publicStatus(o: HoldFields, now: number): PublicOrderStatus {
 /** Opłacone po zwolnieniu rezerwacji - sztuki mogły w międzyczasie trafić do kogoś innego. */
 export const isPaidLate = (before: HoldFields, now: number) => !holdsStock(before, now);
 
-/** Co w opłaconym zamówieniu wymaga uwagi człowieka (panel admina). */
-export function orderProblems(o: Order): string[] {
+export const OrderProblem = {
+  MISSING_SHIPMENT: 'missing_shipment',
+  MISSING_CUSTOMER_EMAIL: 'missing_customer_email',
+  SHOP_NOT_NOTIFIED: 'shop_not_notified',
+} as const;
+export type OrderProblemType = (typeof OrderProblem)[keyof typeof OrderProblem];
+
+/** What in a paid order needs human attention (admin panel; labels: `admin.problems` in src/i18n/pl.ts). */
+export function orderProblems(o: Order): OrderProblemType[] {
   if (o.status !== OrderStatus.PAID) return [];
   return [
-    !o.shipmentId && 'brak przesyłki',
-    !o.emailSentAt && 'brak e-maila do klienta',
-    !o.shopNotifiedAt && 'sklep niepowiadomiony',
-  ].filter((p): p is string => Boolean(p));
+    !o.shipmentId && OrderProblem.MISSING_SHIPMENT,
+    !o.emailSentAt && OrderProblem.MISSING_CUSTOMER_EMAIL,
+    !o.shopNotifiedAt && OrderProblem.SHOP_NOT_NOTIFIED,
+  ].filter((p): p is OrderProblemType => Boolean(p));
 }
 
 /** Numer dla ludzi: BN- + 6 znaków bez mylących (0/O, 1/I/L). */

@@ -14,6 +14,7 @@ import * as z from 'zod/mini';
 import { LogKey } from '../constants/logKeys.ts';
 import { isAwaitingPayment, orderProblems, OrderStatus, RESERVATION_MS, type Order } from '../domain/order.ts';
 import { AppError, NotFoundError } from '../errors/AppError.ts';
+import { admin as t } from '../../src/i18n/pl.ts';
 import { json } from '../utils/http.ts';
 import { isUuid } from '../utils/ports.ts';
 import type { Handler, HandlerContext } from './types.ts';
@@ -46,7 +47,7 @@ export const AdminListOrdersHandler: Handler = async ({ url, services: s }) => {
       total: o.total,
       customer: o.customerName,
       shipmentId: o.shipmentId,
-      problems: orderProblems(o),
+      problems: orderProblems(o).map((p) => t.problems[p]),
     })),
   );
 };
@@ -64,7 +65,7 @@ export const AdminOrderHandler: Handler = async (ctx) => {
       emailSentAt: iso(order.emailSentAt),
       shopNotifiedAt: iso(order.shopNotifiedAt),
     },
-    problems: orderProblems(order),
+    problems: orderProblems(order).map((p) => t.problems[p]),
     items,
     // Najnowsze wpisy (OrderStorage → ADMIN_HISTORY_LIMIT); `*Truncated` = starsze pominięte - pełna historia: wrangler d1 execute.
     events: events.items.map((e) => ({ ...e, createdAt: iso(e.createdAt) })),

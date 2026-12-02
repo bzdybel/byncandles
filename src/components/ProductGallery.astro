@@ -14,10 +14,10 @@ const multi = images.length > 1;
 const sizes = '(min-width: 56rem) 55vw, 92vw';
 ---
 {multi ? (
-  <div class="pg" data-gallery role="region" aria-roledescription="karuzela" aria-label={t.gallery}>
+  <div class="pg" data-gallery role="region" aria-roledescription={t.galleryRole} aria-label={t.gallery}>
     <ul class="track" role="list" data-track tabindex="0">
       {images.map((img, i) => (
-        <li class="frame frame--portrait" aria-roledescription="slajd" aria-label={fill(t.gallerySlide, { n: i + 1, total: images.length })}>
+        <li class="frame frame--portrait" aria-roledescription={t.gallerySlideRole} aria-label={fill(t.gallerySlide, { n: i + 1, total: images.length })}>
           <Img src={img.image} alt={img.alt} widths={[480, 720, 960, 1280]} sizes={sizes} eager={i === 0} />
         </li>
       ))}

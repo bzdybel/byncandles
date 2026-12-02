@@ -89,7 +89,7 @@ test('domena: rezerwacja, status publiczny i opłacenie po czasie', () => {
 
 test('domena: problemy tylko dla opłaconych', () => {
   const base = { status: OrderStatus.PAID, shipmentId: null, emailSentAt: 1, shopNotifiedAt: null } as unknown as Order;
-  assert.deepEqual(orderProblems(base), ['brak przesyłki', 'sklep niepowiadomiony']);
+  assert.deepEqual(orderProblems(base), ['missing_shipment', 'shop_not_notified']);
   assert.deepEqual(orderProblems({ ...base, status: OrderStatus.PAYMENT_PENDING }), []);
 });
 

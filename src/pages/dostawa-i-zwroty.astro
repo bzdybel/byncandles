@@ -1,14 +1,14 @@
 ---
 import Base from '../layouts/Base.astro';
-import { delivery as d } from '../i18n/pl';
-import { fill } from '../lib/i18n';
+import { delivery as d, legal } from '../i18n/pl';
+import { fill, plural } from '../lib/i18n';
 import { formatPln } from '../lib/money';
 import { settings } from '../lib/shop';
 
 const shopSettings = await settings();
 const email = shopSettings.email ?? '';
 const address = `${shopSettings.seller.name}, ${shopSettings.seller.address}`;
-const days = shopSettings.fulfillmentDays === 1 ? '1 dnia roboczego' : `${shopSettings.fulfillmentDays} dni roboczych`;
+const days = fill(plural(shopSettings.fulfillmentDays, legal.workingDays), { n: shopSettings.fulfillmentDays });
 const rows = [
   [d.locker, shopSettings.shippingLocker ? formatPln(shopSettings.shippingLocker) : d.free],
   ...(shopSettings.shippingCourier !== undefined ? [[d.courier, formatPln(shopSettings.shippingCourier)]] : []),
@@ -40,14 +40,14 @@ const rows = [
         </li>
       ))}
     </ol>
-    <p><a class="link-arrow" href="/regulamin/#formularz-odstapienia"><span>{d.returnForm}</span></a></p>
+    <p><a class="link-arrow" href="/regulamin/#withdrawal-form"><span>{d.returnForm}</span></a></p>
     <p>{d.returnCost}</p>
     <p class="t-small t-muted">{d.returnException}</p>
 
     <h2 id="reklamacje">{d.complaintTitle}</h2>
     {d.complaintText.map((t) => <p>{fill(t, { email })}</p>)}
     <p class="t-small t-muted">{d.complaintHandmade}</p>
-    <p>{d.complaintBefore}<a href="/regulamin/#reklamacje">{d.complaintLink}</a>.</p>
+    <p>{d.complaintBefore}<a href="/regulamin/#complaints">{d.complaintLink}</a>.</p>
     <p><a class="link-arrow" href="/kontakt/"><span>{d.question}</span></a></p>
   </article>
 </Base>

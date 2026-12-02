@@ -184,6 +184,8 @@ export const delivery = {
 } as const;
 
 export const legal = {
+  /** Termin nadania w regulaminie i na stronie dostawy (odmiana: 1 / 2-4 / 5+). */
+  workingDays: ['{n} dnia roboczego', '{n} dni roboczych', '{n} dni roboczych'],
   terms: 'Regulamin sklepu',
   termsDescription: 'Regulamin sklepu internetowego by N. candles: zamówienia, płatności, dostawa, zwroty i reklamacje.',
   privacy: 'Polityka prywatności',
@@ -223,6 +225,8 @@ export const product = {
   galleryPrev: 'Poprzednie zdjęcie',
   galleryNext: 'Następne zdjęcie',
   gallerySlide: 'Zdjęcie {n} z {total}',
+  galleryRole: 'karuzela',
+  gallerySlideRole: 'slajd',
   omnibus: 'Najniższa cena z 30 dni przed obniżką: {price}',
   dimensions: 'Wymiary',
   addToCart: 'Dodaj do koszyka',
@@ -443,4 +447,98 @@ export const shopErrors = {
   missingPrice: '{file}: brak ceny - wpisz cenę w produkcie albo cenę domyślną w Ustawieniach sklepu (src/content/settings.yaml).',
   saleNotLower: '{file}: cena promocyjna ({salePrice} zł) musi być niższa od ceny ({price} zł).',
   missingSettings: 'Brak src/content/settings.yaml - uzupełnij Ustawienia sklepu w panelu Keystatic.',
+} as const;
+
+/** Opis płatności widoczny dla klienta w bramce HotPay. */
+export const payment = {
+  description: 'Zamówienie {number} - {brand}',
+} as const;
+
+/** Panel admina (/api/admin/*) - etykiety w odpowiedziach dla właścicielki sklepu. */
+export const admin = {
+  problems: {
+    missing_shipment: 'brak przesyłki',
+    missing_customer_email: 'brak e-maila do klienta',
+    shop_not_notified: 'sklep niepowiadomiony',
+  },
+} as const;
+
+/** Panel treści Keystatic (/keystatic) - etykiety i podpowiedzi dla osoby edytującej sklep. */
+export const cms = {
+  nav: { shop: 'Sklep', settings: 'Ustawienia' },
+  products: {
+    label: 'Produkty',
+    name: 'Nazwa produktu',
+    slug: 'Adres URL',
+    slugHint: 'Np. swieca-sojowa-wanilia - pojawi się w /sklep/…',
+    status: 'Status',
+    statuses: { available: 'Dostępny', comingSoon: 'Wkrótce', soldOut: 'Wyprzedany', hidden: 'Ukryty (niewidoczny na stronie)' },
+    featured: 'Pokaż na stronie głównej',
+    category: 'Kategoria',
+    price: 'Cena (zł)',
+    priceHint: 'Zostaw puste, żeby użyć ceny domyślnej z Ustawień sklepu.',
+    salePrice: 'Cena promocyjna (zł)',
+    salePriceHint: 'Zostaw puste, jeśli brak promocji.',
+    lowestPrice30Days: 'Najniższa cena z 30 dni przed promocją (zł)',
+    lowestPrice30DaysHint: 'Wymagane przy promocji (dyrektywa Omnibus).',
+    stock: 'Stan magazynowy (szt.)',
+    stockHint:
+      'Ile sztuk łącznie wystawiasz do sprzedaży. Sprzedaż w sklepie odejmuje się automatycznie - nie zmniejszaj tej liczby po zamówieniu. Gdy dorobisz nowe sztuki, DODAJ je do tej liczby (np. było 5, dorobiłaś 3 → wpisz 8). Sprzedałaś poza sklepem (np. na Instagramie)? Wtedy odejmij.',
+    shortDescription: 'Krótki opis',
+    shortDescriptionHint: 'Do 160 znaków - wyświetlany w Google i na liście produktów.',
+    description: 'Pełny opis',
+    descriptionHint: 'Akapity oddzielaj pustą linią.',
+    image: 'Zdjęcie',
+    imageAlt: 'Opis zdjęcia (alt)',
+    imageAltHint: 'Co widać na zdjęciu - ważne dla Google i osób niewidomych.',
+    images: 'Zdjęcia',
+    imagesHint: 'Pierwsze zdjęcie jest główne.',
+    scent: 'Kompozycja zapachowa',
+    topNotes: 'Nuty głowy',
+    heartNotes: 'Nuty serca',
+    baseNotes: 'Nuty bazy',
+    details: 'Szczegóły',
+    wax: 'Wosk',
+    waxes: { soy: 'Sojowy', beeswax: 'Pszczeli', soyBeeswax: 'Sojowy z pszczelim', rapeseed: 'Rzepakowy', coconut: 'Kokosowy', blend: 'Mieszanka', other: 'Inny' },
+    dimensions: 'Wymiary',
+    dimensionsHint: 'Wysokość × szerokość × głębokość, np. 9 × 7 × 6 cm - kluczowe przy świecach-rzeźbach.',
+    wick: 'Knot',
+    wickHint: 'Np. bawełniany, drewniany',
+    weightGrams: 'Gramatura (g)',
+    burnTimeHours: 'Czas palenia (h, orientacyjnie)',
+    container: 'Pojemnik',
+    containerHint: 'Np. szkło bursztynowe z pokrywką',
+    safety: 'Ostrzeżenia i informacje CLP',
+    safetyHint: 'Zwroty H/P i alergeny z karty charakterystyki olejku zapachowego (wymóg prawny).',
+    seo: 'SEO',
+    seoTitle: 'Tytuł w Google (opcjonalnie)',
+    seoDescription: 'Opis w Google (opcjonalnie)',
+  },
+  categories: {
+    label: 'Kategorie',
+    name: 'Nazwa kategorii',
+    description: 'Opis kategorii',
+    descriptionHint: 'Tekst nad listą produktów - ważny dla SEO (2-4 zdania).',
+    order: 'Kolejność',
+  },
+  settings: {
+    label: 'Ustawienia sklepu',
+    email: 'E-mail kontaktowy',
+    defaultPrice: 'Cena domyślna produktu (zł)',
+    defaultPriceHint: 'Obowiązuje dla każdego produktu bez własnej ceny - zmień tutaj, żeby zmienić cenę całego sklepu.',
+    shippingLocker: 'Koszt wysyłki - Paczkomat InPost (zł)',
+    shippingCourier: 'Koszt wysyłki - Kurier InPost (zł, puste = wyłączony)',
+    freeShippingFrom: 'Darmowa wysyłka od (zł, puste = brak)',
+    promo2plus1: 'Promocja 2+1',
+    promo2plus1Hint: 'Przy 3 sztukach w koszyku najtańsza gratis (co trzecia sztuka).',
+    fulfillmentDays: 'Czas realizacji (dni robocze)',
+    fulfillmentDaysHint: 'Od zaksięgowania płatności do nadania paczki - pokazywany w regulaminie i na stronie dostawy.',
+    seller: 'Sprzedawca (regulamin, polityka prywatności, strona kontaktu)',
+    sellerName: 'Imię i nazwisko',
+    sellerAddress: 'Adres (ulica, kod, miejscowość)',
+    manufacturer: 'Dane producenta (GPSR - wyświetlane przy produktach)',
+    manufacturerName: 'Nazwa producenta / firmy',
+    manufacturerAddress: 'Adres',
+    manufacturerContact: 'E-mail lub telefon do kontaktu',
+  },
 } as const;

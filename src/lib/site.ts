@@ -31,4 +31,4 @@ export const NOINDEX_PATHS: readonly string[] = [
  * Data, od której obowiązuje bieżąca wersja regulaminu i polityki prywatności.
  * Zmieniasz treść dokumentu - zmień datę (zamówienia złożone wcześniej podlegają poprzedniej wersji).
  */
-export const LEGAL_EFFECTIVE = '24 listopada 2026';
+export const LEGAL_EFFECTIVE = '2026-11-24';

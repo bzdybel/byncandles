@@ -2,13 +2,11 @@ import { defineCollection, reference } from 'astro:content';
 import { file, glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { load as parseYaml } from 'js-yaml';
+import { PRODUCT_STATUSES, WAX_TYPES } from './lib/product-options.ts';
 
 /** Mirrors keystatic.config.ts - fields left empty in the panel arrive as null. */
 const opt = <T extends z.ZodType>(s: T) => s.nullish().transform((v) => v ?? undefined);
 const optText = opt(z.string()).transform((v) => (v?.trim() ? v.trim() : undefined));
-
-export const PRODUCT_STATUSES = ['available', 'comingSoon', 'soldOut', 'hidden'] as const;
-export const WAX_TYPES = ['soy', 'beeswax', 'soyBeeswax', 'rapeseed', 'coconut', 'blend', 'other'] as const;
 
 const products = defineCollection({
   loader: glob({ pattern: '*.yaml', base: './src/content/products' }),

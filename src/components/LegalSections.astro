@@ -1,0 +1,19 @@
+---
+/**
+ * Sections of a legal document from src/i18n/legal.pl.ts: <section id> + <h2> + translated HTML.
+ * Values (seller, e-mail, ...) are escaped by fillHtml - only the translation file's own markup is rendered as HTML.
+ */
+import { fillHtml } from '../lib/i18n';
+
+interface Props {
+  sections: readonly { id: string; heading: string; html: string }[];
+  vars: Record<string, string | number>;
+}
+const { sections, vars } = Astro.props;
+---
+{sections.map((s) => (
+  <section id={s.id}>
+    <h2 set:html={fillHtml(s.heading, vars)} />
+    <Fragment set:html={fillHtml(s.html, vars)} />
+  </section>
+))}

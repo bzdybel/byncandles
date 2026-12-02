@@ -3,6 +3,8 @@
  * rezerwacją → rejestracja płatności. Każdy krok w dzienniku pod correlationId żądania.
  */
 import type { Catalog } from '../../src/scripts/cart-store.ts';
+import { brand, payment } from '../../src/i18n/pl.ts';
+import { fill } from '../../src/lib/i18n.ts';
 import { LogKey } from '../constants/logKeys.ts';
 import { OrderEvent } from '../domain/events.ts';
 import { orderNumber, OrderStatus, RESERVATION_MS, type NewOrder, type OrderItem } from '../domain/order.ts';
@@ -118,7 +120,7 @@ export class PlaceOrderService {
       const { redirectUrl } = await payments.register({
         sessionId: order.id,
         amount: order.total,
-        description: `Zamówienie ${order.number} - by N. candles`,
+        description: fill(payment.description, { number: order.number, brand: brand.name }),
         email: order.email,
         client: order.customerName,
         phone: order.phone,

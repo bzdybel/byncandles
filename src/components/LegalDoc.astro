@@ -6,7 +6,7 @@
 import Base from '../layouts/Base.astro';
 import { legal } from '../i18n/pl';
 import { fill } from '../lib/i18n';
-import { LEGAL_EFFECTIVE } from '../lib/site';
+import { LEGAL_EFFECTIVE, SITE } from '../lib/site';
 
 interface Props {
   title: string;
@@ -16,11 +16,12 @@ interface Props {
   toc: readonly { id: string; title: string }[];
 }
 const { title, description, summary, toc } = Astro.props;
+const legalDate = new Intl.DateTimeFormat(SITE.locale.replace('_', '-'), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 ---
 <Base title={title} description={description}>
   <article class="container section--tight doc">
     <h1>{title}</h1>
-    <p class="t-muted t-small">{fill(legal.effective, { date: LEGAL_EFFECTIVE })}</p>
+    <p class="t-muted t-small">{fill(legal.effective, { date: legalDate.format(new Date(LEGAL_EFFECTIVE)) })}</p>
 
     <aside class="summary" aria-labelledby="doc-summary">
       <p class="overline" id="doc-summary">{legal.summary}</p>

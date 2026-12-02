@@ -12,3 +12,11 @@ export function plural(n: number, [one, few, many]: readonly [string, string, st
   const t = n % 100;
   return d >= 2 && d <= 4 && (t < 12 || t > 14) ? few : many;
 }
+
+const HTML_ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const escapeHtml = (v: string) => v.replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]);
+
+/** fill() for HTML templates from translations: the values are escaped, the template's own markup is kept. */
+export function fillHtml(template: string, vars: Record<string, string | number> = {}): string {
+  return fill(template, Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, escapeHtml(String(v))])));
+}
