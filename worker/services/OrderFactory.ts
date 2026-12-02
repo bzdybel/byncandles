@@ -1,10 +1,10 @@
 /**
- * Surowe żądanie przeglądarki → dane zamówienia (czysta funkcja).
+ * Raw browser request → order data (pure function).
  *
- * 1. `requestSchema` (Zod): kształt żądania - tekst oczyszczony ze znaków sterujących i przycięty do limitów,
- *    nie-obiekt / zły typ pola → wartość pusta (błąd pokaże reguła pola), pozycje osobnym, ścisłym schematem.
- * 2. `parseOrderForm`: reguły pól - TEN SAM schemat co formularz w przeglądarce (src/lib/checkout.ts).
- * 3. Ceny i nazwy wyłącznie z katalogu z buildu - klient przysyła tylko id + qty.
+ * 1. `requestSchema` (Zod): request shape - text stripped of control characters and trimmed to limits,
+ *    non-object / wrong field type → empty value (the field rule reports the error), items via a separate, strict schema.
+ * 2. `parseOrderForm`: field rules - THE SAME schema as the form in the browser (src/lib/checkout.ts).
+ * 3. Prices and names only from the build-time catalog - the client sends only id + qty.
  */
 import * as z from 'zod/mini';
 import { parseOrderForm, withinOrderLimits, type Field } from '../../src/lib/checkout.ts';
@@ -14,7 +14,7 @@ import { MAX_LINES_PER_ORDER, MAX_QTY_PER_LINE, MIN_ORDER_TOTAL, type NewOrder, 
 import { InsufficientStockError, ValidationError } from '../errors/AppError.ts';
 import { uuidSchema } from '../utils/ports.ts';
 
-/** Tekst z pola: zły typ → '', bez znaków sterujących (nowa linia dozwolona w uwagach), przycięty do `max`. */
+/** Field text: wrong type → '', no control characters (newline allowed in notes), trimmed to `max`. */
 const text = (max: number, multiline = false) =>
   z.pipe(
     z.catch(z.string(), ''),
@@ -26,7 +26,7 @@ const text = (max: number, multiline = false) =>
     ),
   );
 
-/** Wyłącznie `true` z JSON-a (nie "true", nie 1) - zgoda na regulamin musi być jawna. */
+/** Only `true` from JSON (not "true", not 1) - acceptance of the terms must be explicit. */
 const flag = z.catch(z.boolean(), false);
 
 export const itemsSchema = z
@@ -60,11 +60,11 @@ export interface ParsedOrder {
 }
 
 /**
- * @param catalog katalog po odjęciu zajętych sztuk - wstępna kontrola stanu (ostateczna: rezerwacja w D1)
- * @throws ValidationError (pola formularza + 'items') | InsufficientStockError
+ * @param catalog catalog minus taken items - a preliminary stock check (the final one: reservation in D1)
+ * @throws ValidationError (form fields + 'items') | InsufficientStockError
  */
 export function parseOrderRequest(body: unknown, catalog: Catalog, cfg: ShopConfig): ParsedOrder {
-  const req = z.parse(requestSchema, body); // nie rzuca: każde pole ma wartość zastępczą
+  const req = z.parse(requestSchema, body); // does not throw: every field has a fallback value
   const form = parseOrderForm(req);
   const items = z.safeParse(itemsSchema, req.items);
   const invalid: (Field | 'items')[] = [...(form.ok ? [] : form.fields), ...(items.success ? [] : ['items' as const])];
@@ -75,7 +75,7 @@ export function parseOrderRequest(body: unknown, catalog: Catalog, cfg: ShopConf
 
   const lines: OrderItem[] = items.data.map(({ id, qty }) => ({ productId: id, name: catalog[id][0], unitPrice: catalog[id][1], quantity: qty }));
   const sum = totals(lines.map((i) => ({ id: i.productId, price: i.unitPrice, qty: i.quantity })), cfg);
-  // Bramka nie przyjmie transakcji poniżej 1 zł (np. produkt z ceną 0 w panelu).
+  // The gateway will not accept a transaction below 1 PLN (e.g. a product priced 0 in the panel).
   if (sum.total < MIN_ORDER_TOTAL) throw new ValidationError(['items']);
 
   const f = form.data;

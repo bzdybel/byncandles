@@ -1,16 +1,16 @@
 ---
-/** Cena z obsługą promocji - jedna implementacja dla karty i strony produktu. */
+/** Price with sale handling - one implementation for the product card and the product page. */
 import { common } from '../i18n/pl';
-import { formatZl } from '../lib/money';
-import { cenaAktualna, maPromocje, type ProduktData } from '../lib/shop';
+import { formatPln } from '../lib/money';
+import { currentPrice, isOnSale, type ProductData } from '../lib/shop';
 
-interface Props { produkt: ProduktData; size?: 'md' | 'lg' }
-const { produkt: p, size = 'md' } = Astro.props;
-const promo = maPromocje(p);
+interface Props { product: ProductData; size?: 'md' | 'lg' }
+const { product: p, size = 'md' } = Astro.props;
+const promo = isOnSale(p);
 ---
 <p class:list={['price', size]}>
-  {promo && <s><span class="visually-hidden">{common.priceRegular}</span>{formatZl(p.cena)}</s>}
-  <span class:list={{ promo }}>{promo && <span class="visually-hidden">{common.pricePromo}</span>}{formatZl(cenaAktualna(p))}</span>
+  {promo && <s><span class="visually-hidden">{common.priceRegular}</span>{formatPln(p.price)}</s>}
+  <span class:list={{ promo }}>{promo && <span class="visually-hidden">{common.pricePromo}</span>}{formatPln(currentPrice(p))}</span>
 </p>
 
 <style>

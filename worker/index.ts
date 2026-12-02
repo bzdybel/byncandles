@@ -1,9 +1,9 @@
 /**
- * Worker sklepu: API zamówień i płatności. Strona pozostaje statyczna - Worker dostaje tylko ścieżki
- * z `assets.run_worker_first` w wrangler.jsonc (/api/*, /katalog.json); resztę Cloudflare serwuje z CDN.
+ * Shop Worker: orders and payments API. The site stays static - the Worker only receives paths
+ * from `assets.run_worker_first` in wrangler.jsonc (/api/*, /catalog.json); Cloudflare serves the rest from the CDN.
  *
- * Każde żądanie: correlationId (nagłówek `correlation-id` z żądania albo nowy UUID; zwracany w odpowiedzi
- * i w treści błędów) → limit żądań / autoryzacja (wg trasy) → handler → centralna obsługa błędów → log.
+ * Every request: correlationId (the request's `correlation-id` header or a new UUID; returned in the response
+ * and in error bodies) → rate limit / authorization (per route) → handler → central error handling → log.
  */
 import type { Env } from './config/env.ts';
 import { checkPrerequisites } from './config/prerequisites.ts';
@@ -35,19 +35,19 @@ interface Route {
   method: string;
   pattern: RegExp;
   handler: Handler;
-  /** Panel admina: Cloudflare Access albo hasło (security/AdminAuth.ts). Każda ścieżka /api/admin* i tak jest chroniona. */
+  /** Admin panel: Cloudflare Access or password (security/AdminAuth.ts). Every /api/admin* path is protected regardless. */
   admin?: boolean;
   /**
-   * Limit żądań per IP: `write` (RATE_LIMITER, ostry) - zamówienia i panel admina (rezerwowanie sztuk seryjnymi
-   * zamówieniami, zgadywanie hasła); `read` (READ_LIMITER, łagodny) - odczyty odpytywane przez koszyki.
+   * Per-IP rate limit: `write` (RATE_LIMITER, strict) - orders and the admin panel (reserving items with bulk
+   * orders, password guessing); `read` (READ_LIMITER, lenient) - reads polled by carts.
    */
   rateLimit?: { kind: 'write' | 'read'; key: string };
-  /** Nie loguj udanych, szybkich odpowiedzi (odpytywane co minutę przez każdy koszyk). */
+  /** Do not log successful, fast responses (polled every minute by every cart). */
   quiet?: boolean;
 }
 
 const ROUTES: Route[] = [
-  { method: 'GET', pattern: /^\/katalog\.json$/, handler: CatalogHandler, quiet: true, rateLimit: { kind: 'read', key: 'catalog' } },
+  { method: 'GET', pattern: /^\/catalog\.json$/, handler: CatalogHandler, quiet: true, rateLimit: { kind: 'read', key: 'catalog' } },
   { method: 'POST', pattern: /^\/api\/orders\/?$/, handler: CreateOrderHandler, rateLimit: { kind: 'write', key: 'orders' } },
   { method: 'GET', pattern: /^\/api\/orders\/(?<id>[^/]+)\/?$/, handler: OrderStatusHandler, rateLimit: { kind: 'read', key: 'status' } },
   { method: 'POST', pattern: new RegExp(`^${WEBHOOK_PATH}/?$`), handler: PaymentWebhookHandler },
@@ -66,19 +66,19 @@ function errorResponse(error: unknown, logger: LoggerPort): Response {
   const e = error instanceof AppError ? error : new AppError('Internal error', { isOperational: false });
   const level = e.isOperational && e.statusCode < 500 ? 'warn' : 'error';
   logger[level]({ message: `Request failed: ${e.code}`, metadata: { [LogKey.STATUS_CODE]: e.statusCode }, error });
-  // Przeglądarka potrzebuje tylko pól do podświetlenia; reszta szczegółów zostaje w logach.
+  // The browser only needs the fields to highlight; the remaining details stay in the logs.
   const fields = e instanceof ValidationError ? { fields: e.fields, reasons: e.reasons } : {};
   return json({ error: e.code, correlationId: logger.correlationId, ...fields }, e.statusCode);
 }
 
 async function guard(route: Route, request: Request, url: URL, env: Env, s: Services): Promise<void> {
-  // Limit per pełny adres IP - ochrona kosztów, nie zabezpieczenie (Cloudflare liczy go per lokalizacja).
+  // Limit per full IP address - cost protection, not security (Cloudflare counts it per location).
   const limiter = route.rateLimit && (route.rateLimit.kind === 'write' ? env.RATE_LIMITER : env.READ_LIMITER);
   if (limiter) {
     const { success } = await limiter.limit({ key: `${route.rateLimit!.key}:${clientIp(request)}` });
     if (!success) throw new RateLimitedError();
   }
-  // Po ścieżce, nie tylko po fladze trasy - nowa trasa panelu nie ominie uwierzytelnienia.
+  // By path, not only by the route flag - a new panel route cannot bypass authentication.
   if (route.admin || url.pathname.startsWith('/api/admin')) await requireAdminAuth(request, s.config.admin, env.ADMIN_FAIL_LIMITER);
 }
 
@@ -96,7 +96,7 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const route = ROUTES.find((r) => r.method === request.method && r.pattern.test(url.pathname));
-    // Ścieżka spoza API (np. HEAD /katalog.json) - zwykły plik statyczny.
+    // Path outside the API (e.g. HEAD /catalog.json) - a plain static file.
     if (!route && !url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
 
     const incoming = request.headers.get(CORRELATION_HEADER);

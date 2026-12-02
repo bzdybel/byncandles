@@ -45,10 +45,10 @@ src/
     media.ts, images.ts #   formaty/rozmiary obrazów, zdjęcia strony
     site.ts             #   URL, nawigacja, noindex (konfiguracja, nie teksty)
   scripts/              # kod przeglądarki
-    cart-store.ts       #   stan koszyka (localStorage) + uzgadnianie z /katalog.json
+    cart-store.ts       #   stan koszyka (localStorage) + uzgadnianie z /catalog.json
     cart-ui.ts          #   wspólne renderowanie (sumy, licznik, aria-live)
   components/           # UI: Img, Price, CartTotals, CartDrawer, ProductCard, Accordion…
-  pages/                # trasy; katalog.json.ts - statyczny katalog cen i stanów
+  pages/                # trasy; catalog.json.ts - statyczny katalog cen i stanów
 tests/                  # npm test (node --test, bez zależności)
 ```
 
@@ -60,13 +60,13 @@ tests/                  # npm test (node --test, bez zależności)
 - **Style**: wartości (kolor, rozmiar, odstęp, czas) wyłącznie przez tokeny z `global.css`.
   Wzorce używane w 2+ miejscach (`.actions`, `.split`, `.section-head`, `.icon-btn`, `.link-btn`, `.frame`)
   są globalne; style jednego komponentu zostają w nim (scoped).
-- **Kwoty** zawsze w groszach (`Grosze`); złote tylko na wejściu z panelu (`toGrosze`).
+- **Kwoty** zawsze w groszach (`Minor`); złote tylko na wejściu z panelu (`toMinor`).
 - **Importy TS→TS** z rozszerzeniem `.ts` (wymóg `node --test`).
 
 ### Wielu klientów jednocześnie
 - Strona jest statyczna i serwowana z CDN Cloudflare - liczba klientów nie obciąża serwera (pliki statyczne są darmowe i bez limitu).
 - Koszyk każdego klienta żyje w jego przeglądarce; synchronizuje się między kartami (`storage`).
-- Ceny i stany w koszyku są uzgadniane z `/katalog.json` (najwyżej raz na minutę, walidacja ETag → zwykle 304)
+- Ceny i stany w koszyku są uzgadniane z `/catalog.json` (najwyżej raz na minutę, walidacja ETag → zwykle 304)
   oraz zawsze przed złożeniem zamówienia: produkt wyprzedany znika, zmieniona cena się aktualizuje, ilość jest przycinana.
 - API zamówień przelicza ceny samo (klient wysyła tylko `id` + `qty`) i rezerwuje stan atomowo w D1 -
   dwie osoby nie kupią ostatniej sztuki (szczegóły: sekcja „API zamówień”).
@@ -81,15 +81,15 @@ tests/                  # npm test (node --test, bez zależności)
 
 `npm run dev` → http://127.0.0.1:4321/keystatic
 
-- **Produkty**: jeden plik `src/content/produkty/<adres-url>.yaml` = jeden produkt (dodanie pliku dodaje produkt,
+- **Produkty**: jeden plik `src/content/products/<adres-url>.yaml` = jeden produkt (dodanie pliku dodaje produkt,
   usunięcie lub status *Ukryty* go chowa). Pola: nazwa, cena (opcjonalna), promocja (+ najniższa cena z 30 dni - Omnibus), stan, zdjęcia z opisem `alt`,
   kompozycja zapachowa, szczegóły, ostrzeżenia CLP. Status *Ukryty* = produkt niewidoczny na stronie.
 - **Kategorie**: strona kategorii powstaje dopiero, gdy ma co najmniej jeden widoczny produkt.
-- **Ustawienia sklepu**: dane sprzedawcy (regulamin, polityka, kontakt), czas realizacji, **cena domyślna** (`cenaDomyslna` w `src/content/ustawienia.yaml` - cena każdego produktu
+- **Ustawienia sklepu**: dane sprzedawcy (regulamin, polityka, kontakt), czas realizacji, **cena domyślna** (`defaultPrice` w `src/content/settings.yaml` - cena każdego produktu
   bez własnej ceny, czyli zmiana ceny całego sklepu w jednym miejscu), koszty wysyłki InPost, dane producenta (GPSR).
 - **Zdjęcia**: WebP (strona serwuje wyłącznie WebP; JPEG tylko dla podglądów linków w Open Graph).
 
-Zapis tworzy pliki w `src/content/` i `src/assets/produkty/` - commit + PR publikuje zmiany.
+Zapis tworzy pliki w `src/content/` i `src/assets/products/` - commit + PR publikuje zmiany.
 Logowanie przez GitHub dla Natalii (edycja bez lokalnego środowiska) - kolejny etap.
 
 ## Koszyk i zamówienia
@@ -107,7 +107,7 @@ Logowanie przez GitHub dla Natalii (edycja bez lokalnego środowiska) - kolejny 
 
 ## API zamówień (worker/)
 
-Strona zostaje statyczna; Worker obsługuje tylko `/api/*` i `/katalog.json` (`run_worker_first` w `wrangler.jsonc`).
+Strona zostaje statyczna; Worker obsługuje tylko `/api/*` i `/catalog.json` (`run_worker_first` w `wrangler.jsonc`).
 Wzorce jak w lavirant-vc: porty i adaptery (prawdziwy dostawca / noop), cienkie handlery → serwisy aplikacyjne →
 repozytorium (`OrderStorage`, cały SQL), reguły biznesowe w domenie (czyste funkcje), `AppError` + centralna obsługa
 błędów, jedna interpretacja konfiguracji (`config/appConfig.ts` → `prerequisites.ts` i `services/init.ts`), logi z `correlationId`.
@@ -142,9 +142,9 @@ przesyłka ShipX → e-mail do klienta → powiadomienie sklepu.
 Kroki po opłaceniu są niezależne i idempotentne; lease na zamówieniu nie pozwala webhookowi i cronowi wykonać ich
 równolegle (podwójna przesyłka). Nieudany krok ponawia cron (do 3 prób), potem `POST …/retry` z panelu.
 
-**Stan magazynowy:** dostępne = `stan` z panelu − sprzedane (licznik `product_sales`) − zarezerwowane (zamówienia czekające
+**Stan magazynowy:** dostępne = `stock` z panelu − sprzedane (licznik `product_sales`) − zarezerwowane (zamówienia czekające
 na płatność, 45 min; HotPay nie ma limitu czasu - wpłata po czasie opłaca zamówienie z ostrzeżeniem `paid_after_expiry`). Licznik zamiast sumowania historii: D1 nalicza odczytane wiersze,
-a `/katalog.json` odpytuje każdy koszyk i każda strona produktu. `stan` w panelu = ile sztuk łącznie wystawiono -
+a `/catalog.json` odpytuje każdy koszyk i każda strona produktu. `stock` w panelu = ile sztuk łącznie wystawiono -
 dorobione sztuki się **dodaje**, sprzedaż online odejmuje się sama.
 
 **Zabezpieczenia** (każde ma test ataku w `tests/worker/security.test.ts`, sprawdzone też na `wrangler dev`):
@@ -234,7 +234,7 @@ Typy zdarzeń: `worker/domain/events.ts` (`OrderEvent`), klucze metadanych w log
    `HOTPAY_API_KEY` (hotpay.pl/profil) włącza sprawdzanie stanu płatności (cron, strona powrotu, admin) - przed włączeniem
    potwierdź w HotPay adres „API konta” (`HOTPAY_TRANSACTIONS_URL` w `worker/payments/HotPayProvider.ts`; w dokumentacji `KONTO` w ścieżce).
 5. Dokumenty prawne: `/regulamin/`, `/polityka-prywatnosci/`, `/dostawa-i-zwroty/` (układ `LegalDoc.astro`).
-   Dane sprzedawcy, e-mail i czas realizacji biorą z **Ustawień sklepu** (`sprzedawca`, `email`, `czasRealizacjiDni`).
+   Dane sprzedawcy, e-mail i czas realizacji biorą z **Ustawień sklepu** (`seller`, `email`, `fulfillmentDays`).
    Zmiana treści dokumentu → nowa data `LEGAL_EFFECTIVE` w `src/lib/site.ts`. Nowy dostawca lub narzędzie
    (np. analityka, newsletter) → aktualizacja polityki prywatności (i ewentualnie baner zgód).
 

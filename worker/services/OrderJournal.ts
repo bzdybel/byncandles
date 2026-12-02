@@ -1,7 +1,7 @@
 /**
- * Dziennik zamówienia: każde zdarzenie trafia jednocześnie do logów Workers (szukanie po correlationId)
- * i do tabeli order_events w D1 (trwała historia jednego zamówienia - logi Workers wygasają po kilku dniach).
- * Błąd zapisu dziennika nigdy nie przerywa obsługi zamówienia - zostaje w logach.
+ * Order journal: every event goes both to the Workers logs (search by correlationId)
+ * and to the order_events table in D1 (durable history of a single order - Workers logs expire after a few days).
+ * A journal write failure never interrupts order handling - it stays in the logs.
  */
 import { LogKey } from '../constants/logKeys.ts';
 import type { OrderEventType } from '../domain/events.ts';
@@ -31,7 +31,7 @@ export class OrderJournal {
       metadata: { [LogKey.ORDER_ID]: order.id, [LogKey.ORDER_NUMBER]: order.number, [LogKey.EVENT]: type, ...data },
       ...(error !== undefined && { error }),
     });
-    // W D1 bez stosu wywołań - wystarczy komunikat; pełny błąd jest w logach pod tym samym correlationId.
+    // No stack trace in D1 - the message is enough; the full error is in the logs under the same correlationId.
     const stored = error === undefined ? data : { ...data, error: (({ stack: _, ...rest }) => rest)(serializeError(error)) };
     try {
       await storage.appendEvent(order.id, { createdAt: clock.now(), level, type, correlationId: logger.correlationId, data: stored });

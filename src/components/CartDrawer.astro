@@ -64,7 +64,7 @@ const cfg = await shopConfig();
 <script>
   import { cart as t } from '../i18n/pl';
   import { fill } from '../lib/i18n';
-  import { formatGrosze } from '../lib/money';
+  import { formatMinor } from '../lib/money';
   import { totals } from '../lib/pricing';
   import { add, CHANGE_EVENT, onExternalChange, read, readConfig, remove, setQty, sync, UPDATED_EVENT } from '../scripts/cart-store';
   import { announce, renderCount, renderTotals } from '../scripts/cart-ui';
@@ -97,9 +97,9 @@ const cfg = await shopConfig();
     if (i.img) img.src = i.img;
     else img.remove();
     $('[data-name]', li).textContent = i.name;
-    $('[data-price]', li).textContent = fill(t.perUnit, { price: formatGrosze(i.price) });
+    $('[data-price]', li).textContent = fill(t.perUnit, { price: formatMinor(i.price) });
     $('[data-qty]', li).textContent = String(i.qty);
-    $('[data-line]', li).textContent = formatGrosze(i.price * i.qty);
+    $('[data-line]', li).textContent = formatMinor(i.price * i.qty);
     $('.stepper', li).setAttribute('aria-label', fill(t.qtyGroup, { name: i.name }));
     const inc = $<HTMLButtonElement>('[data-inc]', li);
     inc.disabled = i.qty >= i.max;
@@ -122,7 +122,7 @@ const cfg = await shopConfig();
     renderTotals(dialog, sum);
     renderCount(sum.count);
     if (sum.freeProgress !== undefined) {
-      $('[data-cart-free-text]').textContent = sum.missingForFree ? fill(t.freeMissing, { price: formatGrosze(sum.missingForFree) }) : t.freeReached;
+      $('[data-cart-free-text]').textContent = sum.missingForFree ? fill(t.freeMissing, { price: formatMinor(sum.missingForFree) }) : t.freeReached;
       $('[data-cart-free-bar]').style.width = `${sum.freeProgress * 100}%`;
     }
   }

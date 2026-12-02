@@ -1,73 +1,70 @@
-/** Dostęp do katalogu (Keystatic → content collections) i reguły widoczności produktów. */
+/** Catalog access (Keystatic → content collections) and product visibility rules. */
 import { getCollection, getEntry, type CollectionEntry } from 'astro:content';
-import { toGrosze } from './money.ts';
+import { shopErrors } from '../i18n/pl.ts';
+import { fill } from './i18n.ts';
+import { toMinor } from './money.ts';
 import type { ShopConfig } from './pricing.ts';
 
-type ProduktWpis = CollectionEntry<'produkty'>;
-/** Produkt z ustaloną ceną: własną z pliku produktu albo domyślną z ustawień sklepu. */
-export type ProduktData = Omit<ProduktWpis['data'], 'cena'> & { cena: number };
-export type Produkt = Omit<ProduktWpis, 'data'> & { data: ProduktData };
-export type Kategoria = CollectionEntry<'kategorie'>;
-export type Ustawienia = CollectionEntry<'ustawienia'>['data'];
+type ProductEntry = CollectionEntry<'products'>;
+/** Product with a resolved price: its own, or the default one from the shop settings. */
+export type ProductData = Omit<ProductEntry['data'], 'price'> & { price: number };
+export type Product = Omit<ProductEntry, 'data'> & { data: ProductData };
+export type Category = CollectionEntry<'categories'>;
+export type Settings = CollectionEntry<'settings'>['data'];
 
-export const cenaAktualna = (p: ProduktData): number => p.cenaPromocyjna ?? p.cena;
-export const maPromocje = (p: ProduktData): boolean => p.cenaPromocyjna !== undefined;
-export const naStanie = (p: ProduktData): boolean => p.status === 'dostepny' && p.stan > 0;
+export const currentPrice = (p: ProductData): number => p.salePrice ?? p.price;
+export const isOnSale = (p: ProductData): boolean => p.salePrice !== undefined;
+export const isInStock = (p: ProductData): boolean => p.status === 'available' && p.stock > 0;
 
-export const urlProduktu = (p: Produkt) => `/sklep/${p.id}/`;
-export const urlKategorii = (k: Kategoria) => `/sklep/kategoria/${k.id}/`;
+export const productUrl = (p: Product) => `/sklep/${p.id}/`;
+export const categoryUrl = (c: Category) => `/sklep/kategoria/${c.id}/`;
 
-const ORDER = { dostepny: 0, wkrotce: 1, wyprzedany: 2, ukryty: 3 } as const;
+const ORDER = { available: 0, comingSoon: 1, soldOut: 2, hidden: 3 } as const;
 const byName = (a: string, b: string) => a.localeCompare(b, 'pl');
 
-/** Uzupełnia cenę domyślną i pilnuje, żeby promocja była niższa od ceny - błąd zatrzymuje build. */
-function zCena(wpis: ProduktWpis, cenaDomyslna: number | undefined): Produkt {
-  const cena = wpis.data.cena ?? cenaDomyslna;
-  const plik = `src/content/produkty/${wpis.id}.yaml`;
-  if (cena === undefined) {
-    throw new Error(`${plik}: brak ceny - wpisz „cena” w produkcie albo „cenaDomyslna” w src/content/ustawienia.yaml.`);
+/** Fills in the default price and checks that a sale price is below the price - an error stops the build. */
+function withPrice(entry: ProductEntry, defaultPrice: number | undefined): Product {
+  const price = entry.data.price ?? defaultPrice;
+  const file = `src/content/products/${entry.id}.yaml`;
+  if (price === undefined) throw new Error(fill(shopErrors.missingPrice, { file }));
+  if (entry.data.salePrice !== undefined && entry.data.salePrice >= price) {
+    throw new Error(fill(shopErrors.saleNotLower, { file, salePrice: entry.data.salePrice, price }));
   }
-  if (wpis.data.cenaPromocyjna !== undefined && wpis.data.cenaPromocyjna >= cena) {
-    throw new Error(`${plik}: cena promocyjna (${wpis.data.cenaPromocyjna} zł) musi być niższa od ceny (${cena} zł).`);
-  }
-  return { ...wpis, data: { ...wpis.data, cena } };
+  return { ...entry, data: { ...entry.data, price } };
 }
 
-/** Produkty widoczne publicznie: dostępne → wkrótce → wyprzedane, potem alfabetycznie. Jedyne wejście do katalogu. */
-export async function produktyPubliczne(): Promise<Produkt[]> {
-  const [wpisy, u] = await Promise.all([
-    getCollection('produkty', ({ data }) => data.status !== 'ukryty'),
-    ustawienia(),
-  ]);
-  const all = wpisy.map((w) => zCena(w, u.cenaDomyslna));
-  return all.sort((a, b) => ORDER[a.data.status] - ORDER[b.data.status] || byName(a.data.nazwa, b.data.nazwa));
+/** Publicly visible products: available → coming soon → sold out, then by name. The only way into the catalog. */
+export async function publicProducts(): Promise<Product[]> {
+  const [entries, s] = await Promise.all([getCollection('products', ({ data }) => data.status !== 'hidden'), settings()]);
+  const all = entries.map((e) => withPrice(e, s.defaultPrice));
+  return all.sort((a, b) => ORDER[a.data.status] - ORDER[b.data.status] || byName(a.data.name, b.data.name));
 }
 
-/** Kategorie, które mają co najmniej jeden widoczny produkt (bez pustych stron). */
-export async function kategorieZProduktami(produkty: Produkt[]): Promise<Kategoria[]> {
-  const used = new Set(produkty.map((p) => p.data.kategoria?.id));
-  const all = await getCollection('kategorie', ({ id }) => used.has(id));
-  return all.sort((a, b) => a.data.kolejnosc - b.data.kolejnosc || byName(a.data.nazwa, b.data.nazwa));
+/** Categories with at least one visible product (no empty pages). */
+export async function categoriesWithProducts(products: Product[]): Promise<Category[]> {
+  const used = new Set(products.map((p) => p.data.category?.id));
+  const all = await getCollection('categories', ({ id }) => used.has(id));
+  return all.sort((a, b) => a.data.order - b.data.order || byName(a.data.name, b.data.name));
 }
 
-export async function ustawienia(): Promise<Ustawienia> {
-  const e = await getEntry('ustawienia', 'sklep');
-  if (!e) throw new Error('Brak src/content/ustawienia.yaml - uzupełnij Ustawienia sklepu w panelu Keystatic.');
+export async function settings(): Promise<Settings> {
+  const e = await getEntry('settings', 'shop');
+  if (!e) throw new Error(shopErrors.missingSettings);
   return e.data;
 }
 
-/** Konfiguracja koszyka w groszach - jedyne miejsce konwersji ustawień sklepu. */
+/** Cart configuration in minor units (grosze) - the only conversion point for shop settings. */
 export async function shopConfig(): Promise<ShopConfig> {
-  const u = await ustawienia();
+  const s = await settings();
   return {
-    shipping: toGrosze(u.wysylkaPaczkomat),
-    freeFrom: u.darmowaWysylkaOd !== undefined ? toGrosze(u.darmowaWysylkaOd) : undefined,
-    promo2plus1: u.promocja2plus1,
+    shipping: toMinor(s.shippingLocker),
+    freeFrom: s.freeShippingFrom !== undefined ? toMinor(s.freeShippingFrom) : undefined,
+    promo2plus1: s.promo2plus1,
   };
 }
 
-/** schema.org availability dla statusu. */
-export function dostepnoscSchema(p: ProduktData) {
-  if (p.status === 'wkrotce') return 'https://schema.org/PreOrder';
-  return naStanie(p) ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock';
+/** schema.org availability for the product status. */
+export function schemaAvailability(p: ProductData) {
+  if (p.status === 'comingSoon') return 'https://schema.org/PreOrder';
+  return isInStock(p) ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock';
 }

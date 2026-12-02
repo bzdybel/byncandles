@@ -1,16 +1,16 @@
 /**
- * Stan dostępny = `stan` z panelu − sprzedane − zarezerwowane (zamówienia czekające na płatność przed swoim `hold_until`).
- * Nieopłacone zamówienie samo „oddaje” sztuki po tym czasie - cron tylko porządkuje statusy.
+ * Available stock = `stan` from the panel − sold − reserved (orders awaiting payment before their `hold_until`).
+ * An unpaid order "gives back" its items by itself after that time - the cron job only tidies up statuses.
  *
- * Dlatego `stan` w panelu oznacza „ile sztuk łącznie wystawiono do sprzedaży”:
- * przy dorobieniu nowych sztuk dodaje się je do tej liczby (sprzedaż online odejmuje się sama).
+ * That is why `stan` in the panel means "how many items in total were put up for sale":
+ * when new items are made, they are added to this number (online sales are subtracted automatically).
  */
 import type { Catalog } from '../../src/scripts/cart-store.ts';
 import { holdDuration } from '../domain/order.ts';
 import type { OrderStorage } from '../storage/OrderStorage.ts';
 import type { ClockPort } from '../utils/ports.ts';
 
-/** Czysta funkcja: katalog po odjęciu zajętych sztuk; wyprzedane znikają (jak w katalogu z buildu). */
+/** Pure function: catalog minus taken items; sold-out products disappear (as in the build-time catalog). */
 export function applyReserved(catalog: Catalog, reserved: Map<string, number>): Catalog {
   const out: Catalog = {};
   for (const [id, row] of Object.entries(catalog)) {
@@ -30,14 +30,14 @@ export class StockService {
     return this.deps.clock.now();
   }
 
-  /** @param excludeOrderId nieopłacone zamówienie, które ponowna próba zaraz zastąpi - jego sztuki są „wolne” dla klienta */
+  /** @param excludeOrderId unpaid order that the retry is about to replace - its items are "free" for the client */
   async available(catalog: Catalog, excludeOrderId?: string): Promise<Catalog> {
     return applyReserved(catalog, await this.deps.storage.reservedCounts(this.now(), excludeOrderId));
   }
 
   /**
-   * Presja na sklep: nieopłacone rezerwacje względem sztuk, które jeszcze zostały do sprzedania (stan − sprzedane),
-   * tylko dla produktów z katalogu. Od niej zależy długość rezerwacji nowego zamówienia (domain/order.ts → holdDuration).
+   * Pressure on the shop: unpaid reservations relative to the items still left for sale (stock − sold),
+   * only for products in the catalog. The reservation length of a new order depends on it (domain/order.ts → holdDuration).
    */
   async pressure(catalog: Catalog): Promise<{ heldUnits: number; remainingUnits: number; holdMs: number }> {
     const { sold, held } = await this.deps.storage.stockUsage(this.now());

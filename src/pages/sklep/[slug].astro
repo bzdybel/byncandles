@@ -10,113 +10,114 @@ import ProductGallery from '../../components/ProductGallery.astro';
 import { nav, product as t, status, wax } from '../../i18n/pl';
 import { fill } from '../../lib/i18n';
 import { SHARE, THUMB } from '../../lib/media';
-import { formatZl, toGrosze } from '../../lib/money';
+import { formatPln, toMinor } from '../../lib/money';
 import { productJsonLd } from '../../lib/schema';
-import { cenaAktualna, naStanie, produktyPubliczne, urlKategorii, urlProduktu, ustawienia } from '../../lib/shop';
+import { currentPrice, isInStock, publicProducts, categoryUrl, productUrl, settings } from '../../lib/shop';
 import { SITE_URL } from '../../lib/site';
 
 export const getStaticPaths = (async () =>
-  (await produktyPubliczne()).map((produkt) => ({ params: { slug: produkt.id }, props: { produkt } }))) satisfies GetStaticPaths;
+  (await publicProducts()).map((product) => ({ params: { slug: product.id }, props: { product } }))) satisfies GetStaticPaths;
 
-const { produkt } = Astro.props;
-const p = produkt.data;
-const kategoria = p.kategoria ? await getEntry(p.kategoria) : undefined;
-const u = await ustawienia();
-const kupno = naStanie(p);
+const { product } = Astro.props;
+const p = product.data;
+const category = p.category ? await getEntry(p.category) : undefined;
+const shopSettings = await settings();
+const { shippingLocker, freeShippingFrom, manufacturer } = shopSettings;
+const canBuy = isInStock(p);
 const paras = (text?: string) => text?.split(/\n{2,}/) ?? [];
 
-const wysylka = [
-  `${t.shippingLocker}${u.wysylkaPaczkomat ? ` ${formatZl(u.wysylkaPaczkomat)}` : ''}`,
-  u.darmowaWysylkaOd !== undefined && fill(t.shippingFreeFrom, { price: formatZl(u.darmowaWysylkaOd) }),
+const shippingSummary = [
+  `${t.shippingLocker}${shippingLocker ? ` ${formatPln(shippingLocker)}` : ''}`,
+  freeShippingFrom !== undefined && fill(t.shippingFreeFrom, { price: formatPln(freeShippingFrom) }),
   t.returnDays,
 ].filter(Boolean).join(' · ');
 
-const s = p.szczegoly;
-const z = p.zapach;
+const d = p.details;
+const sc = p.scent;
 const specs = [
-  [t.specs.wosk, s?.wosk && wax[s.wosk]],
-  [t.specs.knot, s?.knot],
-  [t.specs.gramatura, s?.gramatura && fill(t.grams, { n: s.gramatura })],
-  [t.specs.czasPalenia, s?.czasPalenia && fill(t.burnHours, { n: s.czasPalenia })],
-  [t.specs.pojemnik, s?.pojemnik],
-  [t.specs.nutyGlowy, z?.nutyGlowy],
-  [t.specs.nutySerca, z?.nutySerca],
-  [t.specs.nutyBazy, z?.nutyBazy],
+  [t.specs.wax, d?.wax && wax[d.wax]],
+  [t.specs.wick, d?.wick],
+  [t.specs.weightGrams, d?.weightGrams && fill(t.grams, { n: d.weightGrams })],
+  [t.specs.burnTimeHours, d?.burnTimeHours && fill(t.burnHours, { n: d.burnTimeHours })],
+  [t.specs.container, d?.container],
+  [t.specs.topNotes, sc?.topNotes],
+  [t.specs.heartNotes, sc?.heartNotes],
+  [t.specs.baseNotes, sc?.baseNotes],
 ].filter((r): r is [string, string] => Boolean(r[1]));
 
-const [miniatura, ...share] = await Promise.all([
-  getImage({ src: p.zdjecia[0].zdjecie, ...THUMB }),
-  ...p.zdjecia.map((img) => getImage({ src: img.zdjecie, ...SHARE })),
+const [thumbnail, ...share] = await Promise.all([
+  getImage({ src: p.images[0].image, ...THUMB }),
+  ...p.images.map((img) => getImage({ src: img.image, ...SHARE })),
 ]);
 const shareUrls = share.map((img) => new URL(img.src, SITE_URL).href);
 
 const crumbs = [
   { label: nav.shop, href: '/sklep/' },
-  ...(kategoria ? [{ label: kategoria.data.nazwa, href: urlKategorii(kategoria) }] : []),
-  { label: p.nazwa, href: urlProduktu(produkt) },
+  ...(category ? [{ label: category.data.name, href: categoryUrl(category) }] : []),
+  { label: p.name, href: productUrl(product) },
 ];
 ---
 <Base
-  title={p.seo?.tytul ?? p.nazwa}
-  description={p.seo?.opis ?? p.krotkiOpis}
+  title={p.seo?.title ?? p.name}
+  description={p.seo?.description ?? p.shortDescription}
   type="product"
   image={shareUrls[0]}
-  jsonLd={productJsonLd(produkt, { kategoria, ustawienia: u, images: shareUrls })}
+  jsonLd={productJsonLd(product, { category, settings: shopSettings, images: shareUrls })}
 >
   <div class="container section--tight">
     <Breadcrumbs items={crumbs} />
     <div class="split split--top" style="--split: 1.15fr 1fr">
-      <ProductGallery zdjecia={p.zdjecia} />
+      <ProductGallery images={p.images} />
 
       <div class="info">
-        <h1 class="title">{p.nazwa}</h1>
-        <Price produkt={p} size="lg" />
-        {p.cenaPromocyjna !== undefined && p.najnizszaCena30dni !== undefined && (
-          <p class="note">{fill(t.omnibus, { price: formatZl(p.najnizszaCena30dni) })}</p>
+        <h1 class="title">{p.name}</h1>
+        <Price product={p} size="lg" />
+        {p.salePrice !== undefined && p.lowestPrice30Days !== undefined && (
+          <p class="note">{fill(t.omnibus, { price: formatPln(p.lowestPrice30Days) })}</p>
         )}
-        <p class="t-lead">{p.krotkiOpis}</p>
-        {s?.wymiary && <p class="dims"><span class="t-muted">{t.dimensions}:</span> {s.wymiary}</p>}
+        <p class="t-lead">{p.shortDescription}</p>
+        {d?.dimensions && <p class="dims"><span class="t-muted">{t.dimensions}:</span> {d.dimensions}</p>}
 
         <button
           class="btn btn--block btn--lg"
           type="button"
           data-add-to-cart
-          data-id={produkt.id}
-          data-name={p.nazwa}
-          data-price={toGrosze(cenaAktualna(p))}
-          data-max={p.stan}
-          data-img={miniatura.src}
-          data-url={urlProduktu(produkt)}
-          data-sold-out={status.wyprzedany}
-          disabled={!kupno}
+          data-id={product.id}
+          data-name={p.name}
+          data-price={toMinor(currentPrice(p))}
+          data-max={p.stock}
+          data-img={thumbnail.src}
+          data-url={productUrl(product)}
+          data-sold-out={status.soldOut}
+          disabled={!canBuy}
         >
-          {kupno ? t.addToCart : status[p.status]}
+          {canBuy ? t.addToCart : status[p.status]}
         </button>
-        <p class="note center">{wysylka}</p>
-        {/* Stan z panelu = sztuki wystawione łącznie; ile zostało po sprzedaży, wie tylko /katalog.json (Worker + D1). */}
-        {kupno && <p class="note center" data-low-stock={t.lowStock} hidden></p>}
+        <p class="note center">{shippingSummary}</p>
+        {/* Stock in the panel = units listed in total; only /catalog.json (Worker + D1) knows what is left after sales. */}
+        {canBuy && <p class="note center" data-low-stock={t.lowStock} hidden></p>}
 
-        {p.opis && <div class="desc">{paras(p.opis).map((para) => <p>{para}</p>)}</div>}
+        {p.description && <div class="desc">{paras(p.description).map((para) => <p>{para}</p>)}</div>}
 
         {specs.length > 0 && <dl class="specs">{specs.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
 
         <div class="accs">
           <Accordion title={t.careTitle}>{t.care.map((c) => <p>{c}</p>)}</Accordion>
           <Accordion title={t.safetyTitle}>
-            {p.bezpieczenstwo?.split('\n').map((l) => <p>{l}</p>)}
+            {p.safety?.split('\n').map((l) => <p>{l}</p>)}
             {t.safety.map((l) => <p>{l}</p>)}
-            {u.producent?.nazwa && (
+            {manufacturer?.name && (
               <p>
-                {fill(t.producer, { name: u.producent.nazwa })}
-                {u.producent.adres && <><br />{u.producent.adres}</>}
-                {u.producent.kontakt && <><br />{u.producent.kontakt}</>}
+                {fill(t.producer, { name: manufacturer.name })}
+                {manufacturer.address && <><br />{manufacturer.address}</>}
+                {manufacturer.contact && <><br />{manufacturer.contact}</>}
               </p>
             )}
           </Accordion>
           <Accordion title={t.deliveryTitle}>
             <p>
-              {fill(t.delivery, { price: u.wysylkaPaczkomat ? ` - ${formatZl(u.wysylkaPaczkomat)}` : '' })}
-              {u.darmowaWysylkaOd !== undefined && fill(t.deliveryFree, { price: formatZl(u.darmowaWysylkaOd) })}
+              {fill(t.delivery, { price: shippingLocker ? ` - ${formatPln(shippingLocker)}` : '' })}
+              {freeShippingFrom !== undefined && fill(t.deliveryFree, { price: formatPln(freeShippingFrom) })}
               {t.withdrawal}<a href="/dostawa-i-zwroty/">{t.deliveryLink}</a>
             </p>
           </Accordion>
@@ -127,7 +128,7 @@ const crumbs = [
 </Base>
 
 <script>
-  // Aktualny stan (po sprzedaży online) z /katalog.json - limit w koszyku, „Zostało N szt.” i wyprzedanie bez przebudowy strony.
+  // Current stock (after online sales) from /catalog.json - cart limit, "N left" and sold-out state without a rebuild.
   import { fill } from '../../lib/i18n';
   import type { Catalog } from '../../scripts/cart-store';
 
@@ -135,7 +136,7 @@ const crumbs = [
   const btn = document.querySelector<HTMLButtonElement>('[data-add-to-cart]');
   const note = document.querySelector<HTMLElement>('[data-low-stock]');
   if (btn && !btn.disabled) {
-    fetch('/katalog.json', { cache: 'no-cache' })
+    fetch('/catalog.json', { cache: 'no-cache' })
       .then((r) => (r.ok ? (r.json() as Promise<Catalog>) : null))
       .then((catalog) => {
         if (!catalog) return;
@@ -149,7 +150,7 @@ const crumbs = [
           note.hidden = false;
         }
       })
-      .catch(() => { /* offline - koszyk i serwer i tak pilnują stanu */ });
+      .catch(() => { /* offline - the cart and the server enforce stock anyway */ });
   }
 </script>
 

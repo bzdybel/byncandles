@@ -4,10 +4,10 @@ import CategoryNav from '../../components/CategoryNav.astro';
 import EmptyShop from '../../components/EmptyShop.astro';
 import ProductGrid from '../../components/ProductGrid.astro';
 import { shop } from '../../i18n/pl';
-import { kategorieZProduktami, produktyPubliczne } from '../../lib/shop';
+import { categoriesWithProducts, publicProducts } from '../../lib/shop';
 
-const produkty = await produktyPubliczne();
-const kategorie = await kategorieZProduktami(produkty);
+const products = await publicProducts();
+const categories = await categoriesWithProducts(products);
 ---
 <Base title={shop.metaTitle} description={shop.metaDescription}>
   <section class="container section--tight">
@@ -15,8 +15,8 @@ const kategorie = await kategorieZProduktami(produkty);
       <h1>{shop.title}</h1>
       <p class="t-lead">{shop.lead}</p>
     </header>
-    <CategoryNav kategorie={kategorie} />
-    {produkty.length > 0 ? <ProductGrid produkty={produkty} eagerFirst={2} headingLevel={2} /> : <EmptyShop />}
+    <CategoryNav categories={categories} />
+    {products.length > 0 ? <ProductGrid products={products} eagerFirst={2} headingLevel={2} /> : <EmptyShop />}
   </section>
 </Base>
 

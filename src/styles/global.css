@@ -1,45 +1,45 @@
 /*
- * by N. candles - design system (tokeny).
- * Paleta z feedu @by_n.candles. Kontrast tekstu sprawdzony pod WCAG AA (wartości przy tokenach, na tle --c-bg).
- * Nazewnictwo: --c-* kolor, --fs-* rozmiar fontu, --sp-* odstęp, --r-* zaokrąglenie, --e-* elewacja, --t-* czas ruchu.
+ * by N. candles - design system (tokens).
+ * Palette from the @by_n.candles feed. Text contrast checked against WCAG AA (ratios next to the tokens, on --c-bg).
+ * Naming: --c-* color, --fs-* font size, --sp-* spacing, --r-* radius, --e-* elevation, --t-* motion duration.
  */
 :root {
-  /* - Kolor: semantyka - styl „ciepłe beże”: kremowe tło, latte, piasek, espresso, akcent cynamonowy - */
-  --c-bg: #f5eee5;            /* tło strony (jasny beż) */
-  --c-surface: #fbf8f3;       /* karty, panele (krem) */
-  --c-surface-alt: #ece3d7;   /* tło pod ładującymi się zdjęciami, hover ikon */
-  --c-latte: #eadfd0;         /* pas latte (hero, kafle) - tekst 11.3:1 */
-  --c-sand: #e1d2bf;          /* pas piaskowy (materiały) - tekst 10.0:1 */
-  --c-ink: #3d322b;           /* espresso: górny pasek, przyciski, dół stopki */
-  --c-on-ink: #f8f1e8;        /* tekst na espresso - 11.1:1 */
-  --c-on-ink-muted: #d6c8b8;  /* drobny tekst na espresso - 7.6:1 */
-  --c-border: #dfd2c2;        /* linie dekoracyjne */
-  --c-border-strong: #8f7e6d; /* 3.4:1 - ramki pól formularzy (WCAG 1.4.11) */
+  /* - Color: semantic - "warm beiges" style: cream background, latte, sand, espresso, cinnamon accent - */
+  --c-bg: #f5eee5;            /* page background (light beige) */
+  --c-surface: #fbf8f3;       /* cards, panels (cream) */
+  --c-surface-alt: #ece3d7;   /* background behind loading photos, icon hover */
+  --c-latte: #eadfd0;         /* latte band (hero, tiles) - text 11.3:1 */
+  --c-sand: #e1d2bf;          /* sand band (materials) - text 10.0:1 */
+  --c-ink: #3d322b;           /* espresso: top bar, buttons, bottom of the footer */
+  --c-on-ink: #f8f1e8;        /* text on espresso - 11.1:1 */
+  --c-on-ink-muted: #d6c8b8;  /* small text on espresso - 7.6:1 */
+  --c-border: #dfd2c2;        /* decorative lines */
+  --c-border-strong: #8f7e6d; /* 3.4:1 - form field borders (WCAG 1.4.11) */
   --c-text: #2f2620;          /* 12.9:1 */
-  --c-text-muted: #665849;    /* 6.0:1 (4.6:1 na piasku) */
-  --c-accent: #8a4f35;        /* 5.6:1 - cynamon: pismo odręczne, linki, hover, focus. Na piasku tylko duży tekst */
+  --c-text-muted: #665849;    /* 6.0:1 (4.6:1 on sand) */
+  --c-accent: #8a4f35;        /* 5.6:1 - cinnamon: handwriting, links, hover, focus. On sand only for large text */
   --c-accent-hover: #713f29;  /* 7.5:1 */
   --c-on-accent: #fff;
-  --c-honey: #c9a25a;         /* wosk pszczeli - wyłącznie dekoracja, nigdy tekst */
+  --c-honey: #c9a25a;         /* beeswax - decoration only, never text */
   --c-success: #4f6b4a;       /* 5.3:1 */
   --c-error: #a3362f;         /* 6.0:1 */
   --c-overlay: rgb(47 38 32 / 0.4);
 
-  /* - Typografia - */
+  /* - Typography - */
   --f-serif: var(--font-display), 'Cormorant Garamond', Georgia, serif;
   --f-sans: var(--font-body), 'Jost', system-ui, sans-serif;
-  --f-script: var(--font-script), 'Corinthia', cursive;  /* pismo odręczne - wyróżnienia w nagłówkach */
-  --f-logo: var(--font-logo), 'Bodoni Moda', Georgia, serif; /* znak słowny (kursywa) */
+  --f-script: var(--font-script), 'Corinthia', cursive;  /* handwriting - highlights in headings */
+  --f-logo: var(--font-logo), 'Bodoni Moda', Georgia, serif; /* wordmark (italic) */
 
-  /* Skala 1.25 (tercja wielka), bazowo 17 px; nagłówki płynne */
-  --fs-2xs: 0.6875rem;                                   /* 11 - licznik w ikonie koszyka */
-  --fs-xs: 0.75rem;                                      /* 12 - overline, znaczniki */
-  --fs-sm: 0.875rem;                                     /* 14 - drobny tekst */
-  --fs-base: 1.0625rem;                                  /* 17 - treść */
+  /* 1.25 scale (major third), 17 px base; fluid headings */
+  --fs-2xs: 0.6875rem;                                   /* 11 - counter on the cart icon */
+  --fs-xs: 0.75rem;                                      /* 12 - overline, badges */
+  --fs-sm: 0.875rem;                                     /* 14 - small text */
+  --fs-base: 1.0625rem;                                  /* 17 - body text */
   --fs-lg: 1.1875rem;                                    /* 19 - lead */
-  --fs-xl: 1.3125rem;                                    /* 21 - h3, cena */
-  --fs-2xl: clamp(1.5rem, 1.25rem + 1.1vw, 2.25rem);     /* 24→36 - h2 (wersaliki) */
-  --fs-3xl: clamp(1.875rem, 1.55rem + 1.4vw, 2.75rem);   /* 30→44 - h1 (wersaliki) */
+  --fs-xl: 1.3125rem;                                    /* 21 - h3, price */
+  --fs-2xl: clamp(1.5rem, 1.25rem + 1.1vw, 2.25rem);     /* 24→36 - h2 (uppercase) */
+  --fs-3xl: clamp(1.875rem, 1.55rem + 1.4vw, 2.75rem);   /* 30→44 - h1 (uppercase) */
   --fs-display: clamp(2.125rem, 1.6rem + 2.2vw, 3.5rem); /* 34→56 - hero */
 
   --lh-tight: 1.12;
@@ -47,9 +47,9 @@
   --lh-body: 1.7;
   --tracking-overline: 0.2em;
   --tracking-button: 0.18em;
-  --tracking-heading: 0.07em;  /* nagłówki wersalikami */
+  --tracking-heading: 0.07em;  /* uppercase headings */
 
-  /* - Odstępy (siatka 4 px) - */
+  /* - Spacing (4 px grid) - */
   --sp-1: 0.25rem;  /* 4 */
   --sp-2: 0.5rem;   /* 8 */
   --sp-3: 0.75rem;  /* 12 */
@@ -61,31 +61,31 @@
   --sp-9: 6rem;     /* 96 */
   --sp-10: 8rem;    /* 128 */
 
-  /* - Zaokrąglenia - */
-  --r-sm: 2px;      /* pola formularzy, przyciski */
-  --r-md: 20px;     /* zdjęcia, karty */
-  --r-pill: 999px;  /* przyciski, znaczniki */
-  --r-arch: 50% 50% var(--r-md) var(--r-md) / 32% 32% var(--r-md) var(--r-md); /* łuk - znak marki, max 1 na ekran */
+  /* - Radii - */
+  --r-sm: 2px;      /* form fields, buttons */
+  --r-md: 20px;     /* photos, cards */
+  --r-pill: 999px;  /* buttons, badges */
+  --r-arch: 50% 50% var(--r-md) var(--r-md) / 32% 32% var(--r-md) var(--r-md); /* arch - brand signature, max 1 per screen */
 
-  /* - Elewacja (strona płaska z założenia) - */
+  /* - Elevation (the page is flat by design) - */
   --e-1: 0 1px 0 var(--c-border);
   --e-2: 0 24px 60px -20px rgb(43 37 39 / 0.28);
 
-  /* - Ruch - */
+  /* - Motion - */
   --t-fast: 150ms;
   --t-base: 250ms;
   --t-slow: 400ms;
-  --t-slower: 600ms;          /* powiększenie zdjęcia na hover */
+  --t-slower: 600ms;          /* photo zoom on hover */
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* długie, miękkie wyhamowanie - odsłanianie zdjęć */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* long, soft deceleration - photo reveals */
 
-  /* - Układ - */
+  /* - Layout - */
   --container: 76rem;
   --gutter: clamp(1rem, 4vw, 2.5rem);
-  --tap: 44px;               /* minimalny cel dotykowy */
-  --thumb-w: 72px;           /* miniatura produktu w koszyku */
-  /* Punkty przerwania (CSS nie pozwala na zmienne w @media - używaj tych wartości):
-     30rem telefon · 40rem duży telefon · 48rem tablet · 56rem laptop (układy 2-kolumnowe) */
+  --tap: 44px;               /* minimum touch target */
+  --thumb-w: 72px;           /* product thumbnail in the cart */
+  /* Breakpoints (CSS does not allow variables in @media - use these values):
+     30rem phone · 40rem large phone · 48rem tablet · 56rem laptop (2-column layouts) */
 
   color-scheme: light;
 }
@@ -104,14 +104,14 @@ body {
 img, picture, svg, video { display: block; max-width: 100%; height: auto; }
 button { font: inherit; color: inherit; }
 
-/* - Typografia bazowa - */
+/* - Base typography - */
 h1, h2, h3 { font-family: var(--f-serif); font-weight: 500; line-height: var(--lh-tight); margin: 0 0 var(--sp-4); text-wrap: balance; }
 h1, h2 { text-transform: uppercase; letter-spacing: var(--tracking-heading); font-weight: 400; }
 h1 { font-size: var(--fs-3xl); }
 h2 { font-size: var(--fs-2xl); }
 h3 { font-size: var(--fs-xl); letter-spacing: 0.02em; }
 em { font-family: var(--f-serif); font-style: italic; }
-/* Wyróżnienie w nagłówku = pismo odręczne (jak „All New Collection” w inspiracjach) */
+/* Highlight in a heading = handwriting (like "All New Collection" in the inspiration shots) */
 h1 em, h2 em {
   font-family: var(--f-script); font-style: normal; text-transform: none; letter-spacing: 0;
   font-size: 1.45em; line-height: 0.7; color: var(--c-accent); white-space: nowrap;
@@ -122,7 +122,7 @@ a { color: inherit; text-underline-offset: 0.25em; text-decoration-thickness: 1p
 a:hover { color: var(--c-accent); }
 :focus-visible { outline: 2px solid var(--c-accent); outline-offset: 3px; }
 
-/* - Klasy typograficzne - */
+/* - Typography classes - */
 .t-display { font-size: var(--fs-display); }
 .t-lead { font-size: var(--fs-lg); font-weight: 300; color: var(--c-text-muted); line-height: 1.6; }
 .t-small { font-size: var(--fs-sm); }
@@ -132,24 +132,24 @@ a:hover { color: var(--c-accent); }
   text-transform: uppercase; color: var(--c-text-muted); margin-bottom: var(--sp-4);
 }
 
-/* - Układ - */
+/* - Layout - */
 .container { width: min(100% - 2 * var(--gutter), var(--container)); margin-inline: auto; }
 .section { padding-block: clamp(var(--sp-8), 9vw, var(--sp-10)); }
 .section--tight { padding-block: clamp(var(--sp-7), 6vw, var(--sp-9)); }
 
-/* Dwie kolumny od 56rem; proporcje przez --split (domyślnie 1fr 1fr) */
+/* Two columns from 56rem; proportions via --split (default 1fr 1fr) */
 .split { display: grid; gap: var(--sp-7); align-items: center; }
 .split--top { align-items: start; }
 @media (min-width: 56rem) { .split { grid-template-columns: var(--split, 1fr 1fr); gap: var(--sp-8); } }
 
-/* Rząd przycisków */
+/* Row of buttons */
 .actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
 
-/* Nagłówek sekcji z linkiem po prawej */
+/* Section heading with a link on the right */
 .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--sp-2) var(--sp-5); margin-bottom: var(--sp-6); }
 .section-head h2 { margin: 0; max-width: 22ch; }
 
-/* - Przycisk - */
+/* - Button - */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
   min-height: var(--tap); padding: 0 var(--sp-6); border-radius: var(--r-sm);
@@ -168,7 +168,7 @@ a:hover { color: var(--c-accent); }
 .btn[data-state='loading'] { cursor: progress; opacity: 0.8; }
 .btn[data-state='success'] { background: var(--c-success); border-color: var(--c-success); color: var(--c-on-accent); }
 
-/* Link ze strzałką */
+/* Link with an arrow */
 .link-arrow {
   display: inline-flex; align-items: center; min-height: var(--tap);
   font-size: var(--fs-xs); letter-spacing: var(--tracking-button); text-transform: uppercase; text-decoration: none;
@@ -177,63 +177,63 @@ a:hover { color: var(--c-accent); }
 .link-arrow::after { content: '→'; margin-left: var(--sp-2); transition: transform var(--t-fast) var(--ease); }
 .link-arrow:hover::after { transform: translateX(3px); }
 
-/* Przycisk-ikona (zamknij, koszyk) */
+/* Icon button (close, cart) */
 .icon-btn {
   position: relative; display: inline-grid; place-items: center; width: var(--tap); height: var(--tap);
   background: none; border: 0; border-radius: var(--r-pill); cursor: pointer; text-decoration: none; color: inherit;
 }
 .icon-btn:hover { background: var(--c-surface-alt); color: var(--c-text); }
 
-/* Przycisk wyglądający jak link */
+/* Button that looks like a link */
 .link-btn {
   background: none; border: 0; padding: 0; min-height: var(--tap); cursor: pointer;
   font-size: var(--fs-sm); color: inherit; text-decoration: underline; text-underline-offset: 0.2em;
 }
 .link-btn:hover { color: var(--c-accent); }
 
-/* Licznik ilości (− 1 +) */
+/* Quantity stepper (− 1 +) */
 .stepper { display: inline-flex; align-items: center; border: 1px solid var(--c-border); border-radius: var(--r-pill); }
 .stepper button { width: 36px; height: 36px; background: none; border: 0; cursor: pointer; border-radius: var(--r-pill); font-size: var(--fs-lg); }
 .stepper button:hover:not(:disabled) { background: var(--c-surface-alt); }
 .stepper button:disabled { opacity: 0.35; cursor: not-allowed; }
 .stepper span { min-width: 1.75rem; text-align: center; font-variant-numeric: tabular-nums; }
 
-/* - Ramka zdjęcia - */
+/* - Photo frame - */
 .frame { overflow: hidden; border-radius: var(--r-md); background: var(--c-surface-alt); }
 .frame picture { height: 100%; }
 .frame img { width: 100%; height: 100%; object-fit: cover; }
 .frame--arch { border-radius: var(--r-arch); }
 .frame--portrait { aspect-ratio: 4 / 5; }
 
-/* - Pasy tła: latte, piaskowy, espresso - */
+/* - Background bands: latte, sand, espresso - */
 .band--latte { background: var(--c-latte); }
 .band--sand { background: var(--c-sand); }
 .band--ink { background: var(--c-ink); color: var(--c-on-ink); }
 .band--ink a:hover { color: var(--c-on-ink); }
 
-/* - Ruch przy przewijaniu -
-   Kontener [data-reveal] dostaje .is-in, gdy wjedzie w ekran (skrypt w Base); dzieci [data-reveal-item] animują się kaskadą (--i).
-   Efekt: „wypłynięcie” z dołu z wyciszeniem (jak w karuzeli w stopce).
-   Wszystko ukrywa dopiero klasa .js-reveal (JS + brak „ogranicz ruch”), więc bez JS treść jest od razu widoczna. */
+/* - Scroll motion -
+   A [data-reveal] container gets .is-in when it enters the viewport (script in Base); its [data-reveal-item] children animate in a cascade (--i).
+   Effect: "floating up" from below while fading in (like in the footer carousel).
+   Content is hidden only under the .js-reveal class (JS + no "reduce motion"), so without JS it is visible right away. */
 [data-reveal-item] { transition: opacity 900ms var(--ease), transform 900ms var(--ease); transition-delay: calc(var(--i, 0) * 140ms); }
 .js-reveal [data-reveal]:not(.is-in) [data-reveal-item] { opacity: 0; transform: translateY(2.5rem); }
-/* Słowo pismem odręcznym w nagłówku „dopisuje się” po pojawieniu sekcji */
+/* The handwritten word in a heading "writes itself in" once the section appears */
 .js-reveal [data-reveal] h2 em { display: inline-block; clip-path: inset(-60% -15% -70% -5%); transition: clip-path 1400ms var(--ease-out) 450ms; }
 .js-reveal [data-reveal]:not(.is-in) h2 em { clip-path: inset(-60% 100% -70% -5%); }
 
-/* Paralaksa: zdjęcie z [data-parallax] lekko przesuwa się w ramce przy przewijaniu (CSS scroll-driven; bez wsparcia - stoi w miejscu) */
+/* Parallax: a [data-parallax] photo shifts slightly inside its frame on scroll (CSS scroll-driven; without support it stays still) */
 @supports (animation-timeline: view()) {
   .js-reveal [data-parallax] img { scale: 1.12; animation: drift linear both; animation-timeline: view(); }
 }
 @keyframes drift { from { translate: 0 -5%; } to { translate: 0 5%; } }
 
-/* Intro strony głównej (.js-intro, raz na sesję) - wspólne klatki */
+/* Home page intro (.js-intro, once per session) - shared keyframes */
 @keyframes rise { from { opacity: 0; transform: translateY(1.75rem); } to { opacity: 1; transform: none; } }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes write { from { clip-path: inset(-30% 100% -30% 0); } to { clip-path: inset(-30% 0 -30% 0); } }
 .js-intro .site-header .logo { animation: fade 1200ms var(--ease) both; }
 
-/* - Dostępność - */
+/* - Accessibility - */
 .visually-hidden {
   position: absolute !important; width: 1px; height: 1px; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap;

@@ -1,6 +1,6 @@
 /**
- * Powiadomienia płatności (F1, domknięcie): podrobione nic nie zapisują; powtórzone podpisane = jeden wiersz z licznikiem;
- * ERROR przetwarzany ponownie z ograniczeniem; limit wierszy na zamówienie; usuwanie starej historii bez opłaconych.
+ * Payment notifications (F1, follow-up): forged ones store nothing; repeated signed ones = one row with a counter;
+ * ERROR reprocessed with a limit; row limit per order; old history purged except for paid orders.
  */
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,7 +14,7 @@ import { ADMIN_HISTORY_LIMIT, MAX_WEBHOOK_ROWS_PER_ORDER } from '../../worker/st
 import { createLogger } from '../../worker/utils/logger.ts';
 import { adminAuth, captureConsole, createD1, HOTPAY_ENV, hotpayFetch, hotpayNotification, MIGRATIONS, ORDER_BODY, testEnv } from './helpers.ts';
 
-const ORIGIN = 'https://sklep.test';
+const ORIGIN = 'https://shop.test';
 const ctx = { waitUntil: () => {} };
 type TestEnv = ReturnType<typeof testEnv>;
 const call = (env: TestEnv, path: string, init: RequestInit = {}) => worker.fetch(new Request(`${ORIGIN}${path}`, init), env, ctx);
@@ -28,7 +28,7 @@ async function placeOrder(env: TestEnv, ip = '203.0.113.10') {
   const res = await call(env, '/api/orders', { method: 'POST', body: JSON.stringify(ORDER_BODY), headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip } });
   const { orderId, number } = await res.json();
   const total = n(env, 'SELECT total AS n FROM orders WHERE id = ?', orderId);
-  return { orderId, number, kwota: (total / 100).toFixed(2) };
+  return { orderId, number, amount: (total / 100).toFixed(2) };
 }
 
 let con: ReturnType<typeof captureConsole>;
@@ -39,59 +39,59 @@ afterEach(() => {
   globalThis.fetch = realFetch;
 });
 
-test('W1: podrobione powiadomienia o znanym zamówieniu nie zmieniają w D1 niczego', async () => {
+test('W1: forged notifications about a known order change nothing in D1', async () => {
   const env = testEnv(HOTPAY_ENV);
-  const { orderId, kwota } = await placeOrder(env);
+  const { orderId, amount } = await placeOrder(env);
   const before = n(env, 'SELECT total_changes() AS n');
   const forged = [
     JSON.stringify({ ID_ZAMOWIENIA: orderId, junk: 'x'.repeat(7000) }),
-    await hotpayNotification({ KWOTA: kwota, ID_PLATNOSCI: 'HP-1', ID_ZAMOWIENIA: orderId, STATUS: 'SUCCESS' }, { hash: 'zly' }),
-    await hotpayNotification({ KWOTA: kwota, ID_PLATNOSCI: 'HP-1', ID_ZAMOWIENIA: orderId, STATUS: 'SUCCESS' }, { secret: 'obca-usluga' }),
+    await hotpayNotification({ KWOTA: amount, ID_PLATNOSCI: 'HP-1', ID_ZAMOWIENIA: orderId, STATUS: 'SUCCESS' }, { hash: 'bad' }),
+    await hotpayNotification({ KWOTA: amount, ID_PLATNOSCI: 'HP-1', ID_ZAMOWIENIA: orderId, STATUS: 'SUCCESS' }, { secret: 'foreign-service' }),
   ];
   for (let i = 0; i < 10; i++) for (const body of forged) assert.equal((await webhook(env, body)).status, 400);
-  assert.equal(n(env, 'SELECT total_changes() AS n'), before, 'zero zapisów w jakiejkolwiek tabeli');
+  assert.equal(n(env, 'SELECT total_changes() AS n'), before, 'zero writes to any table');
 });
 
-test('W2: to samo podpisane powiadomienie 50× → jeden wiersz z licznikiem, jedno opłacenie, bez wpisów w dzienniku', async () => {
+test('W2: the same signed notification 50× → one row with a counter, one payment, no event log entries', async () => {
   const env = testEnv(HOTPAY_ENV);
-  const { orderId, kwota } = await placeOrder(env);
-  const fields = { KWOTA: kwota, ID_PLATNOSCI: 'HP-1', ID_ZAMOWIENIA: orderId, STATUS: 'SUCCESS' };
+  const { orderId, amount } = await placeOrder(env);
+  const fields = { KWOTA: amount, ID_PLATNOSCI: 'HP-1', ID_ZAMOWIENIA: orderId, STATUS: 'SUCCESS' };
   for (let i = 0; i < 50; i++) assert.equal((await webhook(env, await hotpayNotification(fields))).status, 200);
   assert.equal(n(env, 'SELECT COUNT(*) AS n FROM webhook_events WHERE order_id = ?', orderId), 1);
   assert.equal(n(env, 'SELECT repeat_count AS n FROM webhook_events WHERE order_id = ?', orderId), 50);
   assert.equal(n(env, 'SELECT COUNT(*) AS n FROM order_events WHERE order_id = ? AND type = ?', orderId, OrderEvent.WEBHOOK_DUPLICATE), 0);
   assert.equal(n(env, 'SELECT COUNT(*) AS n FROM order_events WHERE order_id = ? AND type = ?', orderId, OrderEvent.ORDER_PAID), 1);
-  assert.equal(n(env, "SELECT sold AS n FROM product_sales WHERE product_id = 'roza'"), 1);
+  assert.equal(n(env, "SELECT sold AS n FROM product_sales WHERE product_id = 'rose'"), 1);
 });
 
-test('W3: ERROR przetwarzany ponownie najwyżej co 60 s i najwyżej kilka razy; potem 200 i alarm w logach', async () => {
+test('W3: ERROR reprocessed at most every 60 s and at most a few times; then 200 and an alert in the logs', async () => {
   const env = testEnv(HOTPAY_ENV);
   const { orderId } = await placeOrder(env);
-  const wrong = await hotpayNotification({ KWOTA: '1.00', ID_PLATNOSCI: 'HP-2', ID_ZAMOWIENIA: orderId, STATUS: 'SUCCESS' }); // zła kwota → ERROR
+  const wrong = await hotpayNotification({ KWOTA: '1.00', ID_PLATNOSCI: 'HP-2', ID_ZAMOWIENIA: orderId, STATUS: 'SUCCESS' }); // wrong amount → ERROR
   const mismatches = () => n(env, 'SELECT COUNT(*) AS n FROM order_events WHERE order_id = ? AND type = ?', orderId, OrderEvent.PAYMENT_AMOUNT_MISMATCH);
 
   assert.equal((await webhook(env, wrong)).status, 400);
   assert.equal(mismatches(), 1);
   const soon = await webhook(env, wrong);
-  assert.deepEqual([soon.status, (await soon.json()).error], [503, 'retry_later'], 'przed upływem 60 s - bez ponownego przetwarzania');
+  assert.deepEqual([soon.status, (await soon.json()).error], [503, 'retry_later'], 'before 60 s have passed - no reprocessing');
   assert.equal(mismatches(), 1);
 
   env.DB.raw.prepare('UPDATE webhook_events SET last_received_at = last_received_at - 120000').run();
-  assert.equal((await webhook(env, wrong)).status, 400, 'po 60 s - przetworzone ponownie');
+  assert.equal((await webhook(env, wrong)).status, 400, 'after 60 s - reprocessed');
   assert.equal(mismatches(), 2);
-  assert.equal(n(env, 'SELECT COUNT(*) AS n FROM webhook_events WHERE order_id = ?', orderId), 1, 'nadal jeden wiersz');
+  assert.equal(n(env, 'SELECT COUNT(*) AS n FROM webhook_events WHERE order_id = ?', orderId), 1, 'still one row');
 
   env.DB.raw.prepare('UPDATE webhook_events SET repeat_count = ?, last_received_at = 0').run(WEBHOOK_MAX_RETRIES);
-  assert.equal((await webhook(env, wrong)).status, 200, 'limit prób - dostawca przestaje ponawiać');
-  assert.equal(mismatches(), 2, 'bez kolejnych wpisów w dzienniku');
+  assert.equal((await webhook(env, wrong)).status, 200, 'retry limit - the provider stops retrying');
+  assert.equal(mismatches(), 2, 'no further event log entries');
   assert.ok(con.logs.some((l) => l.message === 'Webhook keeps failing - stopped reprocessing'));
 });
 
-test('W3b: udane ponowienie po ERROR zmienia wynik zapisanego powiadomienia na ACCEPTED', async () => {
+test('W3b: a successful retry after ERROR changes the stored notification outcome to ACCEPTED', async () => {
   const env = testEnv(HOTPAY_ENV);
-  const { orderId, kwota } = await placeOrder(env);
-  const good = await hotpayNotification({ KWOTA: kwota, ID_PLATNOSCI: 'HP-3', ID_ZAMOWIENIA: orderId, STATUS: 'SUCCESS' });
-  // Stan po chwilowej awarii przy pierwszym dostarczeniu: wiersz z tym kluczem i wynikiem ERROR sprzed 2 min.
+  const { orderId, amount } = await placeOrder(env);
+  const good = await hotpayNotification({ KWOTA: amount, ID_PLATNOSCI: 'HP-3', ID_ZAMOWIENIA: orderId, STATUS: 'SUCCESS' });
+  // State after a transient failure on first delivery: a row with this key and outcome ERROR from 2 min ago.
   env.DB.raw
     .prepare(`INSERT INTO webhook_events (received_at, provider, order_id, payment_reference, signature_valid, outcome, correlation_id, raw_payload, dedupe_key, last_received_at)
       VALUES (?, 'hotpay', ?, 'HP-3', 1, 'ERROR', 'c', '{}', ?, ?)`)
@@ -102,21 +102,21 @@ test('W3b: udane ponowienie po ERROR zmienia wynik zapisanego powiadomienia na A
   assert.deepEqual([row.outcome, row.r], ['ACCEPTED', 2]);
 });
 
-test('W4: limit różnych powiadomień na zamówienie; wpłata ponad limitem i tak opłaca zamówienie', async () => {
+test('W4: limit of distinct notifications per order; a payment over the limit still pays the order', async () => {
   const env = testEnv(HOTPAY_ENV);
-  const { orderId, kwota } = await placeOrder(env);
+  const { orderId, amount } = await placeOrder(env);
   for (let i = 0; i < MAX_WEBHOOK_ROWS_PER_ORDER + 5; i++) {
-    const pending = await hotpayNotification({ KWOTA: kwota, ID_PLATNOSCI: `HP-P${i}`, ID_ZAMOWIENIA: orderId, STATUS: 'PENDING' });
+    const pending = await hotpayNotification({ KWOTA: amount, ID_PLATNOSCI: `HP-P${i}`, ID_ZAMOWIENIA: orderId, STATUS: 'PENDING' });
     assert.equal((await webhook(env, pending)).status, 200);
   }
   assert.equal(n(env, 'SELECT COUNT(*) AS n FROM webhook_events WHERE order_id = ?', orderId), MAX_WEBHOOK_ROWS_PER_ORDER);
-  assert.equal((await webhook(env, await hotpayNotification({ KWOTA: kwota, ID_PLATNOSCI: 'HP-OK', ID_ZAMOWIENIA: orderId, STATUS: 'SUCCESS' }))).status, 200);
-  assert.equal(n(env, "SELECT COUNT(*) AS n FROM orders WHERE id = ? AND status = 'PAID'", orderId), 1, 'wpłata przetworzona mimo limitu zapisu');
-  assert.equal(n(env, "SELECT sold AS n FROM product_sales WHERE product_id = 'roza'"), 1);
+  assert.equal((await webhook(env, await hotpayNotification({ KWOTA: amount, ID_PLATNOSCI: 'HP-OK', ID_ZAMOWIENIA: orderId, STATUS: 'SUCCESS' }))).status, 200);
+  assert.equal(n(env, "SELECT COUNT(*) AS n FROM orders WHERE id = ? AND status = 'PAID'", orderId), 1, 'payment processed despite the storage limit');
+  assert.equal(n(env, "SELECT sold AS n FROM product_sales WHERE product_id = 'rose'"), 1);
   assert.ok(con.logs.some((l) => l.message === 'Webhook not stored: per-order limit reached'));
 });
 
-test('W5: migracja 0005 usuwa odrzucone powiadomienia sprzed poprawki, przyjęte zostają', () => {
+test('W5: migration 0005 removes rejected notifications from before the fix, accepted ones stay', () => {
   const db = createD1(MIGRATIONS.slice(0, 4));
   db.raw.exec(`INSERT INTO webhook_events (received_at, provider, order_id, signature_valid, outcome, raw_payload) VALUES
     (1, 'hotpay', 'o1', 0, 'REJECTED', 'junk'), (2, 'hotpay', 'o1', 1, 'ACCEPTED', '{}');
@@ -126,14 +126,14 @@ test('W5: migracja 0005 usuwa odrzucone powiadomienia sprzed poprawki, przyjęte
   assert.deepEqual(db.raw.prepare('SELECT type FROM order_events').all().map((r) => (r as { type: string }).type), ['order_paid']);
 });
 
-test('W6: retencja usuwa paczkami starą historię zwolnionych zamówień, zostawia opłacone i świeże', async () => {
+test('W6: retention purges old history of released orders in batches, keeps paid and recent ones', async () => {
   const env = testEnv(HOTPAY_ENV);
   const old = Date.now() - 200 * DAY;
   const recent = Date.now() - 10 * DAY;
   const order = (id: string, status: string) =>
     env.DB.raw
       .prepare(`INSERT INTO orders (id, number, status, correlation_id, created_at, customer_name, email, phone, delivery_point_id, items_total, discount, delivery_cost, total, hold_until)
-        VALUES (?, ?, ?, 'c', ?, 'X', 'x@example.pl', '+48600100200', 'KRA01M', 0, 0, 0, 0, 0)`)
+        VALUES (?, ?, ?, 'c', ?, 'X', 'x@example.com', '+48600100200', 'KRA01M', 0, 0, 0, 0, 0)`)
       .run(id, `BN-${id}`, status, old);
   order('EXP1', 'EXPIRED');
   order('PAID1', 'PAID');
@@ -148,20 +148,20 @@ test('W6: retencja usuwa paczkami starą historię zwolnionych zamówień, zosta
 
   const removed = await purgeOldHistory(createServices(env, createLogger('purge', 'job')));
   assert.deepEqual(removed, { webhooks: 1, events: 600 });
-  assert.equal(n(env, "SELECT COUNT(*) AS n FROM order_events WHERE order_id = 'EXP1'"), 1, 'świeży wpis zostaje');
-  assert.equal(n(env, "SELECT COUNT(*) AS n FROM order_events WHERE order_id = 'PAID1'"), 1, 'historia opłaconego zostaje');
-  assert.equal(n(env, "SELECT COUNT(*) AS n FROM webhook_events WHERE order_id = 'PAID1'"), 1, 'dowód wpłaty zostaje');
-  assert.equal(n(env, 'SELECT COUNT(*) AS n FROM orders'), 2, 'zamówienia nietknięte');
+  assert.equal(n(env, "SELECT COUNT(*) AS n FROM order_events WHERE order_id = 'EXP1'"), 1, 'recent entry stays');
+  assert.equal(n(env, "SELECT COUNT(*) AS n FROM order_events WHERE order_id = 'PAID1'"), 1, 'history of the paid order stays');
+  assert.equal(n(env, "SELECT COUNT(*) AS n FROM webhook_events WHERE order_id = 'PAID1'"), 1, 'proof of payment stays');
+  assert.equal(n(env, 'SELECT COUNT(*) AS n FROM orders'), 2, 'orders untouched');
 });
 
-test('W6b: retencja raz na dobę - tylko przebieg crona 03:00-03:09 UTC', () => {
+test('W6b: retention once a day - only the 03:00-03:09 UTC cron run', () => {
   assert.equal(isPurgeSlot(Date.UTC(2026, 11, 1, 3, 0)), true);
   assert.equal(isPurgeSlot(Date.UTC(2026, 11, 1, 3, 9, 59)), true);
   assert.equal(isPurgeSlot(Date.UTC(2026, 11, 1, 3, 10)), false);
   assert.equal(isPurgeSlot(Date.UTC(2026, 11, 1, 14, 0)), false);
 });
 
-test('W7: panel pokazuje najnowsze wpisy dziennika (limit) i zaznacza, że starsze pominięto', async () => {
+test('W7: the panel shows the newest event log entries (limited) and flags that older ones were omitted', async () => {
   const env = testEnv(HOTPAY_ENV);
   const { orderId, number } = await placeOrder(env);
   const ev = env.DB.raw.prepare(`INSERT INTO order_events (order_id, created_at, level, type) VALUES (?, ?, 'info', ?)`);
@@ -169,6 +169,6 @@ test('W7: panel pokazuje najnowsze wpisy dziennika (limit) i zaznacza, że stars
   const detail = await (await call(env, `/api/admin/orders/${number}`, { headers: adminAuth })).json();
   assert.equal(detail.events.length, ADMIN_HISTORY_LIMIT);
   assert.equal(detail.eventsTruncated, true);
-  assert.equal(detail.events.at(-1).type, `seed_${ADMIN_HISTORY_LIMIT + 49}`, 'najnowszy na końcu (kolejność chronologiczna)');
+  assert.equal(detail.events.at(-1).type, `seed_${ADMIN_HISTORY_LIMIT + 49}`, 'newest last (chronological order)');
   assert.equal(detail.webhooksTruncated, false);
 });

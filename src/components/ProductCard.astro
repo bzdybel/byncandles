@@ -2,24 +2,24 @@
 import Img from './Img.astro';
 import Price from './Price.astro';
 import { status } from '../i18n/pl';
-import { maPromocje, naStanie, urlProduktu, type Produkt } from '../lib/shop';
+import { isOnSale, isInStock, productUrl, type Product } from '../lib/shop';
 
-interface Props { produkt: Produkt; eager?: boolean; headingLevel?: 2 | 3 }
-const { produkt, eager = false, headingLevel = 3 } = Astro.props;
-const p = produkt.data;
-const [glowne] = p.zdjecia;
+interface Props { product: Product; eager?: boolean; headingLevel?: 2 | 3 }
+const { product, eager = false, headingLevel = 3 } = Astro.props;
+const p = product.data;
+const [main] = p.images;
 const H = `h${headingLevel}` as const;
-const badge = !naStanie(p) ? status[p.status] : maPromocje(p) ? status.promo : undefined;
+const badge = !isInStock(p) ? status[p.status] : isOnSale(p) ? status.promo : undefined;
 ---
 <article class="card">
-  <a href={urlProduktu(produkt)} class="link">
+  <a href={productUrl(product)} class="link">
     <div class="frame media">
-      <Img src={glowne.zdjecie} alt={glowne.alt.trim() === p.nazwa.trim() ? '' : glowne.alt} widths={[320, 480, 640, 960]} sizes="(min-width: 64rem) 22rem, (min-width: 40rem) 45vw, 46vw" eager={eager} />
-      {badge && <span class:list={['badge', { 'badge--promo': naStanie(p) }]}>{badge}</span>}
+      <Img src={main.image} alt={main.alt.trim() === p.name.trim() ? '' : main.alt} widths={[320, 480, 640, 960]} sizes="(min-width: 64rem) 22rem, (min-width: 40rem) 45vw, 46vw" eager={eager} />
+      {badge && <span class:list={['badge', { 'badge--promo': isInStock(p) }]}>{badge}</span>}
     </div>
-    <H class="name">{p.nazwa}</H>
+    <H class="name">{p.name}</H>
   </a>
-  <Price produkt={p} />
+  <Price product={p} />
 </article>
 
 <style>

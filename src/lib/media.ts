@@ -1,11 +1,11 @@
-/** Wspólne ustawienia obrazów - jedno miejsce dla formatów i rozmiarów pochodnych. */
+/** Shared image settings - a single place for formats and derived sizes. */
 import type { ImageOutputFormat } from 'astro';
 
-/** Wszystkie zdjęcia na stronie w WebP: szybkie kodowanie (także w `astro dev`) i obsługa we wszystkich przeglądarkach. */
+/** All photos on the site in WebP: fast encoding (also in `astro dev`) and support in every browser. */
 export const FORMATS: ImageOutputFormat[] = ['webp'];
-/** Format <img> w <picture> (zapasowy) - też WebP, żeby nie generować i nie serwować JPG. */
+/** Format of the <img> in <picture> (fallback) - also WebP, so no JPG is generated or served. */
 export const FALLBACK: ImageOutputFormat = 'webp';
-/** Miniatura w koszyku (72×90 px w 2x). */
+/** Cart thumbnail (72×90 px at 2x). */
 export const THUMB = { width: 144, format: 'webp', quality: 70 } as const;
-/** Obraz dla Open Graph i Google - jedyny JPEG: podglądy linków (Messenger, WhatsApp, Facebook) nie zawsze czytają WebP. Nie trafia do odwiedzających. */
+/** Image for Open Graph and Google - the only JPEG: link previews (Messenger, WhatsApp, Facebook) do not always read WebP. Never served to visitors. */
 export const SHARE = { width: 1200, format: 'jpeg', quality: 80 } as const;

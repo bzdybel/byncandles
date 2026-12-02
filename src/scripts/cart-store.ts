@@ -1,25 +1,25 @@
 /**
- * Stan koszyka w przeglądarce: trwałość (localStorage), zdarzenia i uzgadnianie z katalogiem.
- * Logika cen: src/lib/pricing.ts. Widok: src/scripts/cart-ui.ts.
+ * Cart state in the browser: persistence (localStorage), events and reconciliation with the catalog.
+ * Pricing logic: src/lib/pricing.ts. View: src/scripts/cart-ui.ts.
  *
- * Wielu klientów naraz: koszyk każdego klienta żyje tylko w jego przeglądarce (serwer niczego nie trzyma),
- * a ceny i stany są uzgadniane z /katalog.json (statyczny, buforowany na CDN). Ostateczną weryfikację
- * i atomową rezerwację stanu robi serwer przy tworzeniu zamówienia.
+ * Many customers at once: each customer's cart lives only in their browser (the server stores nothing),
+ * and prices and stock are reconciled with /catalog.json (static, cached on the CDN). The final check
+ * and the atomic stock reservation are done by the server when the order is created.
  */
 import type { CartLine, ShopConfig } from '../lib/pricing.ts';
 
 export interface CartItem extends CartLine {
   name: string;
-  max: number; // stan magazynowy znany klientowi
+  max: number; // stock level known to the client
   url: string;
   img?: string;
 }
 
-/** Wpis katalogu: [nazwa, cena w groszach, stan, url, miniatura]. Tablice zamiast obiektów = mniej bajtów. */
+/** Catalog entry: [name, price in grosze, stock, url, thumbnail]. Arrays instead of objects = fewer bytes. */
 export type CatalogRow = [name: string, price: number, max: number, url: string, img?: string];
 export type Catalog = Record<string, CatalogRow>;
 
-/** Zmiana wersji klucza unieważnia stare koszyki (np. po zmianie formatu). */
+/** Changing the key version invalidates old carts (e.g. after a format change). */
 export const STORAGE_KEY = 'byn-cart-v1';
 export const CHANGE_EVENT = 'cart:change';
 export const UPDATED_EVENT = 'cart:updated';
@@ -39,14 +39,14 @@ function write(items: CartItem[]): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
   } catch {
-    /* tryb prywatny / brak miejsca - koszyk działa do końca życia strony */
+    /* private mode / no storage space - the cart works until the page is closed */
   }
   document.dispatchEvent(new CustomEvent(CHANGE_EVENT));
 }
 
 const clamp = (qty: number, max: number) => Math.max(0, Math.min(Math.floor(qty), Math.max(0, max)));
 
-/** Dodaje sztukę; false, gdy osiągnięto stan magazynowy. */
+/** Adds one unit; false when the stock limit is reached. */
 export function add(item: Omit<CartItem, 'qty'>): boolean {
   const items = read();
   const current = items.find((i) => i.id === item.id);
@@ -62,22 +62,22 @@ export function setQty(id: string, qty: number): void {
 
 export const remove = (id: string): void => write(read().filter((i) => i.id !== id));
 
-/** Czyści koszyk - po potwierdzonej płatności. */
+/** Clears the cart - after a confirmed payment. */
 export const clear = (): void => write([]);
 
 /**
- * Ostatnie nieopłacone zamówienie z tej przeglądarki (UUID). Przy ponownej próbie serwer je anuluje
- * i zwalnia sztuki - inaczej klient blokowałby sam sobie ostatnią sztukę do końca rezerwacji.
+ * The last unpaid order from this browser (UUID). On a retry the server cancels it
+ * and releases the units - otherwise the customer would block the last unit for themselves until the reservation ends.
  */
 export const PENDING_ORDER_KEY = 'byn-pending-order';
 
-/** Konfiguracja sklepu osadzona raz na stronie (Base.astro → #shop-config). */
+/** Shop configuration embedded once per page (Base.astro → #shop-config). */
 export function readConfig(): ShopConfig {
   const el = document.getElementById('shop-config');
   return el ? (JSON.parse(el.textContent ?? '{}') as ShopConfig) : { shipping: 0, promo2plus1: false };
 }
 
-/** Czysta funkcja: dopasowuje koszyk do katalogu. Zwraca nowy koszyk i informację, czy coś się zmieniło. */
+/** Pure function: fits the cart to the catalog. Returns the new cart and whether anything changed. */
 export function reconcile(items: CartItem[], catalog: Catalog): { items: CartItem[]; changed: boolean } {
   let changed = false;
   const next = items.flatMap((i) => {
@@ -94,13 +94,13 @@ export function reconcile(items: CartItem[], catalog: Catalog): { items: CartIte
   return { items: next, changed };
 }
 
-/** Uzgadnia koszyk z /katalog.json (najwyżej raz na minutę na kartę, chyba że `force`). */
+/** Reconciles the cart with /catalog.json (at most once a minute per tab, unless `force`). */
 export async function sync(force = false): Promise<void> {
   if (read().length === 0) return;
   try {
     const last = Number(sessionStorage.getItem(SYNC_KEY) ?? 0);
     if (!force && Date.now() - last < SYNC_TTL_MS) return;
-    const res = await fetch('/katalog.json', { cache: 'no-cache' }); // walidacja ETag → zwykle 304
+    const res = await fetch('/catalog.json', { cache: 'no-cache' }); // ETag validation → usually 304
     if (!res.ok) return;
     const result = reconcile(read(), (await res.json()) as Catalog);
     sessionStorage.setItem(SYNC_KEY, String(Date.now()));
@@ -109,11 +109,11 @@ export async function sync(force = false): Promise<void> {
       document.dispatchEvent(new CustomEvent(UPDATED_EVENT));
     }
   } catch {
-    /* offline - zostaje koszyk lokalny, serwer i tak zweryfikuje zamówienie */
+    /* offline - the local cart stays, the server will verify the order anyway */
   }
 }
 
-/** Synchronizacja między kartami przeglądarki. */
+/** Sync between browser tabs. */
 export function onExternalChange(cb: () => void): void {
   window.addEventListener('storage', (e) => e.key === STORAGE_KEY && cb());
 }

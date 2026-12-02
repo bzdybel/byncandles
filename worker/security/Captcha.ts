@@ -1,13 +1,13 @@
 /**
- * „Nie jestem robotem” przed rezerwacją sztuk - jedyna ochrona przed botami zmieniającymi IP
- * (limit per IP i limit nieopłaconych rezerwacji tego nie zatrzymają). Wzorzec z lavirant-vc: port + noop.
+ * "I am not a robot" before reserving items - the only protection against bots rotating IPs
+ * (the per-IP limit and the unpaid reservation limit will not stop them). Pattern from lavirant-vc: port + noop.
  *
  * Cloudflare Turnstile: https://developers.cloudflare.com/turnstile/get-started/server-side-validation/
- * - token jednorazowy, ważny 300 s (ponowne użycie → `timeout-or-duplicate`);
- * - poza sandboxem sprawdzamy też `action` (widżet formularza ma data-action="order") i `hostname` (adres, z którego
- *   przyszło żądanie) - token wygenerowany na innej stronie albo dla innego widżetu nie przejdzie;
- * - chwilowa awaria siteverify: jedna ponowna próba z tym samym `idempotency_key`, potem zamówienie przechodzi
- *   (z ostrzeżeniem w logach) - nie blokujemy sprzedaży przez cudzą awarię; pozostałe limity nadal działają.
+ * - single-use token, valid for 300 s (reuse → `timeout-or-duplicate`);
+ * - outside the sandbox we also check `action` (the form widget has data-action="order") and `hostname` (the host the
+ *   request came from) - a token generated on another site or for another widget will not pass;
+ * - temporary siteverify outage: one retry with the same `idempotency_key`, then the order goes through
+ *   (with a warning in the logs) - we do not block sales because of someone else's outage; the other limits still apply.
  */
 import * as z from 'zod/mini';
 import type { LoggerPort } from '../utils/logger.ts';
@@ -16,13 +16,13 @@ import { callProvider, defaultFetch } from '../utils/providerHttp.ts';
 export interface CaptchaVerifier {
   readonly name: string;
   /**
-   * @param hostname adres, na którym klient rozwiązał wyzwanie (host żądania)
-   * @returns null = poprawny; tekst = powód odrzucenia
+   * @param hostname the host on which the client solved the challenge (request host)
+   * @returns null = valid; string = rejection reason
    */
   verify(token: unknown, ip: string, hostname: string): Promise<string | null>;
 }
 
-/** Akcja widżetu na formularzu zamówienia (src/pages/zamowienie.astro → data-action). */
+/** Widget action on the order form (src/pages/zamowienie.astro → data-action). */
 export const CAPTCHA_ACTION = 'order';
 export const SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 
@@ -32,14 +32,14 @@ const siteverifyResponse = z.object({
   action: z.optional(z.string()),
   hostname: z.optional(z.string()),
 });
-const TOKEN_MAX = 2048; // limit Turnstile
+const TOKEN_MAX = 2048; // Turnstile limit
 
 export class TurnstileVerifier implements CaptchaVerifier {
   readonly name = 'turnstile';
   private readonly secret: string;
   private readonly logger: LoggerPort;
   private readonly fetchFn: typeof fetch;
-  /** Sprawdzanie action i hostname - wyłączone w sandboxie (klucze testowe Turnstile zwracają inne wartości). */
+  /** Checking action and hostname - disabled in the sandbox (Turnstile test keys return different values). */
   private readonly strict: boolean;
 
   constructor(secret: string, logger: LoggerPort, opts: { strict?: boolean; fetchFn?: typeof fetch } = {}) {
@@ -76,5 +76,5 @@ export class TurnstileVerifier implements CaptchaVerifier {
   }
 }
 
-/** Bez TURNSTILE_SECRET (lokalnie, testy) - każde żądanie przechodzi. */
+/** Without TURNSTILE_SECRET (locally, tests) - every request passes. */
 export const CaptchaNoop: CaptchaVerifier = { name: 'noop', verify: async () => null };

@@ -1,12 +1,12 @@
 /**
- * Czy paczkomat istnieje - sprawdzane PRZED płatnością. Literówka w ręcznie wpisanym kodzie oznaczałaby
- * opłacone zamówienie, dla którego ShipX odmówi założenia przesyłki.
- * Publiczne API punktów InPost (bez tokenu). Awaria API nie blokuje zamówienia - zwracamy `null` („nie wiadomo”).
+ * Whether the parcel locker exists - checked BEFORE payment. A typo in a manually entered code would mean
+ * a paid order for which ShipX refuses to create a shipment.
+ * Public InPost points API (no token). An API outage does not block the order - we return `null` ("unknown").
  */
 import { callProvider, defaultFetch } from '../utils/providerHttp.ts';
 
 export interface PointsDirectory {
-  /** true = istnieje, false = nie ma takiego punktu, null = nie udało się sprawdzić. */
+  /** true = exists, false = no such point, null = could not be checked. */
   exists(pointId: string): Promise<boolean | null>;
 }
 
@@ -36,5 +36,5 @@ export class InPostPoints implements PointsDirectory {
   }
 }
 
-/** MOCK_INPOST=1 - każdy kod jest poprawny. */
+/** MOCK_INPOST=1 - every code is valid. */
 export const PointsNoop: PointsDirectory = { exists: async () => true };

@@ -1,4 +1,4 @@
-/** Resend (https://resend.com/docs/api-reference/emails/send-email) - nadawca musi być w zweryfikowanej domenie. */
+/** Resend (https://resend.com/docs/api-reference/emails/send-email) - the sender must be in a verified domain. */
 import * as z from 'zod/mini';
 import { callProvider, defaultFetch, expectResponse } from '../utils/providerHttp.ts';
 import type { EmailMessage, EmailProvider } from './EmailProvider.ts';

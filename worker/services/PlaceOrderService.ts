@@ -1,8 +1,10 @@
 /**
- * Złożenie zamówienia (przypadek użycia): walidacja i ceny → sprawdzenie paczkomatu → zapis z atomową
- * rezerwacją → rejestracja płatności. Każdy krok w dzienniku pod correlationId żądania.
+ * Placing an order (use case): validation and prices → parcel locker check → save with an atomic
+ * reservation → payment registration. Every step is journaled under the request's correlationId.
  */
 import type { Catalog } from '../../src/scripts/cart-store.ts';
+import { brand, payment } from '../../src/i18n/pl.ts';
+import { fill } from '../../src/lib/i18n.ts';
 import { LogKey } from '../constants/logKeys.ts';
 import { OrderEvent } from '../domain/events.ts';
 import { orderNumber, OrderStatus, RESERVATION_MS, type NewOrder, type OrderItem } from '../domain/order.ts';
@@ -46,8 +48,8 @@ export class PlaceOrderService {
   }
 
   /**
-   * @param ctx.origin adres strony z żądania - powrót z bramki trafia do tego samego wdrożenia (także podglądów)
-   * @param ctx.clientHash skrót IP klienta - limit nieopłaconych rezerwacji (MAX_PENDING_PER_CLIENT)
+   * @param ctx.origin site origin from the request - the return from the gateway lands on the same deployment (previews too)
+   * @param ctx.clientHash client IP hash - unpaid reservation limit (MAX_PENDING_PER_CLIENT)
    */
   async place(body: unknown, ctx: { origin: string; clientHash: string | null }): Promise<PlacedOrder> {
     const { catalog, stock } = this.d;
@@ -60,21 +62,21 @@ export class PlaceOrderService {
     return { orderId: order.id, number: order.number, redirect: await this.registerPayment(order, ctx.origin) };
   }
 
-  /** Nieistniejący paczkomat = błąd pola; niedostępne API InPost nie blokuje zamówienia (sprawdzi ShipX). */
+  /** Non-existent parcel locker = field error; an unavailable InPost API does not block the order (ShipX will check). */
   private async assertDeliveryPoint(pointId: string): Promise<void> {
     const exists = await this.d.points.exists(pointId);
     if (exists === false) throw new ValidationError(['locker'], { locker: 'not_found' });
     if (exists === null) this.d.logger.warn({ message: 'Delivery point check unavailable', metadata: { deliveryPointId: pointId } });
   }
 
-  /** Zapis z rezerwacją; przy (bardzo rzadkiej) kolizji numeru losujemy nowy. */
+  /** Save with reservation; on a (very rare) number collision we draw a new one. */
   private async save(parsed: ParsedOrder, base: Catalog, clientHash: string | null): Promise<NewOrder> {
     const { storage, journal, logger, ids, clock, stock } = this.d;
     const stockByProduct = Object.fromEntries(parsed.items.map((i) => [i.productId, base[i.productId][2]]));
     const meta = { [LogKey.ITEMS]: summarize(parsed.items), [LogKey.AMOUNT]: parsed.fields.total };
     const pressure = await stock.pressure(base);
     if (pressure.holdMs < RESERVATION_MS) {
-      // Alarm w logach (bez zapisu w D1): ktoś może blokować sklep nieopłaconymi zamówieniami - panel: GET /api/admin/holds.
+      // Alert in the logs (no D1 write): someone may be blocking the shop with unpaid orders - panel: GET /api/admin/holds.
       logger.warn({ message: 'Hold pressure: short reservations', metadata: { heldUnits: pressure.heldUnits, remainingUnits: pressure.remainingUnits } });
     }
 
@@ -111,14 +113,14 @@ export class PlaceOrderService {
     if (prev) await this.d.journal.info(prev, OrderEvent.ORDER_CANCELED_BY_RETRY, { replacedBy });
   }
 
-  /** Bez płatności zamówienie nie ma sensu - przy błędzie zwalniamy sztuki od razu, nie czekając na koniec rezerwacji. */
+  /** An order makes no sense without payment - on error we release the items immediately, without waiting for the reservation to end. */
   private async registerPayment(order: NewOrder, origin: string): Promise<string> {
     const { payments, storage, journal, clock } = this.d;
     try {
       const { redirectUrl } = await payments.register({
         sessionId: order.id,
         amount: order.total,
-        description: `Zamówienie ${order.number} - by N. candles`,
+        description: fill(payment.description, { number: order.number, brand: brand.name }),
         email: order.email,
         client: order.customerName,
         phone: order.phone,

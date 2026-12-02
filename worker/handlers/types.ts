@@ -7,9 +7,9 @@ export interface HandlerContext {
   url: URL;
   env: Env;
   services: Services;
-  /** Parametry ścieżki z routera, np. { id }. */
+  /** Path parameters from the router, e.g. { id }. */
   params: Record<string, string>;
-  /** Praca po wysłaniu odpowiedzi (ExecutionContext.waitUntil) - klient nie czeka na jej koniec. */
+  /** Work after the response is sent (ExecutionContext.waitUntil) - the client does not wait for it to finish. */
   defer: Defer;
 }
 

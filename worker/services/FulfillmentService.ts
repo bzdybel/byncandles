@@ -1,11 +1,11 @@
 /**
- * Realizacja opłaconego zamówienia: przesyłka → e-mail do klienta → powiadomienie sklepu.
+ * Fulfillment of a paid order: shipment → email to the customer → shop notification.
  *
- * - Lease: webhook, cron i ręczne ponowienie nie wykonają kroków równolegle (podwójna przesyłka).
- * - Każdy krok ma ten sam cykl (wspólny `runStep`): pomiń wykonany/wyłączony/wyczerpany → wykonaj →
- *   zapisz próbę → dziennik. Błąd kroku nie blokuje pozostałych; cron ponawia do MAX_ATTEMPTS.
- * - Sklep dostaje jedno powiadomienie, gdy wiadomo, co z przesyłką i e-mailem klienta - przy chwilowej awarii
- *   czeka na kolejną próbę, żeby nie zakładał paczki ręcznie, zanim zrobi to automat.
+ * - Lease: the webhook, the cron job and a manual retry will not run the steps concurrently (double shipment).
+ * - Every step has the same cycle (shared `runStep`): skip if done/disabled/exhausted → run →
+ *   record the attempt → journal. A failed step does not block the others; the cron job retries up to MAX_ATTEMPTS.
+ * - The shop gets a single notification once the outcome of the shipment and the customer email is known - on a temporary
+ *   failure it waits for the next attempt, so the shop does not create the parcel manually before the automation does.
  */
 import { LogKey } from '../constants/logKeys.ts';
 import { OrderEvent, type OrderEventType } from '../domain/events.ts';
@@ -19,7 +19,7 @@ import type { LoggerPort } from '../utils/logger.ts';
 import type { ClockPort } from '../utils/ports.ts';
 import type { OrderJournal } from './OrderJournal.ts';
 
-/** Dłużej niż wszystkie kroki z limitem czasu dostawców; po awarii Workera lease sam wygasa. */
+/** Longer than all steps with provider timeouts; if the Worker crashes the lease expires on its own. */
 export const LEASE_MS = 4 * PROVIDER_TIMEOUT_MS + 30_000;
 
 export interface FulfillmentDeps {
@@ -27,14 +27,14 @@ export interface FulfillmentDeps {
   journal: OrderJournal;
   logger: LoggerPort;
   clock: ClockPort;
-  /** null = krok wyłączony w konfiguracji */
+  /** null = step disabled in the configuration */
   shipping: ShippingProvider | null;
   email: EmailProvider | null;
   shopEmail?: string;
   siteUrl: string;
 }
 
-/** Wynik kroku: wykonany | wyłączony | bez prób | czeka na inny krok | do ponowienia. */
+/** Step result: done | disabled | out of attempts | waiting for another step | to be retried. */
 export type StepResult = 'done' | 'disabled' | 'exhausted' | 'waiting' | 'retry';
 
 interface Context {
@@ -52,12 +52,12 @@ interface StepDefinition {
   enabled: boolean;
   isDone(o: Order): boolean;
   attempts(o: Order): number;
-  /** false = poczekaj (np. powiadomienie sklepu na rozstrzygnięcie przesyłki) */
+  /** false = wait (e.g. the shop notification waits for the shipment outcome) */
   ready?(ctx: Context): boolean;
   run(ctx: Context): Promise<{ done: string | number; status?: string; data?: Record<string, unknown> }>;
 }
 
-/** Krok rozstrzygnięty - wiadomo, co napisać sklepowi. */
+/** Step settled - we know what to tell the shop. */
 const SETTLED: readonly (StepResult | undefined)[] = ['done', 'disabled', 'exhausted'];
 
 export class FulfillmentService {
@@ -69,14 +69,14 @@ export class FulfillmentService {
     this.steps = [this.shipmentStep(), this.customerEmailStep(), this.shopNotificationStep()];
   }
 
-  /** Kroki włączone w konfiguracji - cron szuka zamówień tylko z nimi. */
+  /** Steps enabled in the configuration - the cron job only looks for orders with these. */
   enabledSteps(): FulfillmentStep[] {
     return this.steps.filter((s) => s.enabled).map((s) => s.step);
   }
 
   /**
-   * Wykonuje brakujące kroki. Bez lease'a (ktoś inny właśnie realizuje) - nic nie robi.
-   * @param opts.paidLate znane przy opłaceniu; przy ponowieniu z crona wyliczane z czasów
+   * Runs the missing steps. Without the lease (someone else is fulfilling right now) - does nothing.
+   * @param opts.paidLate known at payment time; on a cron retry computed from the timestamps
    */
   async fulfill(order: Order, opts: { paidLate?: boolean } = {}): Promise<Partial<Record<FulfillmentStep, StepResult>> | null> {
     const { storage, clock, logger } = this.d;
@@ -87,7 +87,7 @@ export class FulfillmentService {
     }
     try {
       const ctx: Context = {
-        order: { ...order }, // kopia - kroki uzupełniają ją o wyniki (ID przesyłki, czas e-maila)
+        order: { ...order }, // copy - steps fill in their results (shipment ID, email time)
         items: await storage.getItems(order.id),
         paidLate: opts.paidLate ?? (order.paymentConfirmedAt ?? 0) >= holdEnd(order),
         results: {},
@@ -122,7 +122,7 @@ export class FulfillmentService {
     }
   }
 
-  // ── Definicje kroków ─────────────────────────────────────────
+  // ── Step definitions ─────────────────────────────────────────
 
   private shipmentStep(): StepDefinition {
     const shipping = this.d.shipping;
@@ -173,7 +173,7 @@ export class FulfillmentService {
       enabled: Boolean(email && shopEmail),
       isDone: (o) => Boolean(o.shopNotifiedAt),
       attempts: (o) => o.shopNotifyAttempts,
-      // Czeka, aż przesyłka i e-mail klienta się rozstrzygną - inaczej ostrzeżenia w treści mogłyby być nieaktualne.
+      // Waits until the shipment and the customer email are settled - otherwise the warnings in the message could be outdated.
       ready: (ctx) => SETTLED.includes(ctx.results.shipment) && SETTLED.includes(ctx.results.customerEmail),
       run: async (ctx) => {
         const { order, items } = ctx;

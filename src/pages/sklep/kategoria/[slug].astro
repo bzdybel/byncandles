@@ -6,28 +6,28 @@ import CategoryNav from '../../../components/CategoryNav.astro';
 import ProductGrid from '../../../components/ProductGrid.astro';
 import { nav, shop } from '../../../i18n/pl';
 import { fill } from '../../../lib/i18n';
-import { kategorieZProduktami, produktyPubliczne, urlKategorii } from '../../../lib/shop';
+import { categoriesWithProducts, publicProducts, categoryUrl } from '../../../lib/shop';
 
 export const getStaticPaths = (async () => {
-  const produkty = await produktyPubliczne();
-  const kategorie = await kategorieZProduktami(produkty);
-  return kategorie.map((k) => ({
+  const products = await publicProducts();
+  const categories = await categoriesWithProducts(products);
+  return categories.map((k) => ({
     params: { slug: k.id },
-    props: { k, kategorie, produkty: produkty.filter((p) => p.data.kategoria?.id === k.id) },
+    props: { k, categories, products: products.filter((p) => p.data.category?.id === k.id) },
   }));
 }) satisfies GetStaticPaths;
 
-const { k, kategorie, produkty } = Astro.props;
-const description = k.data.opis?.split('\n')[0].slice(0, 160) ?? fill(shop.categoryFallbackDescription, { name: k.data.nazwa });
+const { k, categories, products } = Astro.props;
+const description = k.data.description?.split('\n')[0].slice(0, 160) ?? fill(shop.categoryFallbackDescription, { name: k.data.name });
 ---
-<Base title={k.data.nazwa} description={description}>
+<Base title={k.data.name} description={description}>
   <section class="container section--tight">
-    <Breadcrumbs items={[{ label: nav.shop, href: '/sklep/' }, { label: k.data.nazwa, href: urlKategorii(k) }]} />
-    <h1>{k.data.nazwa}</h1>
-    {k.data.opis?.split(/\n{2,}/).map((para) => <p class="t-lead">{para}</p>)}
+    <Breadcrumbs items={[{ label: nav.shop, href: '/sklep/' }, { label: k.data.name, href: categoryUrl(k) }]} />
+    <h1>{k.data.name}</h1>
+    {k.data.description?.split(/\n{2,}/).map((para) => <p class="t-lead">{para}</p>)}
     <div class="spacer"></div>
-    <CategoryNav kategorie={kategorie} />
-    <ProductGrid produkty={produkty} eagerFirst={2} headingLevel={2} />
+    <CategoryNav categories={categories} />
+    <ProductGrid products={products} eagerFirst={2} headingLevel={2} />
   </section>
 </Base>
 

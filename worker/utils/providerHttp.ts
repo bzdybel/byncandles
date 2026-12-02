@@ -1,6 +1,6 @@
 /**
- * Wspólne wywołanie API dostawcy (HotPay, ShipX, Resend, punkty InPost): limit czasu, JSON, jednolity błąd sieci.
- * Zawieszony dostawca nie blokuje żądania klienta ani lease'a realizacji zamówienia.
+ * Shared provider API call (HotPay, ShipX, Resend, InPost points): timeout, JSON, uniform network error.
+ * A hanging provider does not block the customer's request or the order fulfillment lease.
  */
 import * as z from 'zod/mini';
 import { ProviderError } from '../errors/AppError.ts';
@@ -38,18 +38,18 @@ const providerMessage = z.object({
 });
 
 /**
- * Odpowiedź dostawcy zgodna ze schematem albo ProviderError z całą odpowiedzią (i listą niezgodności) -
- * zmiana API po stronie dostawcy widać w dzienniku zamówienia, zamiast wybuchać dalej `undefined`.
+ * A provider response matching the schema, or a ProviderError with the whole response (and the list of mismatches) -
+ * an API change on the provider's side shows up in the order journal instead of blowing up later as `undefined`.
  */
 export function expectResponse<S extends z.ZodMiniType>(provider: string, label: string, res: ProviderResponse, schema: S): z.infer<S> {
   const parsed = z.safeParse(schema, res.json);
   if (res.ok && parsed.success) return parsed.data;
   const issues = res.ok && !parsed.success ? parsed.error.issues.map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`) : undefined;
-  // Komunikat dostawcy (np. ShipX „validation_failed”) w treści błędu - trafia do e-maila sklepu i dziennika.
+  // The provider's message (e.g. ShipX "validation_failed") in the error text - it goes to the shop email and the journal.
   const hint = z.safeParse(providerMessage, res.json);
   const detail = hint.success ? [hint.data.error, hint.data.message, hint.data.WIADOMOSC].filter(Boolean).join(' ') : '';
   throw new ProviderError(provider, `${label} HTTP ${res.status}${detail ? ` ${detail}` : ''}`, { response: res.json, ...(issues && { issues }) });
 }
 
-/** Domyślny fetch opakowany - bez tego `this` przy wywołaniu metody bywa niepoprawne w Workers. */
+/** Wrapped default fetch - without it `this` can be wrong when calling the method in Workers. */
 export const defaultFetch: typeof fetch = (...args) => fetch(...args);

@@ -1,35 +1,35 @@
-# Lokalny Worker (`npm run worker:dev`): skopiuj do .dev.vars (plik jest w .gitignore).
-# Domyślnie wszystko „na niby” - pełny przepływ zamówienia bez kont u dostawców:
-# formularz → rezerwacja w lokalnej D1 → symulowana płatność → przesyłka i e-maile w logach.
-# Adaptery MOCK działają tylko z SANDBOX=1 (poza sandboxem są ignorowane - ochrona przed darmowymi zamówieniami).
+# Local Worker (`npm run worker:dev`): copy to .dev.vars (the file is in .gitignore).
+# Everything is mocked by default - the full order flow without provider accounts:
+# form → reservation in local D1 → simulated payment → shipment and emails in the logs.
+# MOCK adapters only work with SANDBOX=1 (outside the sandbox they are ignored - protection against free orders).
 SANDBOX=1
 MOCK_PAYMENTS=1
 MOCK_INPOST=1
 MOCK_EMAIL=1
-ADMIN_PASSWORD=lokalne-haslo
-SHOP_EMAIL=sklep@example.com
+ADMIN_PASSWORD=local-password
+SHOP_EMAIL=shop@example.com
 
-# Panel admina poza sandboxem wymaga jawnego trybu: ADMIN_AUTH_MODE=access (zalecany) albo password
-# (wtedy ADMIN_PASSWORD min. 32 znaki: openssl rand -base64 32). Lokalnie domyślnie hasło.
+# Outside the sandbox the admin panel requires an explicit mode: ADMIN_AUTH_MODE=access (recommended) or password
+# (then ADMIN_PASSWORD must be at least 32 characters: openssl rand -base64 32). Locally it defaults to password.
 # ADMIN_AUTH_MODE=access
-# ACCESS_TEAM_DOMAIN=https://<zespol>.cloudflareaccess.com
+# ACCESS_TEAM_DOMAIN=https://<team>.cloudflareaccess.com
 # ACCESS_AUD=
-# ADMIN_EMAILS=wlascicielka@example.pl
+# ADMIN_EMAILS=owner@example.pl
 
-# HotPay (usuń MOCK_PAYMENTS) - nie ma sandboxa: prawdziwa bramka, prawdziwe pieniądze.
-# Powiadomienia nie dotrą do localhost - bez nich zamówienie opłaci tylko HOTPAY_API_KEY (strona powrotu).
+# HotPay (remove MOCK_PAYMENTS) - there is no sandbox: real gateway, real money.
+# Notifications will not reach localhost - without them only HOTPAY_API_KEY (return page) marks an order as paid.
 # HOTPAY_SECRET=
 # HOTPAY_NOTIFY_PASSWORD=
 # HOTPAY_API_KEY=
 
-# Sandbox ShipX (usuń MOCK_INPOST): https://sandbox-manager.paczkomaty.pl
+# ShipX sandbox (remove MOCK_INPOST): https://sandbox-manager.paczkomaty.pl
 # SHIPX_TOKEN=
 # SHIPX_ORG_ID=
 
-# Resend (usuń MOCK_EMAIL)
+# Resend (remove MOCK_EMAIL)
 # RESEND_API_KEY=
-# MAIL_FROM=by N. candles <zamowienia@twoja-domena.pl>
+# MAIL_FROM=by N. candles <zamowienia@your-domain.pl>
 
-# Turnstile („nie jestem robotem”). Klucze testowe Cloudflare: 1x0000000000000000000000000000000AA (zawsze przechodzi),
-# 2x0000000000000000000000000000000AA (zawsze odrzuca). Klucz strony: PUBLIC_TURNSTILE_SITE_KEY w .env (build).
+# Turnstile ("I am not a robot"). Cloudflare test keys: 1x0000000000000000000000000000000AA (always passes),
+# 2x0000000000000000000000000000000AA (always fails). Site key: PUBLIC_TURNSTILE_SITE_KEY in .env (build).
 # TURNSTILE_SECRET=

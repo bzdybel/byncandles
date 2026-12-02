@@ -1,14 +1,14 @@
 /**
- * Kwoty: w panelu Natalia wpisuje złote, cała logika i płatności operują na groszach (liczby całkowite).
- * Konwersja zł → grosze odbywa się wyłącznie tutaj.
+ * Amounts: the content panel takes PLN (zloty), all logic and payments work in minor units (grosze, integers).
+ * The PLN → minor units conversion happens only here.
  */
-export type Grosze = number;
+export type Minor = number;
 
-export const toGrosze = (zl: number): Grosze => Math.round(zl * 100);
+export const toMinor = (pln: number): Minor => Math.round(pln * 100);
 
-const pln = new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN' });
+const plnFormat = new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN' });
 
-export const formatGrosze = (g: Grosze): string => pln.format(g / 100);
+export const formatMinor = (m: Minor): string => plnFormat.format(m / 100);
 
-/** Skrót dla wartości z panelu (zł). */
-export const formatZl = (zl: number): string => formatGrosze(toGrosze(zl));
+/** Shorthand for values from the content panel (PLN). */
+export const formatPln = (pln: number): string => formatMinor(toMinor(pln));

@@ -1,4 +1,4 @@
-/** Port wysyłki: InPost ShipX lub noop (MOCK_INPOST=1). */
+/** Shipping port: InPost ShipX or noop (MOCK_INPOST=1). */
 
 export interface ShipmentInput {
   orderNumber: string;

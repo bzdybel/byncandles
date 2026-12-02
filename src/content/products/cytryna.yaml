@@ -1,0 +1,13 @@
+name: "Cytryna"
+status: available
+category: wosk-sojowy
+# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
+stock: 5
+shortDescription: "Świeca w kształcie dojrzałej cytryny - odrobina włoskiego lata i śródziemnomorskiego klimatu. Dolce Vita zaczyna się od małych detali."
+description: |-
+  Dolce Vita zaczyna się od małych detali. Odrobina włoskiego lata zamknięta w ręcznie wykonanej świecy.
+
+  Niech ten mały detal wniesie do Twojego wnętrza słońce, ciepło i śródziemnomorski klimat.
+images:
+  - image: ../../assets/products/cytryna.webp
+    alt: "Żółta świeca w kształcie cytryny na ceramicznej tacy w niebiesko-żółte wzory, obok miski z cytrynami"

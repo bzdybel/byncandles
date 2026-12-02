@@ -1,6 +1,6 @@
 /**
- * Testy Workera na prawdziwym SQLite (node:sqlite) z tą samą migracją co D1 -
- * sprawdzamy rzeczywisty SQL rezerwacji, a nie atrapę.
+ * Worker tests on real SQLite (node:sqlite) with the same migrations as D1 -
+ * we check the actual reservation SQL, not a fake.
  */
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
@@ -29,14 +29,14 @@ function statement(db: DatabaseSync, sql: string, params: Value[] = []): D1Prepa
 
 export const MIGRATIONS = ['0001_orders.sql', '0002_sales_and_lease.sql', '0003_client_hash.sql', '0004_hold_until.sql', '0005_webhook_dedupe.sql'];
 
-/** @param migrations domyślnie wszystkie - test migracji podaje tylko część */
+/** @param migrations all by default - the migration test passes only a subset */
 export function createD1(migrations = MIGRATIONS): D1Database & { raw: DatabaseSync } {
   const db = new DatabaseSync(':memory:');
   for (const m of migrations) db.exec(readFileSync(new URL(`../../migrations/${m}`, import.meta.url), 'utf8'));
   return {
     raw: db,
     prepare: (sql) => statement(db, sql),
-    // Jak w D1: batch to transakcja - błąd jednego zapytania wycofuje wszystkie.
+    // As in D1: a batch is a transaction - an error in one statement rolls back all of them.
     async batch(statements) {
       db.exec('BEGIN');
       try {
@@ -52,8 +52,8 @@ export function createD1(migrations = MIGRATIONS): D1Database & { raw: DatabaseS
 }
 
 export const CATALOG: Catalog = {
-  roza: ['Róża', 4000, 2, '/sklep/roza/', '/t/roza.webp'],
-  muszla: ['Muszla', 3000, 1, '/sklep/muszla/', '/t/muszla.webp'],
+  rose: ['Rose', 4000, 2, '/shop/rose/', '/t/rose.webp'],
+  shell: ['Shell', 3000, 1, '/shop/shell/', '/t/shell.webp'],
 };
 export const CONFIG: ShopConfig = { shipping: 1499, freeFrom: 20000, promo2plus1: true };
 
@@ -61,8 +61,8 @@ export function assets(catalog: Catalog = CATALOG, config: ShopConfig = CONFIG):
   return {
     async fetch(input) {
       const path = new URL(typeof input === 'string' ? input : input.url).pathname;
-      if (path === '/katalog.json') return Response.json(catalog);
-      if (path === '/konfiguracja-sklepu.json') return Response.json(config);
+      if (path === '/catalog.json') return Response.json(catalog);
+      if (path === '/shop-config.json') return Response.json(config);
       return new Response('static', { status: 200 });
     },
   };
@@ -72,30 +72,30 @@ export function testEnv(overrides: Partial<Env> = {}): Env & { DB: ReturnType<ty
   return {
     ASSETS: assets(),
     DB: createD1(),
-    SANDBOX: '1', // adaptery MOCK działają tylko w sandboxie
+    SANDBOX: '1', // MOCK adapters only work in the sandbox
     MOCK_PAYMENTS: '1',
     MOCK_INPOST: '1',
     MOCK_EMAIL: '1',
-    ADMIN_PASSWORD: 'tajne',
-    SHOP_EMAIL: 'sklep@example.com',
+    ADMIN_PASSWORD: 'secret',
+    SHOP_EMAIL: 'shop@example.com',
     ...overrides,
   } as Env & { DB: ReturnType<typeof createD1> };
 }
 
 export const ORDER_BODY = {
-  name: 'Anna Kowalska',
-  email: 'anna@example.pl',
+  name: 'Anna Smith',
+  email: 'anna@example.com',
   phone: '+48 600 100 200',
   locker: 'kra01m',
   terms: true,
   gift: true,
-  notes: 'Proszę o kokardę',
-  items: [{ id: 'roza', qty: 1 }],
+  notes: 'Please add a bow',
+  items: [{ id: 'rose', qty: 1 }],
 };
 
-export const adminAuth = { Authorization: `Basic ${btoa('admin:tajne')}` };
+export const adminAuth = { Authorization: `Basic ${btoa('admin:secret')}` };
 
-/** Wycisza logi w testach, zachowując je do asercji. */
+/** Silences logs in tests, keeping them for assertions. */
 export function captureConsole() {
   const logs: Array<Record<string, unknown>> = [];
   const orig = { log: console.log, warn: console.warn, error: console.error };
@@ -103,7 +103,7 @@ export function captureConsole() {
   return { logs, restore: () => Object.assign(console, orig) };
 }
 
-/** Limiter jak w Cloudflare: `limit` żądań na klucz. */
+/** Limiter as in Cloudflare: `limit` requests per key. */
 export function rateLimiter(limit: number): RateLimiter {
   const counts = new Map<string, number>();
   return {
@@ -114,7 +114,7 @@ export function rateLimiter(limit: number): RateLimiter {
   };
 }
 
-/** Podmiana globalnego fetch wg adresu: [fragment URL, status, treść]. Nieznany adres → 500. */
+/** Global fetch replacement routed by URL: [URL fragment, status, body]. Unknown URL → 500. */
 export function routeFetch(routes: Array<[string, number, unknown]>, calls: string[] = []): typeof fetch {
   return (async (input: string | URL | Request) => {
     const url = String(input instanceof Request ? input.url : input);
@@ -126,9 +126,9 @@ export function routeFetch(routes: Array<[string, number, unknown]>, calls: stri
 
 // ── HotPay ─────────────────────────────────────────────────────
 
-export const HOTPAY_ENV = { MOCK_PAYMENTS: undefined, HOTPAY_SECRET: 'sekret-uslugi', HOTPAY_NOTIFY_PASSWORD: 'haslo-notyfikacji' };
+export const HOTPAY_ENV = { MOCK_PAYMENTS: undefined, HOTPAY_SECRET: 'service-secret', HOTPAY_NOTIFY_PASSWORD: 'notify-password' };
 
-/** Powiadomienie HotPay jak z bramki: formularz multipart z podpisem SHA-256 (hasło;KWOTA;ID_PLATNOSCI;ID_ZAMOWIENIA;STATUS;SECURE;SEKRET). */
+/** HotPay notification as sent by the gateway: multipart form signed with SHA-256 (password;KWOTA;ID_PLATNOSCI;ID_ZAMOWIENIA;STATUS;SECURE;SEKRET). */
 export async function hotpayNotification(fields: { KWOTA: string; ID_PLATNOSCI: string; ID_ZAMOWIENIA: string; STATUS: string; SECURE?: string }, opts: { hash?: string; secret?: string } = {}) {
   const { hotpayHash } = await import('../../worker/payments/HotPayProvider.ts');
   const n = { SECURE: 'sec-1', ...fields, SEKRET: opts.secret ?? HOTPAY_ENV.HOTPAY_SECRET };
@@ -139,8 +139,8 @@ export async function hotpayNotification(fields: { KWOTA: string; ID_PLATNOSCI: 
 }
 
 /**
- * fetch udający HotPay: INIT → adres bramki; API transakcji → opłacone, jeśli ID_ZAMOWIENIA jest w `paid`
- * (kwota w zł). Inne adresy (paczkomaty, ShipX…) → `fallback`.
+ * fetch faking HotPay: INIT → gateway URL; transaction API → paid if ID_ZAMOWIENIA is in `paid`
+ * (amount in PLN). Other URLs (parcel lockers, ShipX…) → `fallback`.
  */
 export function hotpayFetch(paid: Record<string, string> = {}, fallback: typeof fetch = routeFetch([['/points/', 200, {}], ['/shipments', 201, { id: 1, status: 'created' }]])): typeof fetch {
   return (async (input: string | URL | Request, init?: RequestInit) => {
@@ -148,7 +148,7 @@ export function hotpayFetch(paid: Record<string, string> = {}, fallback: typeof 
     if (url.startsWith('https://platnosc.hotpay.pl/')) return Response.json({ STATUS: true, URL: 'https://platnosc.hotpay.pl/platnosc/T', WIADOMOSC: '' });
     if (url.includes('api.hotpay.pl') && url.includes('/PRZELEW/')) {
       const id = String((init?.body as FormData).get('ID_ZAMOWIENIA'));
-      if (!(id in paid)) return Response.json({ STATUS: false, WIADOMOSC: 'Brak transakcji' });
+      if (!(id in paid)) return Response.json({ STATUS: false, WIADOMOSC: 'No transaction' });
       return Response.json({ STATUS: true, TRANSAKCJE: [{ ID_PLATNOSCI: 'HP-555', ID_ZAMOWIENIA: id, KWOTA: paid[id], STATUS: 'SUCCESS' }] });
     }
     return fallback(input, init);

@@ -1,26 +1,27 @@
 ---
 /**
- * Układ dokumentu prawnego (regulamin, polityka prywatności): data obowiązywania, ramka „W skrócie”,
- * spis treści z kotwicami i czytelna typografia. Treść dokumentu - w slocie (sekcje <section id="…"><h2>…).
+ * Legal document layout (terms of sale, privacy policy): effective date, "In short" box,
+ * table of contents with anchors and readable typography. The document body goes in the slot (sections <section id="…"><h2>…).
  */
 import Base from '../layouts/Base.astro';
 import { legal } from '../i18n/pl';
 import { fill } from '../lib/i18n';
-import { LEGAL_EFFECTIVE } from '../lib/site';
+import { LEGAL_EFFECTIVE, SITE } from '../lib/site';
 
 interface Props {
   title: string;
   description: string;
-  /** Najważniejsze zasady prostym językiem - nad dokumentem (nie zastępuje jego treści). */
+  /** The key rules in plain language - above the document (does not replace its content). */
   summary: string[];
   toc: readonly { id: string; title: string }[];
 }
 const { title, description, summary, toc } = Astro.props;
+const legalDate = new Intl.DateTimeFormat(SITE.locale.replace('_', '-'), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 ---
 <Base title={title} description={description}>
   <article class="container section--tight doc">
     <h1>{title}</h1>
-    <p class="t-muted t-small">{fill(legal.effective, { date: LEGAL_EFFECTIVE })}</p>
+    <p class="t-muted t-small">{fill(legal.effective, { date: legalDate.format(new Date(LEGAL_EFFECTIVE)) })}</p>
 
     <aside class="summary" aria-labelledby="doc-summary">
       <p class="overline" id="doc-summary">{legal.summary}</p>

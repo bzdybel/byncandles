@@ -7,17 +7,17 @@ import { fill } from '../lib/i18n';
 import { SITE } from '../lib/site';
 import { STORAGE_KEY } from '../scripts/cart-store';
 
-// Token Geowidgetu z Managera Paczek InPost (zmienna buildu). Bez tokenu - pole na kod paczkomatu.
-// Token z sandboxa (sandbox-manager.paczkomaty.pl) działa tylko ze skryptem z hosta sandboxa: PUBLIC_INPOST_GEOWIDGET_SANDBOX=1.
+// Geowidget token from the InPost Parcel Manager (build variable). Without a token - a plain field for the parcel locker code.
+// A sandbox token (sandbox-manager.paczkomaty.pl) only works with the script from the sandbox host: PUBLIC_INPOST_GEOWIDGET_SANDBOX=1.
 const geoToken = import.meta.env.PUBLIC_INPOST_GEOWIDGET_TOKEN ?? '';
 const geoHost = import.meta.env.PUBLIC_INPOST_GEOWIDGET_SANDBOX === '1' ? 'https://sandbox-easy-geowidget-sdk.easypack24.net' : 'https://geowidget.inpost.pl';
-// API zamówień i płatności (Worker, zwykle `/api/orders`). Bez niego - podsumowanie do wysłania na Instagramie.
+// Orders and payments API (Worker, usually `/api/orders`). Without it - an order summary to send via Instagram.
 const endpoint = import.meta.env.PUBLIC_CHECKOUT_ENDPOINT ?? '';
-// Cloudflare Turnstile („nie jestem robotem”) - klucz strony z panelu Cloudflare; sekret: TURNSTILE_SECRET w Workerze.
+// Cloudflare Turnstile ("I am not a robot") - site key from the Cloudflare dashboard; secret: TURNSTILE_SECRET in the Worker.
 const turnstileKey = endpoint ? (import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '') : '';
 
 const ERRORS: Record<Field, string> = { name: t.nameError, email: t.emailError, phone: t.phoneError, locker: t.lockerError, terms: t.termsError };
-// Teksty potrzebne skryptowi strony - osadzone tutaj, a nie importowane w JS (mniejsza wspólna paczka).
+// Texts needed by the page script - embedded here rather than imported in JS (smaller shared bundle).
 const clientTexts = {
   text: t.text, free: cart.free, submitting: t.submitting, submitPay: t.submitPay, submitError: t.submitError,
   errorRef: t.errorRef, stockError: t.stockError, rateLimited: t.rateLimited, lockerNotFound: t.lockerNotFound,
@@ -37,7 +37,7 @@ const fields = [
     <h1>{t.title}</h1>
 
     <script is:inline define:vars={{ key: STORAGE_KEY }}>
-      /* Przed pierwszym renderem: pusty koszyk → od razu komunikat, bez przeskoku układu (CLS). */
+      /* Before the first render: empty cart → show the message right away, without a layout shift (CLS). */
       try { if (!(JSON.parse(localStorage.getItem(key) || '[]') || []).length) document.documentElement.classList.add('co-empty'); }
       catch (e) { document.documentElement.classList.add('co-empty'); }
     </script>
@@ -136,7 +136,7 @@ const fields = [
 <script>
   import { FIELDS, normalizeLocker, normalizePhone, summaryText, validate, withinOrderLimits, type Field, type OrderForm } from '../lib/checkout';
   import { fill } from '../lib/i18n';
-  import { formatGrosze } from '../lib/money';
+  import { formatMinor } from '../lib/money';
   import { totals } from '../lib/pricing';
   import { CHANGE_EVENT, PENDING_ORDER_KEY, read, readConfig, sync } from '../scripts/cart-store';
   import { renderTotals } from '../scripts/cart-ui';
@@ -157,7 +157,7 @@ const fields = [
     q('[data-co-lines]').replaceChildren(
       ...items.map((i) => {
         const li = document.createElement('li');
-        li.append(cell(`${i.name} × ${i.qty}`), cell(formatGrosze(i.price * i.qty)));
+        li.append(cell(`${i.name} × ${i.qty}`), cell(formatMinor(i.price * i.qty)));
         return li;
       }),
     );
@@ -192,7 +192,7 @@ const fields = [
 
   interface ApiError { error?: string; fields?: string[]; reasons?: Record<string, string> }
 
-  /** Błędy pól zwrócone przez serwer (te same reguły + np. nieistniejący paczkomat). true = pokazano przy polach. */
+  /** Field errors returned by the server (the same rules + e.g. a non-existent parcel locker). true = shown next to the fields. */
   function showServerFields(json: ApiError): boolean {
     const fields = (json.fields ?? []).filter((f): f is Field => (FIELDS as readonly string[]).includes(f));
     if (!fields.length) return false;
@@ -202,15 +202,15 @@ const fields = [
   }
 
   async function submitToApi(endpoint: string, data: OrderForm, items: ReturnType<typeof read>) {
-    // API przelicza ceny po stronie serwera, rezerwuje stan atomowo i zwraca link do płatności (worker/services/PlaceOrderService.ts).
+    // The API recalculates prices server-side, reserves stock atomically and returns a payment link (worker/services/PlaceOrderService.ts).
     const btn = q<HTMLButtonElement>('[data-co-submit]');
     const setLoading = (loading: boolean) => {
       btn.dataset.state = loading ? 'loading' : '';
       btn.disabled = loading;
       btn.textContent = loading ? t.submitting : t.submitPay;
     };
-    // Kod błędu = początek correlationId żądania: po nim znajdę dokładnie to zamówienie w logach.
-    // Token Turnstile jest jednorazowy - po każdej nieudanej próbie potrzebny nowy.
+    // Error code = start of the request's correlationId: it lets me find exactly this order in the logs.
+    // A Turnstile token is single-use - every failed attempt needs a new one.
     const resetCaptcha = () => (window as unknown as { turnstile?: { reset(): void } }).turnstile?.reset();
     const fail = (message: string, ref: string) => {
       setLoading(false);
@@ -221,7 +221,7 @@ const fields = [
     if (!withinOrderLimits(items)) return alert(t.tooManyItems);
     setLoading(true);
     let previous: string | null = null;
-    try { previous = localStorage.getItem(PENDING_ORDER_KEY); } catch { /* tryb prywatny */ }
+    try { previous = localStorage.getItem(PENDING_ORDER_KEY); } catch { /* private mode */ }
 
     let res: Response;
     try {
@@ -238,18 +238,18 @@ const fields = [
         }),
       });
     } catch {
-      return fail(t.submitError, ''); // offline / sieć
+      return fail(t.submitError, ''); // offline / network
     }
     const ref = res.headers.get('correlation-id') ?? '';
     const json = (await res.json().catch(() => ({}))) as ApiError & { orderId?: string; redirect?: string };
 
     if (res.ok && json.redirect) {
-      try { localStorage.setItem(PENDING_ORDER_KEY, json.orderId ?? ''); } catch { /* rezerwacja wygaśnie sama */ }
+      try { localStorage.setItem(PENDING_ORDER_KEY, json.orderId ?? ''); } catch { /* the reservation will expire on its own */ }
       location.href = json.redirect;
       return;
     }
     if (res.status === 409 && json.error === 'stock') {
-      // Ktoś kupił ostatnie sztuki - uzgodnij koszyk i pokaż, co się zmieniło.
+      // Someone bought the last units - reconcile the cart and show what changed.
       await sync(true);
       render();
       return fail(t.stockError, '');
@@ -273,7 +273,7 @@ const fields = [
       q(`#co-${invalid[0]}`).focus();
       return;
     }
-    await sync(true); // ostatnie uzgodnienie cen i stanów przed złożeniem zamówienia
+    await sync(true); // final reconciliation of prices and stock before placing the order
     const { items, sum } = render();
     if (items.length === 0) return;
 
@@ -295,8 +295,8 @@ const fields = [
     }
   });
 
-  // InPost Geowidget v5 - ładowany dopiero po kliknięciu (skrypt ~1 MB nie obciąża strony, dopóki klient go nie potrzebuje).
-  // Dokumentacja: https://dokumentacja-inpost.atlassian.net/wiki/spaces/PL/pages/50069505/Geowidget+v5+PL+Market
+  // InPost Geowidget v5 - loaded only on click (the ~1 MB script does not weigh the page down until the customer needs it).
+  // Docs: https://dokumentacja-inpost.atlassian.net/wiki/spaces/PL/pages/50069505/Geowidget+v5+PL+Market
   interface GeoPoint { name?: string; address?: { line1?: string; line2?: string } }
   const POINT_CALLBACK = 'bynPointSelected';
   const geo = document.querySelector<HTMLDialogElement>('[data-geo]');
@@ -319,8 +319,8 @@ const fields = [
     q('[data-geo-open]').addEventListener('click', () => {
       if (!loaded) {
         loaded = true;
-        // Dokumentacja pokazuje dwa warianty `onpoint`: funkcja globalna (punkt jako argument) albo zdarzenie DOM
-        // (punkt w `detail` lub `details` - przykłady są niespójne). Obsługujemy oba; podwójne wywołanie nic nie psuje.
+        // The docs show two `onpoint` variants: a global function (point as the argument) or a DOM event
+        // (point in `detail` or `details` - the examples are inconsistent). We handle both; a double call does no harm.
         (window as unknown as Record<string, unknown>)[POINT_CALLBACK] = onPointSelected;
         document.addEventListener(POINT_CALLBACK, (ev) => {
           const e = ev as CustomEvent<GeoPoint> & { details?: GeoPoint };

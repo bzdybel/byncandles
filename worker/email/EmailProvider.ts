@@ -1,4 +1,4 @@
-/** Port e-maili: Resend lub noop (MOCK_EMAIL=1 - treść tylko w logach). */
+/** Email port: Resend or noop (MOCK_EMAIL=1 - content only in the logs). */
 
 export interface EmailMessage {
   to: string;

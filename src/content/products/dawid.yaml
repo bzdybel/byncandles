@@ -1,0 +1,15 @@
+name: "Dawid"
+status: available
+category: wosk-sojowy
+# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
+stock: 5
+shortDescription: "Popiersie Dawida Michała Anioła zamknięte w świecy z wosku sojowego i pszczelego. Subtelny akcent, który od razu przyciąga uwagę."
+description: |-
+  Dawid Michała Anioła zamknięty w świecy - subtelny akcent, który od razu przyciąga uwagę. Klasyczna rzeźba w małej skali, dla miłośników sztuki i wnętrz z charakterem.
+
+  Wykonany z wosku sojowego i pszczelego.
+images:
+  - image: ../../assets/products/dawid.webp
+    alt: "Biała świeca w kształcie popiersia Dawida Michała Anioła na szklanym stoliku, obok białego dyfuzora z patyczkami"
+details:
+  wax: soyBeeswax

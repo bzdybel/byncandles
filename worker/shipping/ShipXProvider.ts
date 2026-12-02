@@ -1,7 +1,7 @@
 /**
- * InPost ShipX: przesyłka paczkomatowa zakładana po opłaceniu zamówienia.
- * Pojawia się w Managerze Paczek - sklep drukuje etykietę (i opłaca, jeśli konto nie ma umowy).
- * Dokumentacja: https://dokumentacja-inpost.atlassian.net/wiki/spaces/PL/pages/622754/API+ShipX
+ * InPost ShipX: parcel locker shipment created after the order is paid.
+ * It shows up in Parcel Manager (Manager Paczek) - the shop prints the label (and pays for it if the account has no contract).
+ * Documentation: https://dokumentacja-inpost.atlassian.net/wiki/spaces/PL/pages/622754/API+ShipX
  */
 import * as z from 'zod/mini';
 import { callProvider, defaultFetch, expectResponse } from '../utils/providerHttp.ts';
@@ -19,7 +19,7 @@ export interface ShipXConfig {
 
 export const shipxHost = (sandbox: boolean) => (sandbox ? 'https://sandbox-api-shipx-pl.easypack24.net' : 'https://api-shipx-pl.easypack24.net');
 
-/** Czysta funkcja: treść żądania (osobno - do testów i do logów). */
+/** Pure function: request body (separate - for tests and logs). */
 export function shipmentBody(cfg: Pick<ShipXConfig, 'parcelTemplate' | 'sendingMethod'>, o: ShipmentInput) {
   const [first, ...rest] = o.customerName.trim().split(/\s+/);
   return {
@@ -54,7 +54,7 @@ export class ShipXProvider implements ShippingProvider {
       },
       this.fetchFn,
     );
-    // W błędzie cała odpowiedź: ShipX opisuje w `details`, które pole odrzucił (np. zły kod paczkomatu).
+    // The whole response goes into the error: ShipX describes in `details` which field it rejected (e.g. a wrong parcel locker code).
     const json = expectResponse(this.name, 'create shipment', res, shipmentResponse);
     return { id: String(json.id), status: json.status ?? 'created' };
   }

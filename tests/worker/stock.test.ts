@@ -15,7 +15,7 @@ const newOrder = (createdAt = NOW, number?: string): NewOrder => {
     correlationId: 'c',
     createdAt,
     clientHash: null,
-    customerName: 'Anna Kowalska',
+    customerName: 'Anna Smith',
     email: 'a@b.pl',
     phone: '600100200',
     deliveryPointId: 'KRA01M',
@@ -28,108 +28,108 @@ const newOrder = (createdAt = NOW, number?: string): NewOrder => {
     holdUntil: createdAt + RESERVATION_MS,
   };
 };
-const ITEM: OrderItem = { productId: 'muszla', name: 'Muszla', unitPrice: 3000, quantity: 1 };
-const sold = (db: ReturnType<typeof createD1>, id = 'muszla') => (db.raw.prepare('SELECT sold FROM product_sales WHERE product_id = ?').get(id) as { sold: number } | undefined)?.sold;
+const ITEM: OrderItem = { productId: 'shell', name: 'Shell', unitPrice: 3000, quantity: 1 };
+const sold = (db: ReturnType<typeof createD1>, id = 'shell') => (db.raw.prepare('SELECT sold FROM product_sales WHERE product_id = ?').get(id) as { sold: number } | undefined)?.sold;
 
-test('rezerwacja: ostatniej sztuki nie kupią dwie osoby, nieudany batch nic nie zapisuje', async () => {
+test('reservation: two people cannot buy the last unit, a failed batch writes nothing', async () => {
   const s = new OrderStorage(createD1());
   const a = newOrder();
   const b = newOrder();
-  await s.insertWithReservation(a, [ITEM], { muszla: 1 }, NOW);
-  await assert.rejects(s.insertWithReservation(b, [ITEM], { muszla: 1 }, NOW), InsufficientStockError);
-  assert.equal(await s.getById(b.id), null, 'zamówienie B wycofane razem z pozycją');
-  assert.equal((await s.reservedCounts(NOW)).get('muszla'), 1);
+  await s.insertWithReservation(a, [ITEM], { shell: 1 }, NOW);
+  await assert.rejects(s.insertWithReservation(b, [ITEM], { shell: 1 }, NOW), InsufficientStockError);
+  assert.equal(await s.getById(b.id), null, 'order B rolled back together with its item');
+  assert.equal((await s.reservedCounts(NOW)).get('shell'), 1);
 });
 
-test('rezerwacja: brak jednej z pozycji wycofuje całe zamówienie', async () => {
+test('reservation: one unavailable item rolls back the whole order', async () => {
   const s = new OrderStorage(createD1());
-  const roza: OrderItem = { productId: 'roza', name: 'Róża', unitPrice: 4000, quantity: 1 };
-  await assert.rejects(s.insertWithReservation(newOrder(), [roza, { ...ITEM, quantity: 2 }], { roza: 5, muszla: 1 }, NOW), InsufficientStockError);
+  const rose: OrderItem = { productId: 'rose', name: 'Rose', unitPrice: 4000, quantity: 1 };
+  await assert.rejects(s.insertWithReservation(newOrder(), [rose, { ...ITEM, quantity: 2 }], { rose: 5, shell: 1 }, NOW), InsufficientStockError);
   assert.equal((await s.reservedCounts(NOW)).size, 0);
 });
 
-test('rezerwacja: nieopłacone po czasie rezerwacji oddaje sztukę, opłacone trzyma zawsze', async () => {
+test('reservation: unpaid after the reservation time releases the unit, paid always holds', async () => {
   const s = new OrderStorage(createD1());
   const old = newOrder(NOW - RESERVATION_MS - 1);
-  await s.insertWithReservation(old, [ITEM], { muszla: 1 }, old.createdAt);
-  assert.equal((await s.reservedCounts(NOW)).get('muszla'), undefined, 'wygasła rezerwacja nie liczy się');
+  await s.insertWithReservation(old, [ITEM], { shell: 1 }, old.createdAt);
+  assert.equal((await s.reservedCounts(NOW)).get('shell'), undefined, 'an expired reservation does not count');
 
   const fresh = newOrder();
-  await s.insertWithReservation(fresh, [ITEM], { muszla: 1 }, NOW);
+  await s.insertWithReservation(fresh, [ITEM], { shell: 1 }, NOW);
   assert.ok(await s.markPaid(fresh.id, 'HP-1', NOW));
-  assert.equal((await s.reservedCounts(NOW + 10 * RESERVATION_MS)).get('muszla'), 1, 'opłacone nie wygasa');
+  assert.equal((await s.reservedCounts(NOW + 10 * RESERVATION_MS)).get('shell'), 1, 'paid does not expire');
 });
 
-test('sprzedaż: licznik doliczany raz - powtórzone opłacenie nie podwaja sztuk', async () => {
+test('sales: counter incremented once - a repeated payment does not double the units', async () => {
   const db = createD1();
   const s = new OrderStorage(db);
   const o = newOrder();
-  await s.insertWithReservation(o, [{ ...ITEM, quantity: 2 }], { muszla: 5 }, NOW);
+  await s.insertWithReservation(o, [{ ...ITEM, quantity: 2 }], { shell: 5 }, NOW);
   assert.equal(await s.markPaid(o.id, 'HP-1', NOW), true);
   assert.equal(await s.markPaid(o.id, 'HP-1', NOW), false);
   assert.equal(sold(db), 2);
-  assert.equal((await s.reservedCounts(NOW)).get('muszla'), 2, 'opłacone liczone z licznika, nie podwójnie z rezerwacji');
+  assert.equal((await s.reservedCounts(NOW)).get('shell'), 2, 'paid counted from the counter, not twice from the reservation');
 
   const next = newOrder();
-  await s.insertWithReservation(next, [{ ...ITEM, quantity: 3 }], { muszla: 5 }, NOW);
-  await assert.rejects(s.insertWithReservation(newOrder(), [ITEM], { muszla: 5 }, NOW), InsufficientStockError, '2 sprzedane + 3 zarezerwowane = 5');
+  await s.insertWithReservation(next, [{ ...ITEM, quantity: 3 }], { shell: 5 }, NOW);
+  await assert.rejects(s.insertWithReservation(newOrder(), [ITEM], { shell: 5 }, NOW), InsufficientStockError, '2 sold + 3 reserved = 5');
 });
 
-test('sprzedaż: opłacenie zamówienia po wygaśnięciu też dolicza sprzedaż', async () => {
+test('sales: paying an order after expiry also counts the sale', async () => {
   const db = createD1();
   const s = new OrderStorage(db);
   const o = newOrder();
-  await s.insertWithReservation(o, [ITEM], { muszla: 1 }, NOW);
+  await s.insertWithReservation(o, [ITEM], { shell: 1 }, NOW);
   await s.markReleased(o.id, OrderStatus.EXPIRED);
   assert.ok(await s.markPaid(o.id, 'late', NOW));
   assert.equal(sold(db), 1);
 });
 
-test('rezerwacja: ponowna próba z tej samej przeglądarki zwalnia poprzednie zamówienie', async () => {
+test('reservation: a retry from the same browser releases the previous order', async () => {
   const s = new OrderStorage(createD1());
   const first = newOrder();
-  await s.insertWithReservation(first, [ITEM], { muszla: 1 }, NOW);
-  const r = await s.insertWithReservation(newOrder(), [ITEM], { muszla: 1 }, NOW, first.id);
+  await s.insertWithReservation(first, [ITEM], { shell: 1 }, NOW);
+  const r = await s.insertWithReservation(newOrder(), [ITEM], { shell: 1 }, NOW, first.id);
   assert.equal(r.canceledPrevious, true);
   assert.equal((await s.getById(first.id))?.status, OrderStatus.CANCELED);
 });
 
-test('rezerwacja: opłaconego zamówienia nie da się anulować ani wygasić', async () => {
+test('reservation: a paid order cannot be canceled or expired', async () => {
   const s = new OrderStorage(createD1());
   const o = newOrder();
-  await s.insertWithReservation(o, [ITEM], { muszla: 1 }, NOW);
+  await s.insertWithReservation(o, [ITEM], { shell: 1 }, NOW);
   await s.markPaid(o.id, 'x', NOW);
   assert.equal(await s.markReleased(o.id, OrderStatus.EXPIRED), false);
-  await assert.rejects(s.insertWithReservation(newOrder(), [ITEM], { muszla: 1 }, NOW, o.id), InsufficientStockError);
+  await assert.rejects(s.insertWithReservation(newOrder(), [ITEM], { shell: 1 }, NOW, o.id), InsufficientStockError);
   assert.equal((await s.getById(o.id))?.status, OrderStatus.PAID);
 });
 
-test('numer zamówienia: kolizja → DuplicateOrderNumberError (serwis losuje nowy)', async () => {
+test('order number: collision → DuplicateOrderNumberError (the service draws a new one)', async () => {
   const s = new OrderStorage(createD1());
-  await s.insertWithReservation(newOrder(NOW, 'BN-SAME'), [ITEM], { muszla: 5 }, NOW);
-  await assert.rejects(s.insertWithReservation(newOrder(NOW, 'BN-SAME'), [ITEM], { muszla: 5 }, NOW), DuplicateOrderNumberError);
+  await s.insertWithReservation(newOrder(NOW, 'BN-SAME'), [ITEM], { shell: 5 }, NOW);
+  await assert.rejects(s.insertWithReservation(newOrder(NOW, 'BN-SAME'), [ITEM], { shell: 5 }, NOW), DuplicateOrderNumberError);
 });
 
-test('lease: drugi wykonawca nie dostaje zamówienia, wygasły lease można przejąć', async () => {
+test('lease: a second worker does not get the order, an expired lease can be taken over', async () => {
   const s = new OrderStorage(createD1());
   const o = newOrder();
-  await s.insertWithReservation(o, [ITEM], { muszla: 1 }, NOW);
-  assert.equal(await s.acquireLease(o.id, NOW, NOW + 1000), false, 'nieopłacone - bez realizacji');
+  await s.insertWithReservation(o, [ITEM], { shell: 1 }, NOW);
+  assert.equal(await s.acquireLease(o.id, NOW, NOW + 1000), false, 'unpaid - no fulfillment');
   await s.markPaid(o.id, 'x', NOW);
   assert.equal(await s.acquireLease(o.id, NOW, NOW + 1000), true);
   assert.equal(await s.acquireLease(o.id, NOW + 500, NOW + 1500), false);
-  assert.equal(await s.acquireLease(o.id, NOW + 1001, NOW + 2000), true, 'po awarii lease wygasa');
+  assert.equal(await s.acquireLease(o.id, NOW + 1001, NOW + 2000), true, 'after a crash the lease expires');
 });
 
-test('migracja 0002: dotychczasowa sprzedaż trafia do licznika', async () => {
+test('migration 0002: existing sales go into the counter', async () => {
   const db = createD1(['0001_orders.sql']);
   const s = new OrderStorage(db);
   db.raw.exec(`INSERT INTO orders (id, number, status, correlation_id, created_at, customer_name, email, phone, delivery_point_id, items_total, discount, delivery_cost, total)
     VALUES ('o1', 'BN-1', 'PAID', 'c', 1, 'A B', 'a@b.pl', '600100200', 'KRA01M', 1, 0, 0, 1),
            ('o2', 'BN-2', 'EXPIRED', 'c', 1, 'A B', 'a@b.pl', '600100200', 'KRA01M', 1, 0, 0, 1);
-    INSERT INTO order_items VALUES ('o1', 'muszla', 'Muszla', 1, 2), ('o2', 'muszla', 'Muszla', 1, 7);`);
+    INSERT INTO order_items VALUES ('o1', 'shell', 'Shell', 1, 2), ('o2', 'shell', 'Shell', 1, 7);`);
   db.raw.exec((await import('node:fs')).readFileSync(new URL('../../migrations/0002_sales_and_lease.sql', import.meta.url), 'utf8'));
   assert.equal(sold(db), 2);
-  assert.equal(await s.markPaid('o1', 'x', NOW), false, 'już opłacone');
-  assert.equal(sold(db), 2, 'bez podwójnego liczenia po migracji');
+  assert.equal(await s.markPaid('o1', 'x', NOW), false, 'already paid');
+  assert.equal(sold(db), 2, 'no double counting after the migration');
 });

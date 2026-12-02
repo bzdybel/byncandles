@@ -1,0 +1,15 @@
+name: "Różowa czaszka"
+status: available
+category: wosk-sojowy
+# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
+stock: 5
+shortDescription: "Różowa świeca w kształcie czaszki o zapachu wanilii, inspirowana motywem vanitas. Memento mori, but make it pink."
+description: |-
+  Memento mori, but make it pink. Różowa czaszka o zapachu wanilii - ręcznie robiona świeca sojowo-pszczela inspirowana motywem vanitas.
+
+  Trochę sztuki, trochę ironii, trochę candlecore - czyli by N. w pigułce.
+images:
+  - image: ../../assets/products/czaszka-rozowa.webp
+    alt: "Różowa świeca w kształcie czaszki na żółtej półce z książkami, obok różowego wazonu"
+details:
+  wax: soyBeeswax

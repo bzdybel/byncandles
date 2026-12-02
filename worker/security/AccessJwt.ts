@@ -1,17 +1,17 @@
 /**
- * Weryfikacja tokenu Cloudflare Access w Workerze - druga warstwa za polityką Access na krawędzi.
- * Bez niej panel byłby dostępny na adresach, których aplikacja Access nie obejmuje (workers.dev, podglądy,
- * adresy wersji - te ostatnie działają nawet po wyłączeniu workers.dev).
+ * Cloudflare Access token verification in the Worker - a second layer behind the Access policy at the edge.
+ * Without it the panel would be reachable on hostnames the Access application does not cover (workers.dev, previews,
+ * version URLs - the latter work even with workers.dev disabled).
  *
- * Dokumentacja: https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/
- * - token z nagłówka `Cf-Access-Jwt-Assertion` (ciasteczko nie zawsze dociera);
- * - podpis RS256 kluczem z `<ACCESS_TEAM_DOMAIN>/cdn-cgi/access/certs` - wyłącznie ze skonfigurowanej domeny,
- *   nigdy z `iss` podanego w tokenie;
- * - `iss`, `aud` (tekst albo lista), `exp` (wymagane), `nbf` (jeśli jest);
- * - tożsamość (`email` albo `common_name` tokenu usługi) musi być na liście ADMIN_EMAILS - błędna polityka Access
- *   („Everyone”, kod e-mail dla dowolnej domeny) nie otwiera panelu.
- * Klucze Access zmieniają się co 6 tygodni, a stary klucz działa jeszcze 7 dni - przy awarii pobierania używamy
- * kluczy z pamięci do 7 dni; nieznany `kid` odświeża klucze najwyżej raz na 5 min (śmieciowe tokeny nie generują ruchu).
+ * Documentation: https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/
+ * - token from the `Cf-Access-Jwt-Assertion` header (the cookie does not always arrive);
+ * - RS256 signature with a key from `<ACCESS_TEAM_DOMAIN>/cdn-cgi/access/certs` - only from the configured domain,
+ *   never from the `iss` given in the token;
+ * - `iss`, `aud` (string or list), `exp` (required), `nbf` (if present);
+ * - the identity (`email` or a service token's `common_name`) must be on the ADMIN_EMAILS list - a wrong Access policy
+ *   ("Everyone", email code for any domain) does not open the panel.
+ * Access keys rotate every 6 weeks and the old key keeps working for 7 more days - if fetching fails we use
+ * cached keys for up to 7 days; an unknown `kid` refreshes keys at most once per 5 min (junk tokens generate no traffic).
  */
 import { AccessDeniedError, AdminUnavailableError } from '../errors/AppError.ts';
 import { defaultFetch } from '../utils/providerHttp.ts';
@@ -36,10 +36,10 @@ interface KeyCache {
   lastAttempt: number;
 }
 
-/** Pamięć kluczy na izolat Workera. */
+/** Key cache per Worker isolate. */
 let cache: KeyCache | null = null;
 
-/** Dla testów: czyści klucze w pamięci. */
+/** For tests: clears the cached keys. */
 export function resetAccessKeyCache(): void {
   cache = null;
 }
@@ -88,8 +88,8 @@ async function keyFor(kid: string, cfg: AccessConfig, now: number, fetchFn: type
 }
 
 /**
- * @returns tożsamość z tokenu (e-mail albo Client ID tokenu usługi)
- * @throws AccessDeniedError (403) | AdminUnavailableError (503, brak kluczy dłużej niż 7 dni)
+ * @returns the identity from the token (email or service token Client ID)
+ * @throws AccessDeniedError (403) | AdminUnavailableError (503, no keys for more than 7 days)
  */
 export async function verifyAccessJwt(token: string | null, cfg: AccessConfig, now = Date.now(), fetchFn: typeof fetch = defaultFetch): Promise<string> {
   if (!token || token.length > TOKEN_MAX) throw new AccessDeniedError('missing_token');
@@ -100,7 +100,7 @@ export async function verifyAccessJwt(token: string | null, cfg: AccessConfig, n
   if (!header || !claims) throw new AccessDeniedError('malformed');
   if (header.alg !== 'RS256' || typeof header.kid !== 'string') throw new AccessDeniedError('alg');
 
-  // Tanie sprawdzenia przed pobraniem kluczy - śmieciowe tokeny nie powodują ruchu do Access.
+  // Cheap checks before fetching keys - junk tokens cause no traffic to Access.
   const nowS = now / 1000;
   if (claims.iss !== cfg.teamDomain) throw new AccessDeniedError('iss');
   const aud = typeof claims.aud === 'string' ? [claims.aud] : Array.isArray(claims.aud) ? claims.aud : [];

@@ -1,7 +1,7 @@
-/** Wspólne renderowanie koszyka (panel + strona zamówienia). Tylko DOM - logika cen w pricing.ts. */
+/** Shared cart rendering (drawer + checkout page). DOM only - pricing logic is in pricing.ts. */
 import { cart as t } from '../i18n/pl.ts';
 import { fill, plural } from '../lib/i18n.ts';
-import { formatGrosze } from '../lib/money.ts';
+import { formatMinor } from '../lib/money.ts';
 import type { Totals } from '../lib/pricing.ts';
 
 const set = (root: ParentNode, key: string, text: string) => {
@@ -13,16 +13,16 @@ const show = (root: ParentNode, key: string, visible: boolean) => {
   if (el) el.hidden = !visible;
 };
 
-/** Wypełnia komponent CartTotals.astro. */
+/** Fills in the CartTotals.astro component. */
 export function renderTotals(root: ParentNode, totals: Totals): void {
-  set(root, 'subtotal', formatGrosze(totals.subtotal));
-  set(root, 'discount', `−${formatGrosze(totals.discount)}`);
-  set(root, 'shipping', totals.shipping === 0 ? t.free : formatGrosze(totals.shipping));
-  set(root, 'total', formatGrosze(totals.total));
+  set(root, 'subtotal', formatMinor(totals.subtotal));
+  set(root, 'discount', `−${formatMinor(totals.discount)}`);
+  set(root, 'shipping', totals.shipping === 0 ? t.free : formatMinor(totals.shipping));
+  set(root, 'total', formatMinor(totals.total));
   show(root, 'discount', totals.discount > 0);
 }
 
-/** Licznik i etykieta przycisku koszyka w nagłówku. */
+/** Counter and label of the cart button in the header. */
 export function renderCount(count: number): void {
   document.querySelectorAll<HTMLElement>('[data-cart-count]').forEach((el) => {
     el.textContent = String(count);
@@ -32,7 +32,7 @@ export function renderCount(count: number): void {
   document.querySelectorAll<HTMLElement>('[data-cart-open]').forEach((el) => el.setAttribute('aria-label', label));
 }
 
-/** Komunikat dla czytników ekranu (jeden region aria-live na stronę - w CartDrawer.astro). */
+/** Screen reader announcement (one aria-live region per page - in CartDrawer.astro). */
 export function announce(message: string): void {
   const live = document.querySelector<HTMLElement>('[data-cart-live]');
   if (live) live.textContent = message;
