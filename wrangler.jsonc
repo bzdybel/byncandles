@@ -23,11 +23,14 @@
     }
   ],
   // Limity żądań per IP (worker/index.ts → Route.rateLimit). `period`: 10 albo 60 s.
-  // RATE_LIMITER: składanie zamówień i panel admina (seryjne zamówienia, zgadywanie hasła).
+  // Cloudflare liczy je per lokalizacja (nie globalnie) - to ochrona kosztów i szumu, nie granica bezpieczeństwa.
+  // RATE_LIMITER: składanie zamówień i panel admina (seryjne zamówienia).
   // READ_LIMITER: /katalog.json i status zamówienia - każde wywołanie to Worker + odczyty D1 (darmowe limity dzienne).
+  // ADMIN_FAIL_LIMITER: tylko nieudane hasła do panelu (tryb "password"), per IPv4 / IPv6 /56.
   "ratelimits": [
     { "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
-    { "name": "READ_LIMITER", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } }
+    { "name": "READ_LIMITER", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } },
+    { "name": "ADMIN_FAIL_LIMITER", "namespace_id": "1003", "simple": { "limit": 10, "period": 60 } }
   ],
   // Co 10 min: zgubione powiadomienia HotPay, wygasłe rezerwacje, ponowienie przesyłek i e-maili (worker/jobs/).
   "triggers": { "crons": ["*/10 * * * *"] },

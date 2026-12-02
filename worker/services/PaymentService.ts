@@ -4,10 +4,10 @@
  */
 import { LogKey } from '../constants/logKeys.ts';
 import { OrderEvent, WebhookOutcome, type WebhookOutcomeType } from '../domain/events.ts';
-import { isAwaitingPayment, isPaidLate, OrderStatus, reservationCutoff, type Order } from '../domain/order.ts';
+import { holdsStock, isAwaitingPayment, isPaidLate, OrderStatus, type Order } from '../domain/order.ts';
 import { AppError } from '../errors/AppError.ts';
 import { notificationIds, type ParsedNotification, type PaymentNotification, type PaymentProvider } from '../payments/PaymentProvider.ts';
-import type { OrderStorage } from '../storage/OrderStorage.ts';
+import type { OrderStorage, StoredWebhook } from '../storage/OrderStorage.ts';
 import type { LoggerPort } from '../utils/logger.ts';
 import { isUuid, type ClockPort, type Defer } from '../utils/ports.ts';
 import type { FulfillmentService } from './FulfillmentService.ts';
@@ -21,6 +21,10 @@ export interface PaymentDeps {
   payments: PaymentProvider;
   fulfillment: FulfillmentService;
 }
+
+/** Powtórzenia powiadomienia z wynikiem ERROR: ile razy przetwarzać ponownie i nie częściej niż co tyle. */
+export const WEBHOOK_MAX_RETRIES = 10;
+export const WEBHOOK_RETRY_GAP_MS = 60_000;
 
 export class PaymentAmountMismatchError extends AppError {
   constructor() {
@@ -51,28 +55,71 @@ export class PaymentService {
   }
 
   /**
-   * Powiadomienie od dostawcy. Każde dotyczące istniejącego zamówienia - także odrzucone i powtórzone - trafia
-   * do webhook_events z surową treścią, żeby dało się odtworzyć, co dokładnie przyszło.
+   * Powiadomienie od dostawcy. Każde przyjęte przez parseNotification (poprawny podpis i treść) dotyczące istniejącego
+   * zamówienia - także powtórzone - trafia do webhook_events z surową treścią, żeby dało się odtworzyć, co dokładnie
+   * przyszło. Odrzucone zostają tylko w logach.
    */
   async handleNotification(raw: string): Promise<NotificationResult> {
     const { payments, storage } = this.d;
     const parsed = await payments.parseNotification(raw);
     const ids = notificationIds(parsed);
     const reference = ids.reference ?? null;
-    const order = isUuid(ids.sessionId) ? await storage.getById(ids.sessionId) : null;
+
+    // To samo podpisane powiadomienie drugi raz (ponowienie HotPay albo odtworzenie przez kogoś, kto je zdobył):
+    // licznik w istniejącym wierszu, bez ponownego przetwarzania i bez wpisów w dzienniku.
+    const dedupeKey = parsed.valid ? parsed.dedupeKey : undefined;
+    const seen = dedupeKey ? await storage.findWebhook(dedupeKey) : null;
+    if (dedupeKey && seen) {
+      const replay = await this.replay(dedupeKey, seen, ids.sessionId);
+      if (replay) return replay;
+    }
+
+    // Do bazy (webhook_events, order_events) tylko powiadomienia z poprawnym podpisem dotyczące istniejących zamówień.
+    // UUID zamówienia zna każdy, kto złożył własne - gdyby wystarczał, każdy mógłby zapychać D1 i zużywać dzienny
+    // limit zapisów podrobionymi powiadomieniami. Śmieci z internetu zostają w logach.
+    const order = parsed.valid && isUuid(ids.sessionId) ? await storage.getById(ids.sessionId) : null;
 
     const result = await this.process(parsed, order, reference);
-    // Do bazy tylko powiadomienia dotyczące istniejących zamówień (UUID nie do zgadnięcia). Śmieci z internetu
-    // zostają w logach - inaczej każdy mógłby zapychać D1 i zużywać dzienny limit zapisów.
-    if (order) await this.recordWebhook(payments.redact?.(raw) ?? raw, order, reference, parsed.valid, result.outcome);
+    if (order) {
+      if (dedupeKey && seen) await storage.bumpWebhook(dedupeKey, this.d.clock.now(), result.outcome);
+      else await this.recordWebhook(payments.redact?.(raw) ?? raw, order, reference, parsed.valid, result.outcome, dedupeKey);
+    }
     return result;
+  }
+
+  /**
+   * Powtórzenie zapisanego powiadomienia. Obsłużone (ACCEPTED / DUPLICATE / IGNORED) → 200 bez przetwarzania.
+   * ERROR (np. chwilowa awaria D1) przetwarzamy ponownie, ale najwyżej co WEBHOOK_RETRY_GAP_MS i WEBHOOK_MAX_RETRIES razy -
+   * potem 200, żeby dostawca przestał ponawiać; wpłatę dokończy cron (HOTPAY_API_KEY) albo panel (check-payment).
+   * @returns odpowiedź albo null = przetwórz ponownie
+   */
+  private async replay(dedupeKey: string, seen: StoredWebhook, sessionId?: string): Promise<NotificationResult | null> {
+    const { storage, clock, logger } = this.d;
+    const now = clock.now();
+    if (seen.outcome !== WebhookOutcome.ERROR) {
+      await storage.bumpWebhook(dedupeKey, now);
+      return { outcome: seen.outcome };
+    }
+    if (seen.repeatCount >= WEBHOOK_MAX_RETRIES) {
+      await storage.bumpWebhook(dedupeKey, now);
+      if (seen.repeatCount === WEBHOOK_MAX_RETRIES) {
+        logger.error({ message: 'Webhook keeps failing - stopped reprocessing', metadata: { [LogKey.ORDER_ID]: sessionId, attempts: seen.repeatCount } });
+      }
+      return { outcome: WebhookOutcome.ERROR };
+    }
+    if (now - seen.lastReceivedAt < WEBHOOK_RETRY_GAP_MS) {
+      await storage.bumpWebhook(dedupeKey, now);
+      return { outcome: WebhookOutcome.ERROR, error: new AppError('Retry later', { statusCode: 503, code: 'retry_later' }) };
+    }
+    return null;
   }
 
   private async process(parsed: ParsedNotification, order: Order | null, reference: string | null): Promise<NotificationResult> {
     const { journal, logger } = this.d;
     if (!parsed.valid) {
-      if (order) await journal.warn(order, OrderEvent.WEBHOOK_REJECTED, { reason: parsed.reason, [LogKey.PAYMENT_REFERENCE]: reference });
-      else logger.warn({ message: 'Webhook rejected', metadata: { reason: parsed.reason } });
+      // Bez zapisu w dzienniku zamówienia (order_events) - patrz handleNotification.
+      const orderId = isUuid(parsed.sessionId) ? parsed.sessionId : undefined;
+      logger.warn({ message: 'Webhook rejected', metadata: { reason: parsed.reason, [LogKey.ORDER_ID]: orderId, [LogKey.PAYMENT_REFERENCE]: reference } });
       return { outcome: WebhookOutcome.REJECTED, error: new AppError(`Webhook rejected: ${parsed.reason}`, { statusCode: 400, code: 'webhook_rejected' }) };
     }
     if (!order) {
@@ -102,10 +149,10 @@ export class PaymentService {
     }
   }
 
-  private async recordWebhook(raw: string, order: Order, reference: string | null, signatureValid: boolean, outcome: WebhookOutcomeType) {
+  private async recordWebhook(raw: string, order: Order, reference: string | null, signatureValid: boolean, outcome: WebhookOutcomeType, dedupeKey?: string) {
     const { storage, clock, logger, payments } = this.d;
     try {
-      await storage.recordWebhook({
+      const stored = await storage.recordWebhook({
         receivedAt: clock.now(),
         provider: payments.name,
         orderId: order.id,
@@ -114,7 +161,10 @@ export class PaymentService {
         outcome,
         correlationId: logger.correlationId,
         rawPayload: raw,
+        dedupeKey,
       });
+      // Powyżej limitu wierszy na zamówienie powiadomienie i tak zostało przetworzone (wpłata nie przepada) - tylko nie zapisane.
+      if (!stored) logger.warn({ message: 'Webhook not stored: per-order limit reached', metadata: { [LogKey.ORDER_ID]: order.id, [LogKey.PAYMENT_REFERENCE]: reference, outcome } });
     } catch (error) {
       logger.error({ message: 'Webhook record failed', metadata: { [LogKey.ORDER_ID]: order.id, raw }, error });
     }
@@ -210,7 +260,7 @@ export class PaymentService {
     const { journal, storage, clock } = this.d;
     const { result, providerStatus } = await this.checkWithProvider(order, 'cron');
     if (result !== 'unpaid') return result;
-    if (order.createdAt > reservationCutoff(clock.now())) return 'unchanged';
+    if (holdsStock(order, clock.now())) return 'unchanged';
     if (!(await storage.markReleased(order.id, OrderStatus.EXPIRED))) return 'unchanged';
     await journal.info(order, OrderEvent.ORDER_EXPIRED, { [LogKey.PROVIDER_STATUS]: providerStatus });
     return 'expired';

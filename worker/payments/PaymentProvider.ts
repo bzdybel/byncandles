@@ -20,11 +20,15 @@ export interface PaymentNotification {
   currency: string;
 }
 
+/**
+ * `dedupeKey`: tożsamość podpisanego powiadomienia (HotPay: `hotpay:` + podpis policzony przez Workera) - to samo
+ * powiadomienie wysłane drugi raz ma ten sam klucz i nie jest przetwarzane ani zapisywane ponownie.
+ */
 export type ParsedNotification =
   /** Podpis poprawny, wpłata przyjęta. */
-  | { valid: true; paid: true; notification: PaymentNotification }
+  | { valid: true; paid: true; notification: PaymentNotification; dedupeKey?: string }
   /** Podpis poprawny, ale to nie wpłata (np. HotPay PENDING / FAILURE) - odnotowujemy, nie opłacamy. */
-  | { valid: true; paid: false; sessionId: string; reference: string; providerStatus: string }
+  | { valid: true; paid: false; sessionId: string; reference: string; providerStatus: string; dedupeKey?: string }
   | { valid: false; reason: string; sessionId?: string; reference?: string };
 
 /** Zamówienie (sessionId) i płatność (reference), których dotyczy powiadomienie - także odrzucone. */

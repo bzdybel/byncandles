@@ -9,16 +9,25 @@ import type { Env } from './config/env.ts';
 import { checkPrerequisites } from './config/prerequisites.ts';
 import { LogKey } from './constants/logKeys.ts';
 import { AppError, RateLimitedError, ValidationError } from './errors/AppError.ts';
-import { AdminCheckPaymentHandler, AdminListOrdersHandler, AdminOrderHandler, AdminRetryOrderHandler } from './handlers/AdminOrdersHandler.ts';
+import {
+  AdminCheckPaymentHandler,
+  AdminHoldsHandler,
+  AdminListOrdersHandler,
+  AdminOrderHandler,
+  AdminReleaseHoldsHandler,
+  AdminRetryOrderHandler,
+} from './handlers/AdminOrdersHandler.ts';
 import { CatalogHandler } from './handlers/CatalogHandler.ts';
 import { DevPaymentHandler } from './handlers/DevPaymentHandler.ts';
 import { CreateOrderHandler, OrderStatusHandler, PaymentWebhookHandler } from './handlers/OrderHandlers.ts';
 import type { Handler } from './handlers/types.ts';
+import { isPurgeSlot, purgeOldHistory } from './jobs/PurgeHistoryJob.ts';
 import { reconcileOrders } from './jobs/ReconcileOrdersJob.ts';
 import { createServices, type Services } from './services/init.ts';
 import { WEBHOOK_PATH } from './services/PlaceOrderService.ts';
 import type { ExecutionContext, ScheduledController } from './storage/d1.ts';
-import { clientIp, CORRELATION_HEADER, json, requireAdmin } from './utils/http.ts';
+import { requireAdminAuth } from './security/AdminAuth.ts';
+import { clientIp, CORRELATION_HEADER, json } from './utils/http.ts';
 import { createLogger, type LoggerPort } from './utils/logger.ts';
 import { CryptoIdProvider, isUuid, Stopwatch, SystemClock } from './utils/ports.ts';
 
@@ -26,7 +35,7 @@ interface Route {
   method: string;
   pattern: RegExp;
   handler: Handler;
-  /** Basic auth hasłem ADMIN_PASSWORD. */
+  /** Panel admina: Cloudflare Access albo hasło (security/AdminAuth.ts). Każda ścieżka /api/admin* i tak jest chroniona. */
   admin?: boolean;
   /**
    * Limit żądań per IP: `write` (RATE_LIMITER, ostry) - zamówienia i panel admina (rezerwowanie sztuk seryjnymi
@@ -47,6 +56,8 @@ const ROUTES: Route[] = [
   { method: 'GET', pattern: /^\/api\/admin\/orders\/(?<key>[^/]+)\/?$/, handler: AdminOrderHandler, admin: true, rateLimit: { kind: 'write', key: 'admin' } },
   { method: 'POST', pattern: /^\/api\/admin\/orders\/(?<key>[^/]+)\/retry\/?$/, handler: AdminRetryOrderHandler, admin: true, rateLimit: { kind: 'write', key: 'admin' } },
   { method: 'POST', pattern: /^\/api\/admin\/orders\/(?<key>[^/]+)\/check-payment\/?$/, handler: AdminCheckPaymentHandler, admin: true, rateLimit: { kind: 'write', key: 'admin' } },
+  { method: 'GET', pattern: /^\/api\/admin\/holds\/?$/, handler: AdminHoldsHandler, admin: true, rateLimit: { kind: 'write', key: 'admin' } },
+  { method: 'POST', pattern: /^\/api\/admin\/holds\/release\/?$/, handler: AdminReleaseHoldsHandler, admin: true, rateLimit: { kind: 'write', key: 'admin' } },
 ];
 
 const SLOW_MS = 1000;
@@ -60,13 +71,15 @@ function errorResponse(error: unknown, logger: LoggerPort): Response {
   return json({ error: e.code, correlationId: logger.correlationId, ...fields }, e.statusCode);
 }
 
-async function guard(route: Route, request: Request, env: Env, s: Services): Promise<void> {
+async function guard(route: Route, request: Request, url: URL, env: Env, s: Services): Promise<void> {
+  // Limit per pełny adres IP - ochrona kosztów, nie zabezpieczenie (Cloudflare liczy go per lokalizacja).
   const limiter = route.rateLimit && (route.rateLimit.kind === 'write' ? env.RATE_LIMITER : env.READ_LIMITER);
   if (limiter) {
     const { success } = await limiter.limit({ key: `${route.rateLimit!.key}:${clientIp(request)}` });
     if (!success) throw new RateLimitedError();
   }
-  if (route.admin) requireAdmin(request, s.config.adminPassword);
+  // Po ścieżce, nie tylko po fladze trasy - nowa trasa panelu nie ominie uwierzytelnienia.
+  if (route.admin || url.pathname.startsWith('/api/admin')) await requireAdminAuth(request, s.config.admin, env.ADMIN_FAIL_LIMITER);
 }
 
 let prerequisitesLogged = false;
@@ -96,7 +109,7 @@ export default {
       if (!route) throw new AppError('Route not found', { statusCode: 404, code: 'not_found' });
       const services = createServices(env, logger, url.origin);
       logPrerequisitesOnce(services);
-      await guard(route, request, env, services);
+      await guard(route, request, url, env, services);
       const defer = (task: Promise<unknown>) => ctx.waitUntil(task);
       response = await route.handler({ request, url, env, services, defer, params: { ...url.pathname.match(route.pattern)!.groups } });
     } catch (error) {
@@ -115,10 +128,14 @@ export default {
     return response;
   },
 
-  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+  async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     const logger = createLogger(CryptoIdProvider.uuid(), 'job');
+    const services = createServices(env, logger);
     ctx.waitUntil(
-      reconcileOrders(createServices(env, logger)).catch((error) => logger.error({ message: 'Reconcile job failed', metadata: { [LogKey.JOB]: 'reconcile-orders' }, error })),
+      reconcileOrders(services).catch((error) => logger.error({ message: 'Reconcile job failed', metadata: { [LogKey.JOB]: 'reconcile-orders' }, error })),
     );
+    if (isPurgeSlot(controller.scheduledTime)) {
+      ctx.waitUntil(purgeOldHistory(services).catch((error) => logger.error({ message: 'History purge failed', metadata: { [LogKey.JOB]: 'purge-history' }, error })));
+    }
   },
 };

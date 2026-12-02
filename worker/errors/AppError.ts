@@ -68,6 +68,20 @@ export class UnauthorizedError extends AppError {
   }
 }
 
+/** Brak / niepoprawny token Cloudflare Access albo tożsamość spoza ADMIN_EMAILS. */
+export class AccessDeniedError extends AppError {
+  constructor(reason: string) {
+    super(`Access denied: ${reason}`, { statusCode: 403, code: 'access_denied', details: { reason } });
+  }
+}
+
+/** Panel admina wyłączony konfiguracją albo chwilowo bez kluczy Access - zamówienia działają normalnie. */
+export class AdminUnavailableError extends AppError {
+  constructor(code: 'admin_disabled' | 'access_unavailable', reason: string) {
+    super(`Admin unavailable: ${reason}`, { statusCode: 503, code, details: { reason } });
+  }
+}
+
 export class InsufficientStockError extends AppError {
   constructor(productIds: string[] = []) {
     super(`Insufficient stock${productIds.length ? `: ${productIds.join(', ')}` : ''}`, { statusCode: 409, code: 'stock', details: { productIds } });

@@ -93,13 +93,46 @@ export async function etag(body: string): Promise<string> {
 }
 
 /**
- * Identyfikator klienta do limitów: skrót SHA-256 z soli i IP (CF-Connecting-IP ustawia Cloudflare - klient go nie podrobi).
- * Samo IP nie trafia do bazy.
+ * Identyfikator klienta do limitów nieopłaconych rezerwacji: skrót SHA-256 z soli i sieci klienta - IPv4 albo IPv6 /64
+ * (CF-Connecting-IP ustawia Cloudflare - klient go nie podrobi; jeden klient IPv6 ma zwykle całą /64, więc zmiana adresu
+ * w jej obrębie nie daje nowego limitu). Samo IP nie trafia do bazy. Dla IPv4 skrót jest taki sam jak wcześniej.
  */
 export async function clientHash(request: Request, salt: string): Promise<string> {
-  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
-  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}:${ip}`));
+  const key = clientNetwork(request, 64);
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}:${key}`));
   return [...new Uint8Array(hash)].slice(0, 16).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 export const clientIp = (request: Request) => request.headers.get('CF-Connecting-IP') ?? 'unknown';
+
+/**
+ * Adres IPv6 → 8 grup (rozwija „::”, wielkość liter i zera wiodące bez znaczenia).
+ * null dla IPv4, IPv4 w zapisie z kropkami (::ffff:a.b.c.d), strefy (%eth0) i wszystkiego niepoprawnego.
+ */
+export function ipv6Groups(ip: string): number[] | null {
+  if (!ip.includes(':') || /[.%]/.test(ip)) return null;
+  const halves = ip.toLowerCase().split('::');
+  if (halves.length > 2) return null;
+  const part = (s: string) => (s === '' ? [] : s.split(':'));
+  const head = part(halves[0]);
+  const tail = halves.length === 2 ? part(halves[1]) : [];
+  const fill = 8 - head.length - tail.length;
+  if (halves.length === 1 ? head.length !== 8 : fill < 1) return null;
+  const groups = [...head, ...Array<string>(halves.length === 2 ? fill : 0).fill('0'), ...tail];
+  if (!groups.every((g) => /^[0-9a-f]{1,4}$/.test(g))) return null;
+  return groups.map((g) => parseInt(g, 16));
+}
+
+/**
+ * Klucz „sieci” klienta: IPv6 skrócone do prefiksu /64 albo /56 (jeden klient zwykle dostaje co najmniej /64),
+ * IPv4 i nietypowe adresy bez zmian. Adresy z zerowymi pierwszymi 64 bitami (::1, ::ffff:… zapisane szesnastkowo)
+ * też bez zmian - inaczej wszystkie IPv4 zmapowane na IPv6 trafiłyby do jednego klucza.
+ */
+export function clientNetwork(request: Request, bits: 56 | 64): string {
+  const ip = clientIp(request);
+  const g = ipv6Groups(ip);
+  if (!g || g.slice(0, 4).every((x) => x === 0)) return ip;
+  const prefix = g.slice(0, 4);
+  if (bits === 56) prefix[3] &= 0xff00;
+  return `${prefix.map((x) => x.toString(16)).join(':')}::/${bits}`;
+}
