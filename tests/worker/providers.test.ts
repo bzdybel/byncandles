@@ -53,9 +53,12 @@ async function notification(overrides: Record<string, string> = {}, password = '
 
 test('HotPay: powiadomienie - poprawny podpis przechodzi, podrobiony nie', async () => {
   const hp = new HotPayProvider(cfg);
-  assert.deepEqual(await hp.parseNotification(JSON.stringify(await notification())), {
-    valid: true, paid: true, notification: { sessionId: 's1', reference: 'HP-1', amount: 5499, currency: 'PLN' },
+  const good = await notification();
+  assert.deepEqual(await hp.parseNotification(JSON.stringify(good)), {
+    valid: true, paid: true, notification: { sessionId: 's1', reference: 'HP-1', amount: 5499, currency: 'PLN' }, dedupeKey: `hotpay:${good.HASH}`,
   });
+  const upper = await hp.parseNotification(JSON.stringify({ ...good, HASH: good.HASH.toUpperCase(), junk: 'x' }));
+  assert.equal(upper.valid && upper.dedupeKey, `hotpay:${good.HASH}`, 'klucz z policzonego podpisu - wielkość liter i pola spoza podpisu bez znaczenia');
   const forged = { ...(await notification()), KWOTA: '0.01' };
   assert.deepEqual(await hp.parseNotification(JSON.stringify(forged)), { valid: false, reason: 'bad_signature', sessionId: 's1', reference: 'HP-1' });
   assert.equal((await hp.parseNotification(JSON.stringify(await notification({}, 'zgadniete')))).valid, false, 'podpis innym hasłem');
@@ -68,8 +71,9 @@ test('HotPay: powiadomienie bez podpisu, z obcej usługi albo niepełne → odrz
   assert.equal((await hp.parseNotification(JSON.stringify({ ...n, HASH: undefined }))).valid, false);
   assert.equal((await hp.parseNotification('null')).valid, false);
   assert.deepEqual(await hp.parseNotification(JSON.stringify(await notification({ SEKRET: 'obca' }))), { valid: false, reason: 'service_mismatch', sessionId: 's1', reference: 'HP-1' });
-  assert.deepEqual(await hp.parseNotification(JSON.stringify(await notification({ STATUS: 'FAILURE' }))), {
-    valid: true, paid: false, sessionId: 's1', reference: 'HP-1', providerStatus: 'FAILURE',
+  const failure = await notification({ STATUS: 'FAILURE' });
+  assert.deepEqual(await hp.parseNotification(JSON.stringify(failure)), {
+    valid: true, paid: false, sessionId: 's1', reference: 'HP-1', providerStatus: 'FAILURE', dedupeKey: `hotpay:${failure.HASH}`,
   });
   assert.equal((await hp.parseNotification(JSON.stringify(await notification({ KWOTA: 'dużo' })))).valid, false);
   assert.doesNotMatch(hp.redact(JSON.stringify(n)), /"sekret"/, 'sekret usługi nie trafia do bazy');

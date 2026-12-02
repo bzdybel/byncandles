@@ -66,9 +66,12 @@ export const AdminOrderHandler: Handler = async (ctx) => {
     },
     problems: orderProblems(order),
     items,
-    events: events.map((e) => ({ ...e, createdAt: iso(e.createdAt) })),
-    webhooks: webhooks.map((w) => ({ ...w, receivedAt: iso(w.receivedAt) })),
-    correlationIds: [...new Set([order.correlationId, ...events.map((e) => e.correlationId)].filter(Boolean))],
+    // Najnowsze wpisy (OrderStorage → ADMIN_HISTORY_LIMIT); `*Truncated` = starsze pominięte - pełna historia: wrangler d1 execute.
+    events: events.items.map((e) => ({ ...e, createdAt: iso(e.createdAt) })),
+    eventsTruncated: events.truncated,
+    webhooks: webhooks.items.map((w) => ({ ...w, receivedAt: iso(w.receivedAt) })),
+    webhooksTruncated: webhooks.truncated,
+    correlationIds: [...new Set([order.correlationId, ...events.items.map((e) => e.correlationId)].filter(Boolean))],
   });
 };
 

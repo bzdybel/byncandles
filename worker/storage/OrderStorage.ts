@@ -28,7 +28,20 @@ export interface WebhookEventInput {
   outcome: WebhookOutcomeType;
   correlationId: string;
   rawPayload: string;
+  /** Tożsamość podpisanego powiadomienia (ParsedNotification.dedupeKey) - powtórzenia nie tworzą nowych wierszy. */
+  dedupeKey?: string;
 }
+
+export interface StoredWebhook {
+  outcome: WebhookOutcomeType;
+  repeatCount: number;
+  lastReceivedAt: number;
+}
+
+/** Ile różnych podpisanych powiadomień zapisujemy dla jednego zamówienia (powyżej - tylko logi, przetwarzanie bez zmian). */
+export const MAX_WEBHOOK_ROWS_PER_ORDER = 20;
+/** Ile wpisów dziennika / powiadomień pokazuje panel dla jednego zamówienia (najnowsze). */
+export const ADMIN_HISTORY_LIMIT = 200;
 
 /** Kroki realizacji opłaconego zamówienia i ich kolumny (znacznik wykonania, licznik prób, opcjonalnie błąd/status). */
 export const FULFILLMENT_STEPS = {
@@ -342,31 +355,96 @@ export class OrderStorage {
       .run();
   }
 
-  async listEvents(orderId: string): Promise<OrderEventRecord[]> {
+  /** Dziennik zamówienia - najnowsze ADMIN_HISTORY_LIMIT wpisów, chronologicznie; `truncated` gdy było więcej. */
+  async listEvents(orderId: string): Promise<{ items: OrderEventRecord[]; truncated: boolean }> {
     const { results } = await this.db
-      .prepare(`SELECT id, created_at AS createdAt, level, type, correlation_id AS correlationId, data FROM order_events WHERE order_id = ? ORDER BY id`)
-      .bind(orderId)
+      .prepare(`SELECT id, created_at AS createdAt, level, type, correlation_id AS correlationId, data FROM order_events WHERE order_id = ? ORDER BY id DESC LIMIT ?`)
+      .bind(orderId, ADMIN_HISTORY_LIMIT + 1)
       .all<OrderEventRecord & { data: string | null }>();
-    return results.map((r) => ({ ...r, data: r.data ? JSON.parse(r.data) : null }));
+    const items = results.slice(0, ADMIN_HISTORY_LIMIT).reverse().map((r) => ({ ...r, data: r.data ? JSON.parse(r.data) : null }));
+    return { items, truncated: results.length > ADMIN_HISTORY_LIMIT };
   }
 
-  async recordWebhook(w: WebhookEventInput): Promise<void> {
+  async findWebhook(dedupeKey: string): Promise<StoredWebhook | null> {
+    return this.db
+      .prepare(`SELECT outcome, repeat_count AS repeatCount, COALESCE(last_received_at, received_at) AS lastReceivedAt FROM webhook_events WHERE dedupe_key = ?`)
+      .bind(dedupeKey)
+      .first<StoredWebhook>();
+  }
+
+  /** Powtórzone powiadomienie: licznik i czas; wynik ERROR zastępujemy nowym (np. udana ponowna próba → ACCEPTED). */
+  async bumpWebhook(dedupeKey: string, at: number, outcome?: WebhookOutcomeType): Promise<void> {
     await this.db
       .prepare(
-        `INSERT INTO webhook_events (received_at, provider, order_id, payment_reference, signature_valid, outcome, correlation_id, raw_payload) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        `UPDATE webhook_events SET repeat_count = repeat_count + 1, last_received_at = ?2,
+           outcome = CASE WHEN outcome = 'ERROR' AND ?3 IS NOT NULL THEN ?3 ELSE outcome END
+         WHERE dedupe_key = ?1`,
       )
-      .bind(w.receivedAt, w.provider, w.orderId, w.paymentReference, w.signatureValid ? 1 : 0, w.outcome, w.correlationId, w.rawPayload)
+      .bind(dedupeKey, at, outcome ?? null)
       .run();
   }
 
+  /**
+   * Zapis powiadomienia. Z kluczem: najwyżej MAX_WEBHOOK_ROWS_PER_ORDER różnych na zamówienie, a równoległe dostarczenia
+   * tego samego powiadomienia kończą się jednym wierszem (ON CONFLICT → licznik).
+   * @returns false, gdy limit wierszy zamówienia jest już wyczerpany (nic nie zapisano)
+   */
+  async recordWebhook(w: WebhookEventInput): Promise<boolean> {
+    const r = await this.db
+      .prepare(
+        `INSERT INTO webhook_events (received_at, provider, order_id, payment_reference, signature_valid, outcome, correlation_id, raw_payload, dedupe_key, last_received_at)
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?1
+         WHERE ?9 IS NULL OR (SELECT COUNT(*) FROM webhook_events WHERE order_id = ?3 AND dedupe_key IS NOT NULL) < ${MAX_WEBHOOK_ROWS_PER_ORDER}
+         ON CONFLICT (dedupe_key) DO UPDATE SET repeat_count = repeat_count + 1, last_received_at = excluded.received_at,
+           outcome = CASE WHEN outcome = 'ERROR' THEN excluded.outcome ELSE outcome END`,
+      )
+      .bind(w.receivedAt, w.provider, w.orderId, w.paymentReference, w.signatureValid ? 1 : 0, w.outcome, w.correlationId, w.rawPayload, w.dedupeKey ?? null)
+      .run();
+    return r.meta.changes > 0;
+  }
+
+  /** Powiadomienia zamówienia - najnowsze ADMIN_HISTORY_LIMIT, chronologicznie; `truncated` gdy było więcej. */
   async listWebhooks(orderId: string) {
     const { results } = await this.db
       .prepare(
-        `SELECT id, received_at AS receivedAt, provider, payment_reference AS paymentReference, signature_valid AS signatureValid, outcome, correlation_id AS correlationId, raw_payload AS rawPayload
-         FROM webhook_events WHERE order_id = ? ORDER BY id`,
+        `SELECT id, received_at AS receivedAt, provider, payment_reference AS paymentReference, signature_valid AS signatureValid, outcome,
+           repeat_count AS repeatCount, correlation_id AS correlationId, raw_payload AS rawPayload
+         FROM webhook_events WHERE order_id = ? ORDER BY id DESC LIMIT ?`,
       )
-      .bind(orderId)
+      .bind(orderId, ADMIN_HISTORY_LIMIT + 1)
       .all<{ receivedAt: number } & Record<string, unknown>>();
-    return results;
+    return { items: results.slice(0, ADMIN_HISTORY_LIMIT).reverse(), truncated: results.length > ADMIN_HISTORY_LIMIT };
+  }
+
+  // ── Retencja ─────────────────────────────────────────────────
+
+  /**
+   * Usuwa (paczkami) powiadomienia i dziennik starsze niż `before` - z wyjątkiem opłaconych zamówień: ich historia to dowód
+   * wpłaty i realizacji (reklamacje, rozliczenia), o jej okresie przechowywania decyduje właścicielka, nie kod.
+   * Same zamówienia zostają.
+   * @returns liczba usuniętych wierszy (najwyżej batch × maxBatches na tabelę - reszta przy kolejnym przebiegu)
+   */
+  async purgeHistory(before: number, batch = 500, maxBatches = 20): Promise<{ webhooks: number; events: number }> {
+    const released = `'${OrderStatus.EXPIRED}', '${OrderStatus.CANCELED}', '${OrderStatus.FAILED}'`;
+    const purge = async (sql: string) => {
+      let total = 0;
+      for (let i = 0; i < maxBatches; i++) {
+        const r = await this.db.prepare(sql).bind(before, batch).run();
+        total += r.meta.changes;
+        if (r.meta.changes < batch) break;
+      }
+      return total;
+    };
+    const webhooks = await purge(
+      `DELETE FROM webhook_events WHERE id IN (
+         SELECT w.id FROM webhook_events w LEFT JOIN orders o ON o.id = w.order_id
+         WHERE w.received_at < ?1 AND (o.status IS NULL OR o.status != '${OrderStatus.PAID}') LIMIT ?2)`,
+    );
+    const events = await purge(
+      `DELETE FROM order_events WHERE id IN (
+         SELECT e.id FROM order_events e JOIN orders o ON o.id = e.order_id
+         WHERE e.created_at < ?1 AND o.status IN (${released}) LIMIT ?2)`,
+    );
+    return { webhooks, events };
   }
 }

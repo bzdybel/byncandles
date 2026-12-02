@@ -159,7 +159,9 @@ dorobione sztuki się **dodaje**, sprzedaż online odejmuje się sama.
 | zalew żądań | limity per IP: zamówienia i admin 10/min (`RATE_LIMITER`), odczyty 120/min (`READ_LIMITER`) |
 | sfałszowane powiadomienie HotPay | podpis SHA-256 z hasłem notyfikacji + sekret usługi + kwota; brak kluczy = dostawca odrzucający wszystko (nigdy noop) |
 | `MOCK_PAYMENTS` na produkcji (opłacenie jednym żądaniem) | adaptery MOCK działają tylko z `SANDBOX=1` |
-| zapychanie bazy śmieciowymi powiadomieniami | do D1 trafiają tylko powiadomienia istniejących zamówień |
+| zapychanie bazy śmieciowymi powiadomieniami | do D1 trafiają tylko powiadomienia z poprawnym podpisem dla istniejących zamówień; odrzucone - tylko logi |
+| powtarzanie prawdziwego, podpisanego powiadomienia | jedno powiadomienie = jeden wiersz (klucz z podpisu, licznik powtórzeń), bez ponownego przetwarzania; max 20 różnych na zamówienie; błąd przetwarzany ponownie najwyżej co 60 s, 10 razy |
+| rosnąca bez końca historia | dziennik i powiadomienia starsze niż 180 dni usuwane raz na dobę - poza opłaconymi zamówieniami (dowód wpłaty) |
 | anulowanie cudzej rezerwacji (`previous`) | wymagany ten sam e-mail |
 | ogromne ciało żądania | limit bajtów sprawdzany przed i w trakcie czytania |
 | e-mail z kilkoma adresami (Resend jako przekaźnik) | `z.email()` |
@@ -192,7 +194,9 @@ ponawia brakującą przesyłkę / e-maile.
 2. **Logi Workera** (Cloudflare → Workers → byncandles → Logs, ze stosem błędów i odpowiedziami dostawców):
    filtr `correlationId` z dziennika albo `metadata.orderNumber`. Klient przy błędzie widzi „Kod błędu” =
    pierwsze 8 znaków `correlationId` (filtr „contains”). Każda odpowiedź API ma nagłówek `correlation-id`.
-3. **Powiadomienia HotPay** - tabela `webhook_events`: każde przyjęte (poprawny podpis i treść), także powtórzone, z treścią (pole `SEKRET` ukryte).
+3. **Powiadomienia HotPay** - tabela `webhook_events`: każde przyjęte (poprawny podpis i treść) z treścią (pole `SEKRET` ukryte);
+   powtórzone to ten sam wiersz z licznikiem `repeatCount`. Panel pokazuje 200 najnowszych wpisów dziennika i powiadomień
+   (`eventsTruncated` / `webhooksTruncated` = starsze pominięte - pełna historia przez `wrangler d1 execute`).
    Odrzucone (zły podpis, obca usługa, niepełne lub z błędną kwotą) nie trafiają do bazy - tylko do logów Workera (`Webhook rejected`, `metadata.orderId`).
 
 Typy zdarzeń: `worker/domain/events.ts` (`OrderEvent`), klucze metadanych w logach: `worker/constants/logKeys.ts`.
@@ -206,7 +210,7 @@ Typy zdarzeń: `worker/domain/events.ts` (`OrderEvent`), klucze metadanych w log
    `SHIPX_TOKEN`, `SHIPX_ORG_ID`, `RESEND_API_KEY`, `MAIL_FROM`, `SHOP_EMAIL`,
    `TURNSTILE_SECRET` (**wymagany** poza sandboxem - bez niego zamówienia 503; widżet musi być w buildzie przez
    `PUBLIC_TURNSTILE_SITE_KEY`, inaczej każde zamówienie dostanie błąd „captcha”), `CLIENT_HASH_SALT` (losowy ciąg)
-   oraz dostęp do panelu (punkt 2a). Migracja `0004_hold_until.sql` (`npm run db:migrate`) przed wdrożeniem tego kodu. Zmienna buildu: `PUBLIC_TURNSTILE_SITE_KEY`
+   oraz dostęp do panelu (punkt 2a). Migracje `0004_hold_until.sql` i `0005_webhook_dedupe.sql` (`npm run db:migrate`) przed wdrożeniem tego kodu. Zmienna buildu: `PUBLIC_TURNSTILE_SITE_KEY`
    (Cloudflare → Turnstile → dodaj witrynę, tryb „Managed”).
    Brak HotPay = API odpowiada 503 (zamówienia nie przechodzą bez płatności); brak ShipX/Resend = ostrzeżenie w logach.
 2a. **Panel admina - Cloudflare Access** (zalecane; darmowe do 50 osób):

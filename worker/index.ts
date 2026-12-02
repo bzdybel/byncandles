@@ -21,6 +21,7 @@ import { CatalogHandler } from './handlers/CatalogHandler.ts';
 import { DevPaymentHandler } from './handlers/DevPaymentHandler.ts';
 import { CreateOrderHandler, OrderStatusHandler, PaymentWebhookHandler } from './handlers/OrderHandlers.ts';
 import type { Handler } from './handlers/types.ts';
+import { isPurgeSlot, purgeOldHistory } from './jobs/PurgeHistoryJob.ts';
 import { reconcileOrders } from './jobs/ReconcileOrdersJob.ts';
 import { createServices, type Services } from './services/init.ts';
 import { WEBHOOK_PATH } from './services/PlaceOrderService.ts';
@@ -127,10 +128,14 @@ export default {
     return response;
   },
 
-  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+  async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     const logger = createLogger(CryptoIdProvider.uuid(), 'job');
+    const services = createServices(env, logger);
     ctx.waitUntil(
-      reconcileOrders(createServices(env, logger)).catch((error) => logger.error({ message: 'Reconcile job failed', metadata: { [LogKey.JOB]: 'reconcile-orders' }, error })),
+      reconcileOrders(services).catch((error) => logger.error({ message: 'Reconcile job failed', metadata: { [LogKey.JOB]: 'reconcile-orders' }, error })),
     );
+    if (isPurgeSlot(controller.scheduledTime)) {
+      ctx.waitUntil(purgeOldHistory(services).catch((error) => logger.error({ message: 'History purge failed', metadata: { [LogKey.JOB]: 'purge-history' }, error })));
+    }
   },
 };

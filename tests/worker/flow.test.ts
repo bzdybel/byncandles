@@ -176,7 +176,8 @@ test('HotPay: podrobione powiadomienie odrzucone (tylko w logach); prawdziwe op�
   const detail = await admin(env, number);
   assert.equal(detail.order.status, 'PAID');
   assert.equal(detail.order.paymentReference, 'HP-555');
-  assert.deepEqual(detail.webhooks.map((w: { outcome: string }) => w.outcome), ['ACCEPTED', 'DUPLICATE']);
+  assert.deepEqual(detail.webhooks.map((w: { outcome: string; repeatCount: number }) => [w.outcome, w.repeatCount]), [['ACCEPTED', 2]], 'powtórka = licznik, nie nowy wiersz');
+  assert.ok(!types(detail).includes(OrderEvent.WEBHOOK_DUPLICATE), 'powtórka bez wpisu w dzienniku');
   assert.ok(!types(detail).includes(OrderEvent.WEBHOOK_REJECTED));
   assert.ok(con.logs.some((l) => l.message === 'Webhook rejected' && (l.metadata as Record<string, unknown>)?.orderId === orderId));
   assert.match(detail.webhooks[0].rawPayload, /"SEKRET":"\[ukryty\]"/);

@@ -118,12 +118,15 @@ export class HotPayProvider implements PaymentProvider {
     const n = parsed.data;
     if (!safeEqual(n.SEKRET, this.cfg.secret)) return rejected('service_mismatch');
     const parts = [this.cfg.notifyPassword, n.KWOTA, n.ID_PLATNOSCI, n.ID_ZAMOWIENIA, n.STATUS, ...(n.SECURE !== undefined ? [n.SECURE] : []), n.SEKRET];
-    if (!safeEqual(await hotpayHash(parts), n.HASH.toLowerCase())) return rejected('bad_signature');
+    const expected = await hotpayHash(parts);
+    if (!safeEqual(expected, n.HASH.toLowerCase())) return rejected('bad_signature');
+    // Klucz z podpisu policzonego przez nas (nie z przysłanego pola): obejmuje wszystkie podpisane pola.
+    const dedupeKey = `${this.name}:${expected}`;
 
-    if (n.STATUS !== PAID) return { valid: true, paid: false, sessionId: n.ID_ZAMOWIENIA, reference: n.ID_PLATNOSCI, providerStatus: n.STATUS };
+    if (n.STATUS !== PAID) return { valid: true, paid: false, sessionId: n.ID_ZAMOWIENIA, reference: n.ID_PLATNOSCI, providerStatus: n.STATUS, dedupeKey };
     const amount = fromKwota(n.KWOTA);
     if (amount === undefined) return rejected('invalid_amount');
-    return { valid: true, paid: true, notification: { sessionId: n.ID_ZAMOWIENIA, reference: n.ID_PLATNOSCI, amount, currency: 'PLN' } };
+    return { valid: true, paid: true, notification: { sessionId: n.ID_ZAMOWIENIA, reference: n.ID_PLATNOSCI, amount, currency: 'PLN' }, dedupeKey };
   }
 
   /** Powiadomienie zawiera SEKRET usługi - do bazy (webhook_events) trafia bez niego. */
