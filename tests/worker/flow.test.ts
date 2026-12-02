@@ -166,9 +166,9 @@ async function hotpayOrder(env: TestEnv) {
   return { orderId, number, paid };
 }
 
-test('HotPay: podrobione powiadomienie odrzucone (zapis bez sekretu); prawdziwe opłaca; powtórka bez skutków', async () => {
+test('HotPay: podrobione powiadomienie odrzucone (tylko w logach); prawdziwe opłaca (zapis bez sekretu); powtórka bez skutków', async () => {
   const env = testEnv(HOTPAY_ENV);
-  const { number, paid } = await hotpayOrder(env);
+  const { orderId, number, paid } = await hotpayOrder(env);
   assert.equal((await webhook(env, await hotpayNotification(paid, { hash: 'zly' }))).status, 400);
   assert.equal((await webhook(env, await hotpayNotification(paid))).status, 200);
   assert.equal((await webhook(env, await hotpayNotification(paid))).status, 200);
@@ -176,8 +176,11 @@ test('HotPay: podrobione powiadomienie odrzucone (zapis bez sekretu); prawdziwe 
   const detail = await admin(env, number);
   assert.equal(detail.order.status, 'PAID');
   assert.equal(detail.order.paymentReference, 'HP-555');
-  assert.deepEqual(detail.webhooks.map((w: { outcome: string }) => w.outcome), ['REJECTED', 'ACCEPTED', 'DUPLICATE']);
-  assert.match(detail.webhooks[0].rawPayload, /"HASH":"zly"/);
+  assert.deepEqual(detail.webhooks.map((w: { outcome: string; repeatCount: number }) => [w.outcome, w.repeatCount]), [['ACCEPTED', 2]], 'powtórka = licznik, nie nowy wiersz');
+  assert.ok(!types(detail).includes(OrderEvent.WEBHOOK_DUPLICATE), 'powtórka bez wpisu w dzienniku');
+  assert.ok(!types(detail).includes(OrderEvent.WEBHOOK_REJECTED));
+  assert.ok(con.logs.some((l) => l.message === 'Webhook rejected' && (l.metadata as Record<string, unknown>)?.orderId === orderId));
+  assert.match(detail.webhooks[0].rawPayload, /"SEKRET":"\[ukryty\]"/);
   assert.ok(detail.webhooks.every((w: { rawPayload: string }) => !w.rawPayload.includes(HOTPAY_ENV.HOTPAY_SECRET)), 'sekret usługi nie ląduje w bazie');
   assert.equal(types(detail).filter((t) => t === OrderEvent.SHIPMENT_CREATED).length, 1, 'jedna przesyłka mimo powtórki');
 });
@@ -199,7 +202,7 @@ test('HotPay: powiadomienie zginęło → cron pyta API HotPay i opłaca; nieop�
   const env = testEnv(HOTPAY_API);
   const paid = await hotpayOrder(env);
   const unpaid = await (await post(env, '/api/orders', { ...ORDER_BODY, items: [{ id: 'muszla', qty: 1 }] })).json();
-  env.DB.raw.prepare('UPDATE orders SET created_at = created_at - ?').run(2 * 60 * 60_000); // 2 h temu
+  env.DB.raw.prepare('UPDATE orders SET created_at = created_at - ?1, hold_until = hold_until - ?1').run(2 * 60 * 60_000); // 2 h temu
   globalThis.fetch = hotpayFetch({ [paid.orderId]: '54.99' });
   const stats = await reconcileOrders(services(env));
   assert.deepEqual([stats.paid, stats.expired, stats.failed], [1, 1, 0]);
@@ -210,7 +213,7 @@ test('HotPay: powiadomienie zginęło → cron pyta API HotPay i opłaca; nieop�
 test('HotPay bez klucza API: cron wygasza nieopłacone, a spóźnione powiadomienie i tak opłaca (z ostrzeżeniem)', async () => {
   const env = testEnv(HOTPAY_ENV);
   const { number, paid } = await hotpayOrder(env);
-  env.DB.raw.prepare('UPDATE orders SET created_at = created_at - ?').run(2 * 60 * 60_000);
+  env.DB.raw.prepare('UPDATE orders SET created_at = created_at - ?1, hold_until = hold_until - ?1').run(2 * 60 * 60_000);
   assert.equal((await reconcileOrders(services(env))).expired, 1);
   assert.equal((await webhook(env, await hotpayNotification(paid))).status, 200);
   const detail = await admin(env, number);
@@ -320,12 +323,13 @@ test('Resend chwilowo niedostępny: sklep czeka z powiadomieniem, aż e-mail kli
   assert.doesNotMatch(sent[1], /klient nie dostał/, 'bez fałszywego alarmu');
 });
 
-test('admin: bez hasła lub ze złym 401, lista z problemami', async () => {
+test('admin: bez hasła lub ze złym 401, panel bez konfiguracji 503, lista z problemami', async () => {
   const env = testEnv();
   assert.equal((await call(env, '/api/admin/orders')).status, 401);
   assert.equal((await call(env, '/api/admin/orders', { headers: { Authorization: `Basic ${btoa('a:zle')}` } })).status, 401);
   assert.equal((await call(env, '/api/admin/orders', { headers: { Authorization: 'Basic !!!' } })).status, 401);
-  assert.equal((await call(testEnv({ ADMIN_PASSWORD: undefined }), '/api/admin/orders', { headers: adminAuth })).status, 401, 'brak hasła = panel wyłączony');
+  const off = await call(testEnv({ ADMIN_PASSWORD: undefined }), '/api/admin/orders', { headers: adminAuth });
+  assert.deepEqual([off.status, (await off.json()).error], [503, 'admin_disabled'], 'brak hasła = panel wyłączony');
   await post(env, '/api/orders', ORDER_BODY);
   const list = await (await call(env, '/api/admin/orders?status=PAYMENT_PENDING', { headers: adminAuth })).json();
   assert.equal(list.length, 1);

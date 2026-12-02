@@ -9,6 +9,13 @@ MOCK_EMAIL=1
 ADMIN_PASSWORD=lokalne-haslo
 SHOP_EMAIL=sklep@example.com
 
+# Panel admina poza sandboxem wymaga jawnego trybu: ADMIN_AUTH_MODE=access (zalecany) albo password
+# (wtedy ADMIN_PASSWORD min. 32 znaki: openssl rand -base64 32). Lokalnie domyślnie hasło.
+# ADMIN_AUTH_MODE=access
+# ACCESS_TEAM_DOMAIN=https://<zespol>.cloudflareaccess.com
+# ACCESS_AUD=
+# ADMIN_EMAILS=wlascicielka@example.pl
+
 # HotPay (usuń MOCK_PAYMENTS) - nie ma sandboxa: prawdziwa bramka, prawdziwe pieniądze.
 # Powiadomienia nie dotrą do localhost - bez nich zamówienie opłaci tylko HOTPAY_API_KEY (strona powrotu).
 # HOTPAY_SECRET=

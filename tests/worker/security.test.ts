@@ -66,14 +66,25 @@ test('A3: rotacja IP - Turnstile wymagany, gdy skonfigurowany; awaria Turnstile 
   assert.equal(count(env, 'SELECT COUNT(*) AS n FROM orders'), 2);
 });
 
-test('A4: śmieciowe powiadomienia nie zapisują się w bazie; dotyczące zamówienia - tak (z surową treścią)', async () => {
+test('A4: podrobione powiadomienia nie zapisują się w bazie - także z id istniejącego zamówienia (tylko w logach)', async () => {
   const env = testEnv(HOTPAY_ENV);
   for (let i = 0; i < 20; i++) await post(env, '/api/payments/webhook', { ID_ZAMOWIENIA: crypto.randomUUID(), junk: 'x'.repeat(5000) });
   assert.equal(count(env, 'SELECT COUNT(*) AS n FROM webhook_events'), 0);
   globalThis.fetch = hotpayFetch();
+  // Id zamówienia napastnik zna z odpowiedzi 201 na własne zamówienie.
   const { orderId } = await (await post(env, '/api/orders', ORDER_BODY, ip(8))).json();
-  assert.equal((await post(env, '/api/payments/webhook', { ID_ZAMOWIENIA: orderId, HASH: 'zly' })).status, 400);
-  assert.equal(count(env, "SELECT COUNT(*) AS n FROM webhook_events WHERE outcome = 'REJECTED'"), 1);
+  const events = count(env, 'SELECT COUNT(*) AS n FROM order_events');
+  const forged = [
+    { ID_ZAMOWIENIA: orderId, junk: 'x'.repeat(5000) },
+    { ID_ZAMOWIENIA: orderId, HASH: 'zly' },
+    { KWOTA: '54.99', ID_PLATNOSCI: 'HP-1', ID_ZAMOWIENIA: orderId, STATUS: 'SUCCESS', SEKRET: 'obca-usluga', HASH: 'zly' },
+    { KWOTA: '54.99', ID_PLATNOSCI: 'HP-1', ID_ZAMOWIENIA: orderId, STATUS: 'SUCCESS', SEKRET: HOTPAY_ENV.HOTPAY_SECRET, HASH: 'zly' },
+  ];
+  for (const body of forged) assert.equal((await post(env, '/api/payments/webhook', body)).status, 400);
+  assert.equal(count(env, 'SELECT COUNT(*) AS n FROM webhook_events'), 0, 'odrzucone nie trafiają do webhook_events');
+  assert.equal(count(env, 'SELECT COUNT(*) AS n FROM order_events'), events, 'ani do dziennika zamówienia');
+  const logged = con.logs.filter((l) => l.message === 'Webhook rejected' && (l.metadata as Record<string, unknown>)?.orderId === orderId);
+  assert.equal(logged.length, forged.length, 'zostają w logach');
   assert.equal((await post(env, '/api/payments/webhook', 'x'.repeat(9000))).status, 413);
 });
 

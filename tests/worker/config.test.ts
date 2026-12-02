@@ -32,7 +32,8 @@ test('konfiguracja: niepoprawne wartości ignorowane z opisem; brak kluczy HotPa
   const r = checkPrerequisites(c);
   assert.equal(r.passed, false);
   assert.ok(r.warnings.some((w) => w.includes('SHIPX_PARCEL')));
-  assert.ok(r.warnings.some((w) => w.includes('ADMIN_PASSWORD krótsze')));
+  assert.equal(c.admin.kind, 'disabled', 'poza sandboxem bez ADMIN_AUTH_MODE panel wyłączony, a nie chroniony słabym hasłem');
+  assert.ok(r.warnings.some((w) => w.includes('ADMIN_AUTH_MODE nieustawione')));
 });
 
 test('kontrakt z dostawcą: nieoczekiwany kształt odpowiedzi → ProviderError z listą niezgodności', () => {

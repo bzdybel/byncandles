@@ -80,7 +80,7 @@ export function createServices(env: Env, logger: LoggerPort, origin?: string): S
     stock,
     catalog,
     fulfillment,
-    captcha: config.turnstileSecret ? new TurnstileVerifier(config.turnstileSecret, logger) : CaptchaNoop,
+    captcha: config.turnstileSecret ? new TurnstileVerifier(config.turnstileSecret, logger, { strict: !config.sandbox }) : CaptchaNoop,
     payment: new PaymentService({ storage, journal, logger, clock, payments, fulfillment }),
     placeOrder: new PlaceOrderService({
       storage, journal, logger, clock, catalog, stock, payments,
