@@ -35,12 +35,12 @@ async function sha256(text: string): Promise<string> {
 /** Podpis HotPay: SHA-256 z wartości w ustalonej kolejności, separator „;”. */
 export const hotpayHash = (parts: string[]) => sha256(parts.join(';'));
 
-/** Grosze → „54.99” (liczby całkowite - bez błędów zaokrągleń). */
-export const toKwota = (grosze: number) => `${Math.floor(grosze / 100)}.${String(grosze % 100).padStart(2, '0')}`;
+/** Minor → „54.99” (liczby całkowite - bez błędów zaokrągleń). */
+export const toHotPayAmount = (minor: number) => `${Math.floor(minor / 100)}.${String(minor % 100).padStart(2, '0')}`;
 
 /** „54.99” / „54,9” / „54” → grosze; niepoprawny format → undefined. */
-export function fromKwota(kwota: string): number | undefined {
-  const m = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(kwota.trim());
+export function fromHotPayAmount(amount: string): number | undefined {
+  const m = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(amount.trim());
   return m ? Number(m[1]) * 100 + Number((m[2] ?? '0').padEnd(2, '0')) : undefined;
 }
 
@@ -88,7 +88,7 @@ export class HotPayProvider implements PaymentProvider {
     const { secret, notifyPassword } = this.cfg;
     const fields = {
       SEKRET: secret,
-      KWOTA: toKwota(input.amount),
+      KWOTA: toHotPayAmount(input.amount),
       NAZWA_USLUGI: input.description,
       ADRES_WWW: input.urlReturn,
       ID_ZAMOWIENIA: input.sessionId,
@@ -124,7 +124,7 @@ export class HotPayProvider implements PaymentProvider {
     const dedupeKey = `${this.name}:${expected}`;
 
     if (n.STATUS !== PAID) return { valid: true, paid: false, sessionId: n.ID_ZAMOWIENIA, reference: n.ID_PLATNOSCI, providerStatus: n.STATUS, dedupeKey };
-    const amount = fromKwota(n.KWOTA);
+    const amount = fromHotPayAmount(n.KWOTA);
     if (amount === undefined) return rejected('invalid_amount');
     return { valid: true, paid: true, notification: { sessionId: n.ID_ZAMOWIENIA, reference: n.ID_PLATNOSCI, amount, currency: 'PLN' }, dedupeKey };
   }
@@ -150,7 +150,7 @@ export class HotPayProvider implements PaymentProvider {
     const d = expectResponse(this.name, 'transactions', res, transactionsResponse);
     // STATUS=false: zapytanie nieudane (np. brak transakcji - klient nie wszedł do płatności).
     const paid = d.STATUS ? d.TRANSAKCJE?.find((t) => t.STATUS === PAID) : undefined;
-    const amount = paid && fromKwota(paid.KWOTA);
+    const amount = paid && fromHotPayAmount(paid.KWOTA);
     if (!paid || amount === undefined) return { state: 'unpaid', providerStatus: d.TRANSAKCJE?.map((t) => t.STATUS) ?? d.WIADOMOSC ?? d.STATUS };
     return { state: 'paid', reference: paid.ID_PLATNOSCI, amount, providerStatus: paid.STATUS };
   }

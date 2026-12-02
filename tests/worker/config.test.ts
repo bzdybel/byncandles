@@ -55,5 +55,5 @@ test('kontrakt z buildem: katalog i konfiguracja sprawdzane schematem', async ()
   assert.deepEqual(await ok.catalog(), CATALOG);
   assert.deepEqual(await ok.config(), CONFIG);
   const broken = new CatalogService(assets({ roza: ['Róża', '40 zł', 2, '/x/'] } as never), 'https://x');
-  await assert.rejects(broken.catalog(), /katalog\.json/);
+  await assert.rejects(broken.catalog(), /catalog\.json/);
 });

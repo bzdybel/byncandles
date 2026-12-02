@@ -3,81 +3,82 @@ import { file, glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { load as parseYaml } from 'js-yaml';
 
-/** Schemat odpowiada keystatic.config.ts - pola puste w panelu przychodzą jako null. */
+/** Mirrors keystatic.config.ts - fields left empty in the panel arrive as null. */
 const opt = <T extends z.ZodType>(s: T) => s.nullish().transform((v) => v ?? undefined);
 const optText = opt(z.string()).transform((v) => (v?.trim() ? v.trim() : undefined));
 
-const produkty = defineCollection({
-  loader: glob({ pattern: '*.yaml', base: './src/content/produkty' }),
+export const PRODUCT_STATUSES = ['available', 'comingSoon', 'soldOut', 'hidden'] as const;
+export const WAX_TYPES = ['soy', 'beeswax', 'soyBeeswax', 'rapeseed', 'coconut', 'blend', 'other'] as const;
+
+const products = defineCollection({
+  loader: glob({ pattern: '*.yaml', base: './src/content/products' }),
   schema: ({ image }) =>
     z
       .object({
-        nazwa: z.string(),
-        status: z.enum(['dostepny', 'wkrotce', 'wyprzedany', 'ukryty']).default('ukryty'),
-        wyrozniony: z.boolean().default(false),
-        kategoria: opt(reference('kategorie')),
-        /** Puste = cena domyślna z ustawień sklepu (src/content/ustawienia.yaml → cenaDomyslna). */
-        cena: opt(z.number().nonnegative()),
-        cenaPromocyjna: opt(z.number().nonnegative()),
-        najnizszaCena30dni: opt(z.number().nonnegative()),
-        stan: z.number().int().nonnegative().nullish().transform((v) => v ?? 0),
-        krotkiOpis: z.string().max(160),
-        opis: optText,
-        zdjecia: z.array(z.object({ zdjecie: image(), alt: z.string().min(1) })).min(1),
-        zapach: opt(
-          z.object({ nutyGlowy: optText, nutySerca: optText, nutyBazy: optText }),
-        ),
-        szczegoly: opt(
+        name: z.string(),
+        status: z.enum(PRODUCT_STATUSES).default('hidden'),
+        featured: z.boolean().default(false),
+        category: opt(reference('categories')),
+        /** Empty = shop default price (src/content/settings.yaml → defaultPrice). */
+        price: opt(z.number().nonnegative()),
+        salePrice: opt(z.number().nonnegative()),
+        lowestPrice30Days: opt(z.number().nonnegative()),
+        stock: z.number().int().nonnegative().nullish().transform((v) => v ?? 0),
+        shortDescription: z.string().max(160),
+        description: optText,
+        images: z.array(z.object({ image: image(), alt: z.string().min(1) })).min(1),
+        scent: opt(z.object({ topNotes: optText, heartNotes: optText, baseNotes: optText })),
+        details: opt(
           z.object({
-            wosk: opt(z.enum(['sojowy', 'pszczeli', 'sojowoPszczeli', 'rzepakowy', 'kokosowy', 'mieszanka', 'inny'])),
-            wymiary: optText,
-            knot: optText,
-            gramatura: opt(z.number().int()),
-            czasPalenia: opt(z.number().int()),
-            pojemnik: optText,
+            wax: opt(z.enum(WAX_TYPES)),
+            dimensions: optText,
+            wick: optText,
+            weightGrams: opt(z.number().int()),
+            burnTimeHours: opt(z.number().int()),
+            container: optText,
           }),
         ),
-        bezpieczenstwo: optText,
-        seo: opt(z.object({ tytul: optText, opis: optText })),
+        safety: optText,
+        seo: opt(z.object({ title: optText, description: optText })),
       })
-      // Porównanie promocji z ceną (także domyślną) - w src/lib/shop.ts, bo cena może pochodzić z ustawień.
-      .refine((p) => p.cenaPromocyjna === undefined || p.najnizszaCena30dni !== undefined, {
-        message: 'Przy promocji podaj najniższą cenę z 30 dni (Omnibus).',
-        path: ['najnizszaCena30dni'],
+      // Sale price vs price (including the default one) is checked in src/lib/shop.ts - the price may come from settings.
+      .refine((p) => p.salePrice === undefined || p.lowestPrice30Days !== undefined, {
+        message: 'salePrice requires lowestPrice30Days (Omnibus directive).',
+        path: ['lowestPrice30Days'],
       }),
 });
 
-const kategorie = defineCollection({
-  loader: glob({ pattern: '*.yaml', base: './src/content/kategorie' }),
+const categories = defineCollection({
+  loader: glob({ pattern: '*.yaml', base: './src/content/categories' }),
   schema: z.object({
-    nazwa: z.string(),
-    opis: optText,
-    kolejnosc: z.number().int().nullish().transform((v) => v ?? 0),
+    name: z.string(),
+    description: optText,
+    order: z.number().int().nullish().transform((v) => v ?? 0),
   }),
 });
 
-const ustawienia = defineCollection({
-  // Singleton z panelu Keystatic - jeden wpis o id "sklep".
-  loader: file('./src/content/ustawienia.yaml', {
-    parser: (text) => ({ sklep: (parseYaml(text) as Record<string, unknown>) ?? {} }),
+const settings = defineCollection({
+  // Keystatic singleton - a single entry with id "shop".
+  loader: file('./src/content/settings.yaml', {
+    parser: (text) => ({ shop: (parseYaml(text) as Record<string, unknown>) ?? {} }),
   }),
   schema: z.object({
     email: optText,
-    /** Cena produktu, który nie ma własnej ceny - zmiana tutaj zmienia cenę całego katalogu. */
-    cenaDomyslna: opt(z.number().nonnegative()),
-    wysylkaPaczkomat: z.number().nonnegative().nullish().transform((v) => v ?? 0),
-    wysylkaKurier: opt(z.number().nonnegative()),
-    darmowaWysylkaOd: opt(z.number().nonnegative()),
-    promocja2plus1: z.boolean().nullish().transform((v) => v ?? false),
-    /** Ile dni roboczych od zaksięgowania płatności do nadania paczki (regulamin, strona dostawy). */
-    czasRealizacjiDni: z.number().int().positive().nullish().transform((v) => v ?? 3),
+    /** Price of every product without its own price - changing it reprices the whole catalog. */
+    defaultPrice: opt(z.number().nonnegative()),
+    shippingLocker: z.number().nonnegative().nullish().transform((v) => v ?? 0),
+    shippingCourier: opt(z.number().nonnegative()),
+    freeShippingFrom: opt(z.number().nonnegative()),
+    promo2plus1: z.boolean().nullish().transform((v) => v ?? false),
+    /** Working days from payment to dispatch (terms of sale, delivery page). */
+    fulfillmentDays: z.number().int().positive().nullish().transform((v) => v ?? 3),
     /**
-     * Sprzedawca (osoba prowadząca działalność nierejestrowaną) - strona umowy w regulaminie
-     * i administrator danych w polityce prywatności. Rejestracja firmy = zmiana treści obu dokumentów.
+     * Seller (unregistered business): party to the contract in the terms of sale and data controller in the privacy
+     * policy. Registering a company means changing both documents.
      */
-    sprzedawca: z.object({ nazwa: z.string().min(1), adres: z.string().min(1) }),
-    producent: opt(z.object({ nazwa: optText, adres: optText, kontakt: optText })),
+    seller: z.object({ name: z.string().min(1), address: z.string().min(1) }),
+    manufacturer: opt(z.object({ name: optText, address: optText, contact: optText })),
   }),
 });
 
-export const collections = { produkty, kategorie, ustawienia };
+export const collections = { products, categories, settings };

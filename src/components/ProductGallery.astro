@@ -8,17 +8,17 @@ import Img from './Img.astro';
 import { product as t } from '../i18n/pl';
 import { fill } from '../lib/i18n';
 
-interface Props { zdjecia: { zdjecie: ImageMetadata; alt: string }[] }
-const { zdjecia } = Astro.props;
-const multi = zdjecia.length > 1;
+interface Props { images: { image: ImageMetadata; alt: string }[] }
+const { images } = Astro.props;
+const multi = images.length > 1;
 const sizes = '(min-width: 56rem) 55vw, 92vw';
 ---
 {multi ? (
   <div class="pg" data-gallery role="region" aria-roledescription="karuzela" aria-label={t.gallery}>
     <ul class="track" role="list" data-track tabindex="0">
-      {zdjecia.map((img, i) => (
-        <li class="frame frame--portrait" aria-roledescription="slajd" aria-label={fill(t.gallerySlide, { n: i + 1, total: zdjecia.length })}>
-          <Img src={img.zdjecie} alt={img.alt} widths={[480, 720, 960, 1280]} sizes={sizes} eager={i === 0} />
+      {images.map((img, i) => (
+        <li class="frame frame--portrait" aria-roledescription="slajd" aria-label={fill(t.gallerySlide, { n: i + 1, total: images.length })}>
+          <Img src={img.image} alt={img.alt} widths={[480, 720, 960, 1280]} sizes={sizes} eager={i === 0} />
         </li>
       ))}
     </ul>
@@ -29,14 +29,14 @@ const sizes = '(min-width: 56rem) 55vw, 92vw';
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9 5l7 7-7 7" /></svg>
     </button>
     <div class="dots">
-      {zdjecia.map((_, i) => (
-        <button type="button" class="dot" data-dot={i} aria-label={fill(t.gallerySlide, { n: i + 1, total: zdjecia.length })} aria-current={i === 0 ? 'true' : undefined}></button>
+      {images.map((_, i) => (
+        <button type="button" class="dot" data-dot={i} aria-label={fill(t.gallerySlide, { n: i + 1, total: images.length })} aria-current={i === 0 ? 'true' : undefined}></button>
       ))}
     </div>
   </div>
 ) : (
   <div class="frame frame--portrait" aria-label={t.gallery}>
-    <Img src={zdjecia[0].zdjecie} alt={zdjecia[0].alt} widths={[480, 720, 960, 1280]} sizes={sizes} eager />
+    <Img src={images[0].image} alt={images[0].alt} widths={[480, 720, 960, 1280]} sizes={sizes} eager />
   </div>
 )}
 

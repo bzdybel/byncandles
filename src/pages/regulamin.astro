@@ -6,13 +6,13 @@
  */
 import LegalDoc from '../components/LegalDoc.astro';
 import { brand, legal } from '../i18n/pl';
-import { ustawienia } from '../lib/shop';
+import { settings } from '../lib/shop';
 import { SITE_URL } from '../lib/site';
 
-const u = await ustawienia();
-const s = u.sprzedawca;
-const email = u.email ?? '';
-const dni = u.czasRealizacjiDni === 1 ? '1 dnia roboczego' : `${u.czasRealizacjiDni} dni roboczych`;
+const shopSettings = await settings();
+const s = shopSettings.seller;
+const email = shopSettings.email ?? '';
+const days = shopSettings.fulfillmentDays === 1 ? '1 dnia roboczego' : `${shopSettings.fulfillmentDays} dni roboczych`;
 const host = new URL(SITE_URL).host;
 
 const toc = [
@@ -33,9 +33,9 @@ const toc = [
 ] as const;
 
 const summary = [
-  `Sprzedawcą jest ${s.nazwa} (działalność nierejestrowana). Kontakt: ${email}.`,
+  `Sprzedawcą jest ${s.name} (działalność nierejestrowana). Kontakt: ${email}.`,
   'Płacisz online przez HotPay. Umowa zostaje zawarta po zaksięgowaniu płatności - potwierdzenie dostaniesz e-mailem.',
-  `Paczkę nadaję do Paczkomatu InPost w ciągu ${dni} od zaksięgowania płatności.`,
+  `Paczkę nadaję do Paczkomatu InPost w ciągu ${days} od zaksięgowania płatności.`,
   'Jako konsument masz 14 dni na zwrot bez podawania przyczyny (nie dotyczy świec robionych na indywidualne zamówienie).',
   'Za wady odpowiadam przez 2 lata od dostarczenia. Na reklamację odpowiem w ciągu 14 dni.',
 ];
@@ -63,7 +63,7 @@ const summary = [
   <section id="sprzedawca">
     <h2>§ 2. Sprzedawca i kontakt</h2>
     <ol>
-      <li>Sprzedawcą jest <strong>{s.nazwa}</strong>, adres: {s.adres}, prowadząca działalność nierejestrowaną w rozumieniu art. 5 ust. 1 ustawy z dnia 6 marca 2018 r. - Prawo przedsiębiorców. Sprzedawca osobiście wykonuje świece oferowane pod marką {brand.name}.</li>
+      <li>Sprzedawcą jest <strong>{s.name}</strong>, adres: {s.address}, prowadząca działalność nierejestrowaną w rozumieniu art. 5 ust. 1 ustawy z dnia 6 marca 2018 r. - Prawo przedsiębiorców. Sprzedawca osobiście wykonuje świece oferowane pod marką {brand.name}.</li>
       <li>Kontakt ze Sprzedawcą: e-mail <a href={`mailto:${email}`}>{email}</a>, korespondencyjnie na adres wskazany w ust. 1. Pytania można też zadać wiadomością na Instagramie, jednak oświadczenia o odstąpieniu od umowy i reklamacje najlepiej przesyłać e-mailem - ułatwia to ich udokumentowanie.</li>
     </ol>
   </section>
@@ -117,7 +117,7 @@ const summary = [
     <ol>
       <li>Dostawa odbywa się na terytorium Polski, do wybranego przez Klienta Paczkomatu InPost.</li>
       <li>Koszt dostawy jest podany w koszyku, w formularzu zamówienia oraz na stronie <a href="/dostawa-i-zwroty/">Dostawa i zwroty</a>.</li>
-      <li>Sprzedawca nadaje przesyłkę w terminie do {dni} od zaksięgowania płatności. Doręczenie przez InPost trwa zwykle 1-2 dni robocze od nadania. Po nadaniu InPost przesyła Klientowi SMS i e-mail z numerem przesyłki i kodem odbioru.</li>
+      <li>Sprzedawca nadaje przesyłkę w terminie do {days} od zaksięgowania płatności. Doręczenie przez InPost trwa zwykle 1-2 dni robocze od nadania. Po nadaniu InPost przesyła Klientowi SMS i e-mail z numerem przesyłki i kodem odbioru.</li>
       <li>Na życzenie Klienta (opcja w formularzu zamówienia) Sprzedawca bezpłatnie pakuje produkty na prezent.</li>
       <li>Klient powinien odebrać przesyłkę w terminie wskazanym przez InPost. Zalecamy sprawdzenie paczki przy odbiorze; w razie uszkodzenia warto zrobić zdjęcia i zgłosić to Sprzedawcy. Nie jest to warunek skorzystania z uprawnień z § 9.</li>
       <li>Jeżeli przesyłka nie zostanie odebrana i wróci do Sprzedawcy, Sprzedawca skontaktuje się z Klientem w celu ustalenia ponownej wysyłki. Gdy Klient - będący konsumentem - nie ustali ponownej wysyłki, Sprzedawca może odstąpić od umowy i zwrócić Klientowi zapłaconą cenę.</li>
@@ -128,9 +128,9 @@ const summary = [
     <h2>§ 8. Odstąpienie od umowy (zwrot)</h2>
     <ol>
       <li>Konsument może odstąpić od umowy w terminie <strong>14 dni</strong> bez podawania przyczyny i bez ponoszenia kosztów, z wyjątkiem kosztów wskazanych w ust. 6-7. Termin biegnie od dnia, w którym Konsument (lub wskazana przez niego osoba inna niż przewoźnik) objął produkt w posiadanie; przy zamówieniu obejmującym wiele produktów dostarczanych osobno - od objęcia w posiadanie ostatniego z nich.</li>
-      <li>Aby odstąpić od umowy, należy przed upływem terminu złożyć Sprzedawcy jednoznaczne oświadczenie, np. e-mailem na adres <a href={`mailto:${email}`}>{email}</a> lub pisemnie na adres {s.adres}. Można skorzystać z <a href="#formularz-odstapienia">wzoru formularza</a>, ale nie jest to obowiązkowe. Do zachowania terminu wystarczy wysłanie oświadczenia przed jego upływem.</li>
+      <li>Aby odstąpić od umowy, należy przed upływem terminu złożyć Sprzedawcy jednoznaczne oświadczenie, np. e-mailem na adres <a href={`mailto:${email}`}>{email}</a> lub pisemnie na adres {s.address}. Można skorzystać z <a href="#formularz-odstapienia">wzoru formularza</a>, ale nie jest to obowiązkowe. Do zachowania terminu wystarczy wysłanie oświadczenia przed jego upływem.</li>
       <li>Sprzedawca niezwłocznie potwierdzi otrzymanie oświadczenia e-mailem.</li>
-      <li>Konsument odsyła produkt na adres: <strong>{s.nazwa}, {s.adres}</strong> niezwłocznie, nie później niż w terminie 14 dni od dnia odstąpienia od umowy. Do zachowania terminu wystarczy odesłanie produktu przed jego upływem. Prosimy nie wysyłać zwrotów za pobraniem.</li>
+      <li>Konsument odsyła produkt na adres: <strong>{s.name}, {s.address}</strong> niezwłocznie, nie później niż w terminie 14 dni od dnia odstąpienia od umowy. Do zachowania terminu wystarczy odesłanie produktu przed jego upływem. Prosimy nie wysyłać zwrotów za pobraniem.</li>
       <li>Sprzedawca zwraca wszystkie otrzymane płatności, w tym koszt dostawy do Klienta (do wysokości najtańszego zwykłego sposobu dostawy oferowanego w Sklepie), niezwłocznie, nie później niż w ciągu 14 dni od otrzymania oświadczenia o odstąpieniu. Sprzedawca może wstrzymać się ze zwrotem do chwili otrzymania produktu lub dostarczenia dowodu jego odesłania, w zależności od tego, które zdarzenie nastąpi wcześniej.</li>
       <li>Konsument ponosi bezpośredni koszt odesłania produktu.</li>
       <li>Konsument odpowiada za zmniejszenie wartości produktu wynikające z korzystania z niego w sposób wykraczający poza konieczny do stwierdzenia jego charakteru, cech i funkcjonowania. W przypadku świecy oznacza to w szczególności jej zapalenie.</li>
@@ -143,7 +143,7 @@ const summary = [
     <h2>§ 9. Reklamacje - niezgodność towaru z umową</h2>
     <ol>
       <li>Sprzedawca ma obowiązek dostarczyć produkt zgodny z umową. Odpowiada wobec Konsumenta za brak zgodności z umową istniejący w chwili dostarczenia i ujawniony w ciągu <strong>2 lat</strong> od tej chwili, na zasadach ustawy o prawach konsumenta.</li>
-      <li>Reklamację można złożyć e-mailem na adres <a href={`mailto:${email}`}>{email}</a> lub pisemnie na adres {s.adres}. Aby ułatwić jej rozpatrzenie, warto podać numer zamówienia, opis niezgodności, datę jej stwierdzenia, swoje żądanie oraz dołączyć zdjęcia - nie są to jednak warunki rozpatrzenia reklamacji.</li>
+      <li>Reklamację można złożyć e-mailem na adres <a href={`mailto:${email}`}>{email}</a> lub pisemnie na adres {s.address}. Aby ułatwić jej rozpatrzenie, warto podać numer zamówienia, opis niezgodności, datę jej stwierdzenia, swoje żądanie oraz dołączyć zdjęcia - nie są to jednak warunki rozpatrzenia reklamacji.</li>
       <li>W przypadku niezgodności Konsument może żądać naprawy lub wymiany produktu. Sprzedawca może dokonać wymiany, gdy Konsument żąda naprawy, albo naprawy, gdy żąda wymiany, jeśli wybrany sposób jest niemożliwy lub wymagałby nadmiernych kosztów. Ze względu na ręczny charakter wyrobów zwykle proponowana jest wymiana na inny egzemplarz albo zwrot pieniędzy.</li>
       <li>Konsument może złożyć oświadczenie o obniżeniu ceny albo odstąpieniu od umowy, gdy: Sprzedawca odmówił lub nie dokonał naprawy albo wymiany, niezgodność występuje nadal, jest tak istotna, że uzasadnia to bez wcześniejszej naprawy lub wymiany, albo z oświadczenia Sprzedawcy wynika, że nie doprowadzi produktu do zgodności z umową w rozsądnym czasie lub bez nadmiernych niedogodności. Nie można odstąpić od umowy, jeżeli niezgodność jest nieistotna.</li>
       <li>Koszty związane z reklamacją, w tym odesłania produktu, ponosi Sprzedawca.</li>
@@ -189,7 +189,7 @@ const summary = [
     <h2>Załącznik - wzór formularza odstąpienia od umowy</h2>
     <p class="t-small t-muted">Formularz należy wypełnić i odesłać tylko w przypadku chęci odstąpienia od umowy. Można go skopiować do wiadomości e-mail.</p>
     <div class="form">
-      <p>Adresat: {s.nazwa}, {s.adres}, e-mail: {email}</p>
+      <p>Adresat: {s.name}, {s.address}, e-mail: {email}</p>
       <p>Ja/My(*) niniejszym informuję/informujemy(*) o moim/naszym(*) odstąpieniu od umowy sprzedaży następujących rzeczy: ………………………</p>
       <p>Numer zamówienia: ………………………</p>
       <p>Data zawarcia umowy / data odbioru(*): ………………………</p>

@@ -1,6 +1,6 @@
 /**
  * Katalog po stronie serwera: ceny, nazwy i stan z panelu pochodzą z plików wygenerowanych przy buildzie
- * (/katalog.json, /konfiguracja-sklepu.json) - Worker czyta je z ASSETS, nie z przeglądarki klienta.
+ * (/catalog.json, /shop-config.json) - Worker czyta je z ASSETS, nie z przeglądarki klienta.
  * Schematy Zod pilnują kontraktu między buildem a Workerem: zmiana formatu po jednej stronie = czytelny błąd
  * zamiast złych cen w zamówieniu.
  */
@@ -9,8 +9,8 @@ import type { ShopConfig } from '../../src/lib/pricing.ts';
 import type { Catalog } from '../../src/scripts/cart-store.ts';
 import type { Fetcher } from '../storage/d1.ts';
 
-export const CATALOG_PATH = '/katalog.json';
-export const CONFIG_PATH = '/konfiguracja-sklepu.json';
+export const CATALOG_PATH = '/catalog.json';
+export const CONFIG_PATH = '/shop-config.json';
 
 const grosze = z.int().check(z.gte(0));
 

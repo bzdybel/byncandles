@@ -2,17 +2,17 @@
 import Base from '../layouts/Base.astro';
 import { delivery as d } from '../i18n/pl';
 import { fill } from '../lib/i18n';
-import { formatZl } from '../lib/money';
-import { ustawienia } from '../lib/shop';
+import { formatPln } from '../lib/money';
+import { settings } from '../lib/shop';
 
-const u = await ustawienia();
-const email = u.email ?? '';
-const address = `${u.sprzedawca.nazwa}, ${u.sprzedawca.adres}`;
-const days = u.czasRealizacjiDni === 1 ? '1 dnia roboczego' : `${u.czasRealizacjiDni} dni roboczych`;
+const shopSettings = await settings();
+const email = shopSettings.email ?? '';
+const address = `${shopSettings.seller.name}, ${shopSettings.seller.address}`;
+const days = shopSettings.fulfillmentDays === 1 ? '1 dnia roboczego' : `${shopSettings.fulfillmentDays} dni roboczych`;
 const rows = [
-  [d.locker, u.wysylkaPaczkomat ? formatZl(u.wysylkaPaczkomat) : d.free],
-  ...(u.wysylkaKurier !== undefined ? [[d.courier, formatZl(u.wysylkaKurier)]] : []),
-  ...(u.darmowaWysylkaOd !== undefined ? [[d.freeShipping, fill(d.freeFrom, { price: formatZl(u.darmowaWysylkaOd) })]] : []),
+  [d.locker, shopSettings.shippingLocker ? formatPln(shopSettings.shippingLocker) : d.free],
+  ...(shopSettings.shippingCourier !== undefined ? [[d.courier, formatPln(shopSettings.shippingCourier)]] : []),
+  ...(shopSettings.freeShippingFrom !== undefined ? [[d.freeShipping, fill(d.freeFrom, { price: formatPln(shopSettings.freeShippingFrom) })]] : []),
   [d.area, d.areaValue],
   [d.handling, fill(d.handlingValue, { days })],
   [d.transit, d.transitValue],

@@ -10,7 +10,7 @@
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/api/*", "/katalog.json"]
+    "run_worker_first": ["/api/*", "/catalog.json"]
   },
   // Zamówienia, dziennik zdarzeń i powiadomienia HotPay. Utworzenie: `npx wrangler d1 create byncandles`
   // → wklej database_id poniżej; schemat: `npm run db:migrate`.
@@ -25,7 +25,7 @@
   // Limity żądań per IP (worker/index.ts → Route.rateLimit). `period`: 10 albo 60 s.
   // Cloudflare liczy je per lokalizacja (nie globalnie) - to ochrona kosztów i szumu, nie granica bezpieczeństwa.
   // RATE_LIMITER: składanie zamówień i panel admina (seryjne zamówienia).
-  // READ_LIMITER: /katalog.json i status zamówienia - każde wywołanie to Worker + odczyty D1 (darmowe limity dzienne).
+  // READ_LIMITER: /catalog.json i status zamówienia - każde wywołanie to Worker + odczyty D1 (darmowe limity dzienne).
   // ADMIN_FAIL_LIMITER: tylko nieudane hasła do panelu (tryb "password"), per IPv4 / IPv6 /56.
   "ratelimits": [
     { "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },

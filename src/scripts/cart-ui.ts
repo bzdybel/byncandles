@@ -1,7 +1,7 @@
 /** Wspólne renderowanie koszyka (panel + strona zamówienia). Tylko DOM - logika cen w pricing.ts. */
 import { cart as t } from '../i18n/pl.ts';
 import { fill, plural } from '../lib/i18n.ts';
-import { formatGrosze } from '../lib/money.ts';
+import { formatMinor } from '../lib/money.ts';
 import type { Totals } from '../lib/pricing.ts';
 
 const set = (root: ParentNode, key: string, text: string) => {
@@ -15,10 +15,10 @@ const show = (root: ParentNode, key: string, visible: boolean) => {
 
 /** Wypełnia komponent CartTotals.astro. */
 export function renderTotals(root: ParentNode, totals: Totals): void {
-  set(root, 'subtotal', formatGrosze(totals.subtotal));
-  set(root, 'discount', `−${formatGrosze(totals.discount)}`);
-  set(root, 'shipping', totals.shipping === 0 ? t.free : formatGrosze(totals.shipping));
-  set(root, 'total', formatGrosze(totals.total));
+  set(root, 'subtotal', formatMinor(totals.subtotal));
+  set(root, 'discount', `−${formatMinor(totals.discount)}`);
+  set(root, 'shipping', totals.shipping === 0 ? t.free : formatMinor(totals.shipping));
+  set(root, 'total', formatMinor(totals.total));
   show(root, 'discount', totals.discount > 0);
 }
 

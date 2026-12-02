@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { fromKwota, hotpayHash, HotPayProvider, toKwota } from '../../worker/payments/HotPayProvider.ts';
+import { fromHotPayAmount, hotpayHash, HotPayProvider, toHotPayAmount } from '../../worker/payments/HotPayProvider.ts';
 import { shipmentBody, ShipXProvider } from '../../worker/shipping/ShipXProvider.ts';
 import { ProviderError } from '../../worker/errors/AppError.ts';
 import { InPostPoints } from '../../worker/shipping/PointsDirectory.ts';
@@ -20,9 +20,9 @@ function mockFetch(responses: Array<[number, unknown]>) {
 }
 
 test('HotPay: kwoty grosze ↔ zł bez błędów zaokrągleń', () => {
-  assert.deepEqual([toKwota(5499), toKwota(100), toKwota(5), toKwota(4000)], ['54.99', '1.00', '0.05', '40.00']);
-  assert.deepEqual(['54.99', '54,9', '54', '0.05'].map(fromKwota), [5499, 5490, 5400, 5]);
-  assert.deepEqual(['', 'abc', '1.234', '-5'].map(fromKwota), [undefined, undefined, undefined, undefined]);
+  assert.deepEqual([toHotPayAmount(5499), toHotPayAmount(100), toHotPayAmount(5), toHotPayAmount(4000)], ['54.99', '1.00', '0.05', '40.00']);
+  assert.deepEqual(['54.99', '54,9', '54', '0.05'].map(fromHotPayAmount), [5499, 5490, 5400, 5]);
+  assert.deepEqual(['', 'abc', '1.234', '-5'].map(fromHotPayAmount), [undefined, undefined, undefined, undefined]);
 });
 
 test('HotPay: podpis = SHA-256 z pól sklejonych „;”', async () => {

@@ -1,0 +1,15 @@
+name: "Moai"
+status: available
+category: wosk-sojowy
+# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
+stock: 5
+shortDescription: "Geometryczna świeca w kształcie głowy Moai z Wyspy Wielkanocnej, o czekoladowym zapachu. Z wosku sojowego i pszczelego."
+description: |-
+  Moai - symbol tajemniczej Wyspy Wielkanocnej w nowoczesnej, minimalistycznej odsłonie. Geometryczna forma przyciąga spojrzenia, a czekoladowy zapach subtelnie otula wnętrze, tworząc wyjątkowy klimat.
+
+  Dekoracja, która wygląda jak małe dzieło sztuki. Wykonana z wosku sojowego i pszczelego.
+images:
+  - image: ../../assets/products/moai.webp
+    alt: "Szaro-beżowa geometryczna świeca w kształcie głowy Moai obok białego kwiatu"
+details:
+  wax: soyBeeswax

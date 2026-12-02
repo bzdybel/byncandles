@@ -1,5 +1,5 @@
 /**
- * GET /katalog.json - katalog z buildu po odjęciu sprzedanych i zarezerwowanych sztuk.
+ * GET /catalog.json - katalog z buildu po odjęciu sprzedanych i zarezerwowanych sztuk.
  * Koszyki uzgadniają się z nim co minutę i przed złożeniem zamówienia (src/scripts/cart-store.ts).
  * Awaria D1 nie psuje sklepu: oddajemy katalog z buildu (ostateczną kontrolę i tak robi rezerwacja).
  */
@@ -13,7 +13,7 @@ export const CatalogHandler: Handler = async ({ request, services }) => {
   try {
     catalog = await services.stock.available(base);
   } catch (error) {
-    services.logger.error({ message: 'Catalog: stock lookup failed, serving build catalog', metadata: { [LogKey.PATH]: '/katalog.json' }, error });
+    services.logger.error({ message: 'Catalog: stock lookup failed, serving build catalog', metadata: { [LogKey.PATH]: '/catalog.json' }, error });
   }
   const body = JSON.stringify(catalog);
   const tag = await etag(body);

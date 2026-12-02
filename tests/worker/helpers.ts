@@ -61,8 +61,8 @@ export function assets(catalog: Catalog = CATALOG, config: ShopConfig = CONFIG):
   return {
     async fetch(input) {
       const path = new URL(typeof input === 'string' ? input : input.url).pathname;
-      if (path === '/katalog.json') return Response.json(catalog);
-      if (path === '/konfiguracja-sklepu.json') return Response.json(config);
+      if (path === '/catalog.json') return Response.json(catalog);
+      if (path === '/shop-config.json') return Response.json(config);
       return new Response('static', { status: 200 });
     },
   };

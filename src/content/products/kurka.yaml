@@ -1,0 +1,15 @@
+name: "Pastelowa kurka"
+status: available
+category: wosk-sojowy
+# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
+stock: 5
+shortDescription: "Pastelowo-różowa świeca sojowa w kształcie kurki. Nie znosi jajek, ale całkiem nieźle prezentuje się na stole."
+description: |-
+  Pastelowa kurka - nie znosi jajek, ale za to całkiem nieźle prezentuje się na stole. Świetna na wiosenny stół, do pokoju dziecka albo jako drobny upominek.
+
+  Wykonana z wosku sojowego.
+images:
+  - image: ../../assets/products/kurka.webp
+    alt: "Pastelowo-różowa świeca w kształcie kurki na okrągłym ceramicznym talerzyku, w tle wazon z suszonymi kwiatami"
+details:
+  wax: soy

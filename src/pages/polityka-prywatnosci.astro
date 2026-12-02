@@ -6,12 +6,12 @@
  */
 import LegalDoc from '../components/LegalDoc.astro';
 import { brand, legal } from '../i18n/pl';
-import { ustawienia } from '../lib/shop';
+import { settings } from '../lib/shop';
 import { SITE_URL } from '../lib/site';
 
-const u = await ustawienia();
-const s = u.sprzedawca;
-const email = u.email ?? '';
+const shopSettings = await settings();
+const s = shopSettings.seller;
+const email = shopSettings.email ?? '';
 const host = new URL(SITE_URL).host;
 
 const toc = [
@@ -29,7 +29,7 @@ const toc = [
 ] as const;
 
 const summary = [
-  `Administratorem Twoich danych jest ${s.nazwa} (${brand.name}). Kontakt: ${email}.`,
+  `Administratorem Twoich danych jest ${s.name} (${brand.name}). Kontakt: ${email}.`,
   'Zbieram tylko dane potrzebne do realizacji zamówienia: imię i nazwisko, e-mail, telefon i wybrany paczkomat.',
   'Dane trafiają tylko do firm, które pomagają zrealizować zamówienie: płatności (HotPay), dostawa (InPost), e-maile i hosting.',
   'Nie używam plików cookie reklamowych ani analitycznych i nie wysyłam newslettera.',
@@ -39,7 +39,7 @@ const summary = [
 <LegalDoc title={legal.privacy} description={legal.privacyDescription} {toc} {summary}>
   <section id="administrator">
     <h2>1. Administrator danych</h2>
-    <p>Administratorem Twoich danych osobowych jest <strong>{s.nazwa}</strong>, adres: {s.adres}, prowadząca działalność nierejestrowaną - sklep {brand.name} działający pod adresem {host} (dalej: „Administrator”).</p>
+    <p>Administratorem Twoich danych osobowych jest <strong>{s.name}</strong>, adres: {s.address}, prowadząca działalność nierejestrowaną - sklep {brand.name} działający pod adresem {host} (dalej: „Administrator”).</p>
     <p>We wszystkich sprawach dotyczących danych osobowych możesz pisać na adres <a href={`mailto:${email}`}>{email}</a> lub pocztą na adres podany wyżej. Administrator nie wyznaczył inspektora ochrony danych.</p>
   </section>
 

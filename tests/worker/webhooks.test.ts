@@ -28,7 +28,7 @@ async function placeOrder(env: TestEnv, ip = '203.0.113.10') {
   const res = await call(env, '/api/orders', { method: 'POST', body: JSON.stringify(ORDER_BODY), headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip } });
   const { orderId, number } = await res.json();
   const total = n(env, 'SELECT total AS n FROM orders WHERE id = ?', orderId);
-  return { orderId, number, kwota: (total / 100).toFixed(2) };
+  return { orderId, number, amount: (total / 100).toFixed(2) };
 }
 
 let con: ReturnType<typeof captureConsole>;
@@ -41,12 +41,12 @@ afterEach(() => {
 
 test('W1: podrobione powiadomienia o znanym zamówieniu nie zmieniają w D1 niczego', async () => {
   const env = testEnv(HOTPAY_ENV);
-  const { orderId, kwota } = await placeOrder(env);
+  const { orderId, amount } = await placeOrder(env);
   const before = n(env, 'SELECT total_changes() AS n');
   const forged = [
     JSON.stringify({ ID_ZAMOWIENIA: orderId, junk: 'x'.repeat(7000) }),
-    await hotpayNotification({ KWOTA: kwota, ID_PLATNOSCI: 'HP-1', ID_ZAMOWIENIA: orderId, STATUS: 'SUCCESS' }, { hash: 'zly' }),
-    await hotpayNotification({ KWOTA: kwota, ID_PLATNOSCI: 'HP-1', ID_ZAMOWIENIA: orderId, STATUS: 'SUCCESS' }, { secret: 'obca-usluga' }),
+    await hotpayNotification({ KWOTA: amount, ID_PLATNOSCI: 'HP-1', ID_ZAMOWIENIA: orderId, STATUS: 'SUCCESS' }, { hash: 'zly' }),
+    await hotpayNotification({ KWOTA: amount, ID_PLATNOSCI: 'HP-1', ID_ZAMOWIENIA: orderId, STATUS: 'SUCCESS' }, { secret: 'obca-usluga' }),
   ];
   for (let i = 0; i < 10; i++) for (const body of forged) assert.equal((await webhook(env, body)).status, 400);
   assert.equal(n(env, 'SELECT total_changes() AS n'), before, 'zero zapisów w jakiejkolwiek tabeli');
@@ -54,8 +54,8 @@ test('W1: podrobione powiadomienia o znanym zamówieniu nie zmieniają w D1 nicz
 
 test('W2: to samo podpisane powiadomienie 50× → jeden wiersz z licznikiem, jedno opłacenie, bez wpisów w dzienniku', async () => {
   const env = testEnv(HOTPAY_ENV);
-  const { orderId, kwota } = await placeOrder(env);
-  const fields = { KWOTA: kwota, ID_PLATNOSCI: 'HP-1', ID_ZAMOWIENIA: orderId, STATUS: 'SUCCESS' };
+  const { orderId, amount } = await placeOrder(env);
+  const fields = { KWOTA: amount, ID_PLATNOSCI: 'HP-1', ID_ZAMOWIENIA: orderId, STATUS: 'SUCCESS' };
   for (let i = 0; i < 50; i++) assert.equal((await webhook(env, await hotpayNotification(fields))).status, 200);
   assert.equal(n(env, 'SELECT COUNT(*) AS n FROM webhook_events WHERE order_id = ?', orderId), 1);
   assert.equal(n(env, 'SELECT repeat_count AS n FROM webhook_events WHERE order_id = ?', orderId), 50);
@@ -67,7 +67,7 @@ test('W2: to samo podpisane powiadomienie 50× → jeden wiersz z licznikiem, je
 test('W3: ERROR przetwarzany ponownie najwyżej co 60 s i najwyżej kilka razy; potem 200 i alarm w logach', async () => {
   const env = testEnv(HOTPAY_ENV);
   const { orderId } = await placeOrder(env);
-  const wrong = await hotpayNotification({ KWOTA: '1.00', ID_PLATNOSCI: 'HP-2', ID_ZAMOWIENIA: orderId, STATUS: 'SUCCESS' }); // zła kwota → ERROR
+  const wrong = await hotpayNotification({ KWOTA: '1.00', ID_PLATNOSCI: 'HP-2', ID_ZAMOWIENIA: orderId, STATUS: 'SUCCESS' }); // zła amount → ERROR
   const mismatches = () => n(env, 'SELECT COUNT(*) AS n FROM order_events WHERE order_id = ? AND type = ?', orderId, OrderEvent.PAYMENT_AMOUNT_MISMATCH);
 
   assert.equal((await webhook(env, wrong)).status, 400);
@@ -89,8 +89,8 @@ test('W3: ERROR przetwarzany ponownie najwyżej co 60 s i najwyżej kilka razy; 
 
 test('W3b: udane ponowienie po ERROR zmienia wynik zapisanego powiadomienia na ACCEPTED', async () => {
   const env = testEnv(HOTPAY_ENV);
-  const { orderId, kwota } = await placeOrder(env);
-  const good = await hotpayNotification({ KWOTA: kwota, ID_PLATNOSCI: 'HP-3', ID_ZAMOWIENIA: orderId, STATUS: 'SUCCESS' });
+  const { orderId, amount } = await placeOrder(env);
+  const good = await hotpayNotification({ KWOTA: amount, ID_PLATNOSCI: 'HP-3', ID_ZAMOWIENIA: orderId, STATUS: 'SUCCESS' });
   // Stan po chwilowej awarii przy pierwszym dostarczeniu: wiersz z tym kluczem i wynikiem ERROR sprzed 2 min.
   env.DB.raw
     .prepare(`INSERT INTO webhook_events (received_at, provider, order_id, payment_reference, signature_valid, outcome, correlation_id, raw_payload, dedupe_key, last_received_at)
@@ -104,13 +104,13 @@ test('W3b: udane ponowienie po ERROR zmienia wynik zapisanego powiadomienia na A
 
 test('W4: limit różnych powiadomień na zamówienie; wpłata ponad limitem i tak opłaca zamówienie', async () => {
   const env = testEnv(HOTPAY_ENV);
-  const { orderId, kwota } = await placeOrder(env);
+  const { orderId, amount } = await placeOrder(env);
   for (let i = 0; i < MAX_WEBHOOK_ROWS_PER_ORDER + 5; i++) {
-    const pending = await hotpayNotification({ KWOTA: kwota, ID_PLATNOSCI: `HP-P${i}`, ID_ZAMOWIENIA: orderId, STATUS: 'PENDING' });
+    const pending = await hotpayNotification({ KWOTA: amount, ID_PLATNOSCI: `HP-P${i}`, ID_ZAMOWIENIA: orderId, STATUS: 'PENDING' });
     assert.equal((await webhook(env, pending)).status, 200);
   }
   assert.equal(n(env, 'SELECT COUNT(*) AS n FROM webhook_events WHERE order_id = ?', orderId), MAX_WEBHOOK_ROWS_PER_ORDER);
-  assert.equal((await webhook(env, await hotpayNotification({ KWOTA: kwota, ID_PLATNOSCI: 'HP-OK', ID_ZAMOWIENIA: orderId, STATUS: 'SUCCESS' }))).status, 200);
+  assert.equal((await webhook(env, await hotpayNotification({ KWOTA: amount, ID_PLATNOSCI: 'HP-OK', ID_ZAMOWIENIA: orderId, STATUS: 'SUCCESS' }))).status, 200);
   assert.equal(n(env, "SELECT COUNT(*) AS n FROM orders WHERE id = ? AND status = 'PAID'", orderId), 1, 'wpłata przetworzona mimo limitu zapisu');
   assert.equal(n(env, "SELECT sold AS n FROM product_sales WHERE product_id = 'roza'"), 1);
   assert.ok(con.logs.some((l) => l.message === 'Webhook not stored: per-order limit reached'));

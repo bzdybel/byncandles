@@ -1,0 +1,15 @@
+name: "Budda"
+status: available
+category: wosk-sojowy
+# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
+stock: 5
+shortDescription: "Świeca w kształcie medytującego Buddy, inspirowana duchowością Dalekiej Azji. Z wosku sojowego i pszczelego, w błękicie lub bieli."
+description: |-
+  Spokój zamknięty w formie. Ręcznie tworzone świece inspirowane duchowością Dalekiej Azji - dla wnętrz, w których liczy się równowaga i harmonia.
+
+  Wykonane z wosku sojowego i pszczelego. Dostępne w kolorze szaroniebieskim i białym - kolor wybierasz, wpisując go w uwagach do zamówienia.
+images:
+  - image: ../../assets/products/buddy-niebieski-bialy.webp
+    alt: "Dwie świece w kształcie medytującego Buddy, szaroniebieska i biała, obok czarnej figurki słonia"
+details:
+  wax: soyBeeswax

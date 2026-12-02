@@ -1,0 +1,16 @@
+name: "Zapach Jesieni - zielone szkło"
+status: available
+category: wosk-sojowy
+# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
+stock: 5
+shortDescription: "Świeca sojowa w zielonym ryflowanym szkle z pokrywką, z suszoną pomarańczą, cynamonem i goździkami. Korzenny, ciepły zapach jesieni."
+description: |-
+  „Zapach Jesieni” w butelkowozielonym, ryflowanym szkle z pokrywką - ciepłe połączenie korzennych przypraw, domowego ciasta i delikatnych nut pomarańczy.
+
+  Wykonana własnoręcznie z naturalnego wosku sojowego, udekorowana suszoną pomarańczą, laskami cynamonu i goździkami. Po wypaleniu szkło z pokrywką posłuży jako pojemnik na drobiazgi.
+images:
+  - image: ../../assets/products/zapach-jesieni-zielone-szklo.webp
+    alt: "Świeca sojowa w zielonym, ryflowanym szklanym pojemniku z uchyloną pokrywką, z suszoną pomarańczą, cynamonem i goździkami"
+details:
+  wax: soy
+  container: "Ryflowane szkło zielone z pokrywką"

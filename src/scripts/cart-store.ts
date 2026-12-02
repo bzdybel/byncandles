@@ -3,7 +3,7 @@
  * Logika cen: src/lib/pricing.ts. Widok: src/scripts/cart-ui.ts.
  *
  * Wielu klientów naraz: koszyk każdego klienta żyje tylko w jego przeglądarce (serwer niczego nie trzyma),
- * a ceny i stany są uzgadniane z /katalog.json (statyczny, buforowany na CDN). Ostateczną weryfikację
+ * a ceny i stany są uzgadniane z /catalog.json (statyczny, buforowany na CDN). Ostateczną weryfikację
  * i atomową rezerwację stanu robi serwer przy tworzeniu zamówienia.
  */
 import type { CartLine, ShopConfig } from '../lib/pricing.ts';
@@ -94,13 +94,13 @@ export function reconcile(items: CartItem[], catalog: Catalog): { items: CartIte
   return { items: next, changed };
 }
 
-/** Uzgadnia koszyk z /katalog.json (najwyżej raz na minutę na kartę, chyba że `force`). */
+/** Uzgadnia koszyk z /catalog.json (najwyżej raz na minutę na kartę, chyba że `force`). */
 export async function sync(force = false): Promise<void> {
   if (read().length === 0) return;
   try {
     const last = Number(sessionStorage.getItem(SYNC_KEY) ?? 0);
     if (!force && Date.now() - last < SYNC_TTL_MS) return;
-    const res = await fetch('/katalog.json', { cache: 'no-cache' }); // walidacja ETag → zwykle 304
+    const res = await fetch('/catalog.json', { cache: 'no-cache' }); // walidacja ETag → zwykle 304
     if (!res.ok) return;
     const result = reconcile(read(), (await res.json()) as Catalog);
     sessionStorage.setItem(SYNC_KEY, String(Date.now()));

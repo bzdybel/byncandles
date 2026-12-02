@@ -1,7 +1,7 @@
 /** Treść e-maili - czyste funkcje (teksty z src/i18n/pl.ts → `emails`). */
 import { cart, emails as t } from '../../src/i18n/pl.ts';
 import { fill } from '../../src/lib/i18n.ts';
-import { formatGrosze } from '../../src/lib/money.ts';
+import { formatMinor } from '../../src/lib/money.ts';
 import type { Order, OrderItem } from '../domain/order.ts';
 
 /** Część wspólna: pozycje, rabat, dostawa, suma, prezent, uwagi. */
@@ -9,10 +9,10 @@ function summary(order: Order, items: OrderItem[]): string[] {
   return [
     fill(t.number, { number: order.number }),
     '',
-    ...items.map((i) => fill(t.line, { name: i.name, qty: i.quantity, price: formatGrosze(i.unitPrice * i.quantity) })),
-    ...(order.discount ? [fill(t.discount, { price: formatGrosze(order.discount) })] : []),
-    fill(t.shipping, { locker: order.deliveryPointId, price: order.deliveryCost ? formatGrosze(order.deliveryCost) : cart.free }),
-    fill(t.total, { price: formatGrosze(order.total) }),
+    ...items.map((i) => fill(t.line, { name: i.name, qty: i.quantity, price: formatMinor(i.unitPrice * i.quantity) })),
+    ...(order.discount ? [fill(t.discount, { price: formatMinor(order.discount) })] : []),
+    fill(t.shipping, { locker: order.deliveryPointId, price: order.deliveryCost ? formatMinor(order.deliveryCost) : cart.free }),
+    fill(t.total, { price: formatMinor(order.total) }),
     ...(order.gift ? [t.gift] : []),
     ...(order.notes ? [fill(t.notes, { notes: order.notes })] : []),
   ];
@@ -51,7 +51,7 @@ export function shopNotification(
   opts: { shipment: ShipmentOutcome; paidLate: boolean; customerEmailSent: boolean; adminUrl: string },
 ) {
   return {
-    subject: fill(t.shopSubject, { number: order.number, total: formatGrosze(order.total) }),
+    subject: fill(t.shopSubject, { number: order.number, total: formatMinor(order.total) }),
     text: [
       ...(opts.paidLate ? [t.shopLate, ''] : []),
       ...(opts.customerEmailSent ? [] : [t.shopCustomerEmailFailed, '']),

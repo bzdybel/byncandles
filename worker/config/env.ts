@@ -59,7 +59,7 @@ export interface Env {
 
   /** Cloudflare Rate Limiting (wrangler.jsonc → ratelimits). Brak wiązania = bez limitu (np. testy). */
   RATE_LIMITER?: RateLimiter;
-  /** Łagodniejszy limit dla odczytów (/katalog.json, status zamówienia). */
+  /** Łagodniejszy limit dla odczytów (/catalog.json, status zamówienia). */
   READ_LIMITER?: RateLimiter;
   /**
    * Nieudane logowania hasłem do panelu, per źródło (IPv4 / IPv6 /56). Liczone tylko po błędnym haśle, więc poprawne

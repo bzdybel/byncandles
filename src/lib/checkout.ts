@@ -8,7 +8,7 @@
 import * as z from 'zod/mini';
 import type { cart, checkout } from '../i18n/pl.ts';
 import { fill } from './i18n.ts';
-import { formatGrosze } from './money.ts';
+import { formatMinor } from './money.ts';
 import type { Totals } from './pricing.ts';
 
 /** Liberalnie: spacje, myślniki, nawiasy i prefiks +48/0048 są dozwolone. */
@@ -81,10 +81,10 @@ export interface SummaryLine { name: string; qty: number; price: number }
 export function summaryText(lines: SummaryLine[], totals: Totals, form: OrderForm, t: SummaryTexts): string {
   return [
     t.text.header,
-    ...lines.map((l) => fill(t.text.line, { name: l.name, qty: l.qty, price: formatGrosze(l.price * l.qty) })),
-    ...(totals.discount ? [fill(t.text.discount, { price: formatGrosze(totals.discount) })] : []),
-    fill(t.text.shipping, { locker: normalizeLocker(form.locker), price: totals.shipping ? formatGrosze(totals.shipping) : t.free }),
-    fill(t.text.total, { price: formatGrosze(totals.total) }),
+    ...lines.map((l) => fill(t.text.line, { name: l.name, qty: l.qty, price: formatMinor(l.price * l.qty) })),
+    ...(totals.discount ? [fill(t.text.discount, { price: formatMinor(totals.discount) })] : []),
+    fill(t.text.shipping, { locker: normalizeLocker(form.locker), price: totals.shipping ? formatMinor(totals.shipping) : t.free }),
+    fill(t.text.total, { price: formatMinor(totals.total) }),
     '',
     `${form.name.trim()} · ${form.email.trim()} · ${normalizePhone(form.phone)}`,
     ...(form.gift ? [t.text.gift] : []),

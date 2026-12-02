@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { promoDiscount, totals } from '../src/lib/pricing.ts';
-import { formatGrosze, toGrosze } from '../src/lib/money.ts';
+import { formatMinor, toMinor } from '../src/lib/money.ts';
 import { fill, plural } from '../src/lib/i18n.ts';
 
 const cfg = { shipping: 1499, freeFrom: 15000, promo2plus1: true };
@@ -26,9 +26,9 @@ test('sumy: dostawa, darmowa dostawa po rabacie, pusty koszyk', () => {
 });
 
 test('kwoty: grosze bez błędów zmiennoprzecinkowych', () => {
-  assert.equal(toGrosze(19.99), 1999);
-  assert.equal(toGrosze(0.1 + 0.2), 30);
-  assert.equal(formatGrosze(1999).replace(/\s/g, ' '), '19,99 zł');
+  assert.equal(toMinor(19.99), 1999);
+  assert.equal(toMinor(0.1 + 0.2), 30);
+  assert.equal(formatMinor(1999).replace(/\s/g, ' '), '19,99 zł');
 });
 
 test('i18n: zmienne i odmiana', () => {

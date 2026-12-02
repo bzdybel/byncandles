@@ -1,10 +1,10 @@
 ---
 import Base from '../layouts/Base.astro';
 import { common, contact } from '../i18n/pl';
-import { ustawienia } from '../lib/shop';
+import { settings } from '../lib/shop';
 import { SITE, SITE_URL } from '../lib/site';
 
-const { email, sprzedawca: s } = await ustawienia();
+const { email, seller: s } = await settings();
 const jsonLd = { '@type': 'ContactPage', url: `${SITE_URL}/kontakt/`, about: { '@id': `${SITE_URL}/#organization` } };
 ---
 <Base title={contact.metaTitle} description={contact.metaDescription} jsonLd={jsonLd}>
@@ -30,8 +30,8 @@ const jsonLd = { '@type': 'ContactPage', url: `${SITE_URL}/kontakt/`, about: { '
 
       <h2 class="h3">{contact.sellerTitle}</h2>
       <address class="seller">
-        {s.nazwa}<br />
-        {s.adres}<br />
+        {s.name}<br />
+        {s.address}<br />
         {contact.sellerUnregistered}
       </address>
       <p class="t-small">{contact.returnsBefore}<a href="/dostawa-i-zwroty/#zwroty">{contact.returnsLink}</a>.</p>

@@ -16,7 +16,7 @@ type TestEnv = ReturnType<typeof testEnv>;
 const call = (env: TestEnv, path: string, init: RequestInit = {}) => worker.fetch(new Request(`${ORIGIN}${path}`, init), env, ctx);
 const post = (env: TestEnv, body: unknown, ip: string) =>
   call(env, '/api/orders', { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip } });
-const stockOf = async (env: TestEnv, id: string) => ((await (await call(env, '/katalog.json')).json()) as Record<string, [string, number, number]>)[id]?.[2] ?? 0;
+const stockOf = async (env: TestEnv, id: string) => ((await (await call(env, '/catalog.json')).json()) as Record<string, [string, number, number]>)[id]?.[2] ?? 0;
 const one = <T>(env: TestEnv, sql: string, ...p: Array<string | number>) => env.DB.raw.prepare(sql).get(...p) as T;
 
 /** Katalog z dużym stanem - testy limitów klienta nie trafiają na brak sztuk. */

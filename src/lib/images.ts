@@ -1,35 +1,35 @@
-/** Zdjęcia z feedu @by_n.candles (prawa autorskie: by N. candles). Opisy alt: `images` w src/i18n/pl.ts. */
+/** Photos from the @by_n.candles feed (copyright: by N. candles). Alt texts: `images` in src/i18n/pl.ts. */
 import type { ImageMetadata } from 'astro';
 import { images as alt } from '../i18n/pl.ts';
-import roze from '../assets/site/swiece-sojowe-roze-pudrowe.webp';
-import muszle from '../assets/site/swiece-muszle-sojowe.webp';
-import rozaWrzosowa from '../assets/site/swieca-roza-wrzosowa.webp';
-import krowki from '../assets/site/swiece-krowki-highland.webp';
-import pszczeli from '../assets/site/swiece-wosk-pszczeli-budda-buldog.webp';
-import misie from '../assets/site/swiece-misie-rozowy-bialy.webp';
-import kurka from '../assets/site/swieca-kurka-rozowa.webp';
-import buldog from '../assets/site/swieca-buldog-francuski.webp';
-import wSzkle from '../assets/site/swieca-w-szkle-pomarancza-cynamon.webp';
-import procesKnot from '../assets/site/proces-knot-swiecy.webp';
-import procesZapach from '../assets/site/proces-olejek-zapachowy.webp';
-import procesOdlewanie from '../assets/site/proces-odlewanie-wosku.webp';
-import prezentZielona from '../assets/site/swieca-zielone-szklo-pomarancza-cynamon.webp';
-import prezentAlpaka from '../assets/site/prezent-alpaka-zapakowana.webp';
-import moai from '../assets/site/swieca-moai.webp';
-import czaszka from '../assets/site/swieca-rozowa-czaszka.webp';
-import krowaMech from '../assets/site/swieca-krowa-w-mchu.webp';
-import dawid from '../assets/site/swieca-dawid-popiersie.webp';
-import alpaki from '../assets/site/swiece-alpaki-plot.webp';
-import lawenda from '../assets/site/swiece-lawenda-ksiazka.webp';
-import buddy from '../assets/site/swiece-buddy-slon.webp';
-import cytryna from '../assets/site/swieca-cytryna.webp';
+import roses from '../assets/site/soy-candles-powder-roses.webp';
+import shells from '../assets/site/soy-candles-shells.webp';
+import heatherRose from '../assets/site/candle-heather-rose.webp';
+import highlandCows from '../assets/site/candles-highland-cows.webp';
+import beeswax from '../assets/site/beeswax-candles-buddha-bulldog.webp';
+import teddyBears from '../assets/site/candles-teddy-bears-pink-white.webp';
+import hen from '../assets/site/candle-pink-hen.webp';
+import bulldog from '../assets/site/candle-french-bulldog.webp';
+import inGlass from '../assets/site/candle-in-glass-orange-cinnamon.webp';
+import processWick from '../assets/site/process-candle-wick.webp';
+import processScent from '../assets/site/process-fragrance-oil.webp';
+import processPouring from '../assets/site/process-pouring-wax.webp';
+import giftGreenGlass from '../assets/site/candle-green-glass-orange-cinnamon.webp';
+import giftAlpaca from '../assets/site/gift-wrapped-alpaca.webp';
+import moai from '../assets/site/candle-moai.webp';
+import skull from '../assets/site/candle-pink-skull.webp';
+import cowInMoss from '../assets/site/candle-cow-in-moss.webp';
+import david from '../assets/site/candle-david-bust.webp';
+import alpacas from '../assets/site/candles-alpacas-fence.webp';
+import lavender from '../assets/site/candles-lavender-book.webp';
+import buddha from '../assets/site/candles-buddha-elephant.webp';
+import lemon from '../assets/site/candle-lemon.webp';
 
 export interface SiteImage { src: ImageMetadata; alt: string }
 
 const sources = {
-  roze, muszle, rozaWrzosowa, krowki, pszczeli, misie, kurka, buldog, wSzkle,
-  procesKnot, procesZapach, procesOdlewanie, prezentZielona, prezentAlpaka, moai, czaszka,
-  krowaMech, dawid, alpaki, lawenda, buddy, cytryna,
+  roses, shells, heatherRose, highlandCows, beeswax, teddyBears, hen, bulldog, inGlass,
+  processWick, processScent, processPouring, giftGreenGlass, giftAlpaca, moai, skull,
+  cowInMoss, david, alpacas, lavender, buddha, lemon,
 } satisfies Record<keyof typeof alt, ImageMetadata>;
 
 export const IMG = Object.fromEntries(

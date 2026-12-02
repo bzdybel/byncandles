@@ -6,22 +6,22 @@ import ProductGrid from '../components/ProductGrid.astro';
 import { brand, common, home } from '../i18n/pl';
 import { IMG } from '../lib/images';
 import { SHARE } from '../lib/media';
-import { produktyPubliczne } from '../lib/shop';
+import { publicProducts } from '../lib/shop';
 import { SITE, SITE_URL } from '../lib/site';
 
-const wszystkie = await produktyPubliczne();
-const wyroznione = wszystkie.filter((p) => p.data.wyrozniony);
-const polecane = (wyroznione.length ? wyroznione : wszystkie).slice(0, 4);
+const allProducts = await publicProducts();
+const featured = allProducts.filter((p) => p.data.featured);
+const highlighted = (featured.length ? featured : allProducts).slice(0, 4);
 
 // Górny rząd mozaiki (3 zdjęcia) jest widoczny bez przewijania na ekranach od ~1080 px wysokości - bez lazy-load.
-// Zdjęcia na stronie nie powinny się powtarzać (także ze stopką). 4 najlepsze prace - same zdjęcia, bez podpisów (asortyment i opisy są w sklepie).
-const prace = (['wSzkle', 'krowki', 'muszle', 'buldog'] as const).map((key) => IMG[key]);
-const proces = [IMG.procesKnot, IMG.procesZapach, IMG.procesOdlewanie];
+// Zdjęcia na stronie nie powinny się powtarzać (także ze stopką). 4 najlepsze works - same zdjęcia, bez podpisów (asortyment i opisy są w sklepie).
+const works = (['inGlass', 'highlandCows', 'shells', 'bulldog'] as const).map((key) => IMG[key]);
+const processImages = [IMG.processWick, IMG.processScent, IMG.processPouring];
 // Sekcja „Jak powstają świece” chwilowo ukryta - zmień na true, żeby ją przywrócić.
-const pokazProces = false;
+const showProcess = false;
 
 // Obrazek do udostępniania (Facebook, Messenger, WhatsApp) - zdjęcie z hero
-const ogImage = new URL((await getImage({ src: IMG.roze.src, ...SHARE })).src, SITE_URL).href;
+const ogImage = new URL((await getImage({ src: IMG.roses.src, ...SHARE })).src, SITE_URL).href;
 
 const jsonLd = [
   { '@type': 'Organization', '@id': `${SITE_URL}/#organization`, name: brand.name, url: SITE_URL, image: ogImage, sameAs: [SITE.instagram], founder: { '@type': 'Person', name: brand.author } },
@@ -45,25 +45,25 @@ const jsonLd = [
       </div>
       <div class="hero-img">
         <div class="frame frame--arch frame--portrait" data-parallax>
-          <Img {...IMG.roze} widths={[420, 640, 860, 1100]} sizes="(min-width: 56rem) 40vw, 92vw" eager />
+          <Img {...IMG.roses} widths={[420, 640, 860, 1100]} sizes="(min-width: 56rem) 40vw, 92vw" eager />
         </div>
       </div>
     </div>
   </section>
 
   <!-- 1. Wiodąca sekcja: wybrane świece ze sklepu, a dopóki ich brak - mozaika prac (1 duże zdjęcie + 3 mniejsze + kafel z tytułem) -->
-  {polecane.length > 0 ? (
+  {highlighted.length > 0 ? (
     <section class="container section" aria-labelledby="featured">
       <div class="section-head" data-reveal>
         <h2 id="featured" data-reveal-item>{home.featured}</h2>
         <a class="link-arrow" href="/sklep/"><span>{home.featuredMore}</span></a>
       </div>
-      <ProductGrid produkty={polecane} />
+      <ProductGrid products={highlighted} />
     </section>
   ) : (
     <section class="container section" aria-labelledby="studio">
       <ul class="gallery" role="list" data-reveal>
-        {prace.map((img, i) => (
+        {works.map((img, i) => (
           <li class:list={['frame', { 'is-lead': i === 0 }]} style={`--i: ${i}`} data-reveal-item>
             <Img {...img} widths={i === 0 ? [640, 960, 1280] : [360, 560, 760]} sizes={i === 0 ? '(min-width: 56rem) 48vw, 92vw' : '(min-width: 56rem) 23vw, 46vw'} noLazy={i < 3} />
           </li>
@@ -77,13 +77,13 @@ const jsonLd = [
   )}
 
   <!-- 2. Proces (chwilowo ukryty) -->
-  {pokazProces && <section class="container section center-head" aria-labelledby="process">
+  {showProcess && <section class="container section center-head" aria-labelledby="process">
     <h2 id="process">{home.processTitle} <em>{home.processTitleEm}</em></h2>
     <ol class="steps" role="list" data-reveal>
       {home.processSteps.map((k, i) => (
         <li style={`--i: ${i}`} data-reveal-item>
           <div class="frame step-img">
-            <Img {...proces[i]} widths={[320, 480, 640]} sizes="(min-width: 56rem) 28vw, (min-width: 36rem) 45vw, 88vw" />
+            <Img {...processImages[i]} widths={[320, 480, 640]} sizes="(min-width: 56rem) 28vw, (min-width: 36rem) 45vw, 88vw" />
           </div>
           <span class="num" aria-hidden="true">0{i + 1}</span>
           <h3>{k.title}</h3>
@@ -97,7 +97,7 @@ const jsonLd = [
   <section class="band--sand" aria-labelledby="materials">
     <div class="container section split" style="--split: 1fr 1.1fr" data-reveal>
       <div class="frame frame--portrait matted" data-reveal-item data-parallax>
-        <Img {...IMG.cytryna} widths={[400, 640, 900]} sizes="(min-width: 56rem) 40vw, 92vw" />
+        <Img {...IMG.lemon} widths={[400, 640, 900]} sizes="(min-width: 56rem) 40vw, 92vw" />
       </div>
       <div>
         <h2 id="materials" style="--i: 1" data-reveal-item>{home.materialsTitle} <em>{home.materialsTitleEm}</em></h2>
@@ -122,7 +122,7 @@ const jsonLd = [
       </div>
     </div>
     <div class="frame gift-img" style="--i: 1" data-reveal-item>
-      <Img {...IMG.prezentZielona} widths={[480, 640, 810]} sizes="(min-width: 56rem) 46vw, 92vw" />
+      <Img {...IMG.giftGreenGlass} widths={[480, 640, 810]} sizes="(min-width: 56rem) 46vw, 92vw" />
     </div>
   </section>
 </Base>

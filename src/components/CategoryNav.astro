@@ -1,12 +1,12 @@
 ---
 import { shop } from '../i18n/pl';
-import { urlKategorii, type Kategoria } from '../lib/shop';
-interface Props { kategorie: Kategoria[] }
-const { kategorie } = Astro.props;
+import { categoryUrl, type Category } from '../lib/shop';
+interface Props { categories: Category[] }
+const { categories } = Astro.props;
 const path = Astro.url.pathname;
-const links = [{ href: '/sklep/', label: shop.all }, ...kategorie.map((k) => ({ href: urlKategorii(k), label: k.data.nazwa }))];
+const links = [{ href: '/sklep/', label: shop.all }, ...categories.map((k) => ({ href: categoryUrl(k), label: k.data.name }))];
 ---
-{kategorie.length > 1 && (
+{categories.length > 1 && (
   <nav aria-label={shop.categories}>
     <ul>{links.map((l) => <li><a href={l.href} aria-current={path === l.href ? 'page' : undefined}>{l.label}</a></li>)}</ul>
   </nav>

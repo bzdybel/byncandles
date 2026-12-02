@@ -1,0 +1,13 @@
+name: "Różowa krowa Highland"
+status: available
+category: wosk-sojowy
+# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
+stock: 5
+shortDescription: "Duża, różowa świeca w kształcie szkockiej krowy Highland z długą, falowaną grzywką i rogami. Dekoracja z charakterem."
+description: |-
+  Szkocka krowa w wersji pink - z długą, falowaną grzywką, rogami i kudłatą sierścią odwzorowaną w każdym detalu. Większa od naszych małych krówek, więc sama w sobie jest dekoracją.
+
+  Ręcznie odlewana świeca, która nie stoi tylko na półce - staje się tematem rozmów.
+images:
+  - image: ../../assets/products/krowa-highland-rozowa-mech.webp
+    alt: "Różowa świeca w kształcie głowy i tułowia krowy Highland z rogami, ustawiona na zielonym mchu"

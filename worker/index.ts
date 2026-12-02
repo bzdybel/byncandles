@@ -1,6 +1,6 @@
 /**
  * Worker sklepu: API zamówień i płatności. Strona pozostaje statyczna - Worker dostaje tylko ścieżki
- * z `assets.run_worker_first` w wrangler.jsonc (/api/*, /katalog.json); resztę Cloudflare serwuje z CDN.
+ * z `assets.run_worker_first` w wrangler.jsonc (/api/*, /catalog.json); resztę Cloudflare serwuje z CDN.
  *
  * Każde żądanie: correlationId (nagłówek `correlation-id` z żądania albo nowy UUID; zwracany w odpowiedzi
  * i w treści błędów) → limit żądań / autoryzacja (wg trasy) → handler → centralna obsługa błędów → log.
@@ -47,7 +47,7 @@ interface Route {
 }
 
 const ROUTES: Route[] = [
-  { method: 'GET', pattern: /^\/katalog\.json$/, handler: CatalogHandler, quiet: true, rateLimit: { kind: 'read', key: 'catalog' } },
+  { method: 'GET', pattern: /^\/catalog\.json$/, handler: CatalogHandler, quiet: true, rateLimit: { kind: 'read', key: 'catalog' } },
   { method: 'POST', pattern: /^\/api\/orders\/?$/, handler: CreateOrderHandler, rateLimit: { kind: 'write', key: 'orders' } },
   { method: 'GET', pattern: /^\/api\/orders\/(?<id>[^/]+)\/?$/, handler: OrderStatusHandler, rateLimit: { kind: 'read', key: 'status' } },
   { method: 'POST', pattern: new RegExp(`^${WEBHOOK_PATH}/?$`), handler: PaymentWebhookHandler },
@@ -96,7 +96,7 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const route = ROUTES.find((r) => r.method === request.method && r.pattern.test(url.pathname));
-    // Ścieżka spoza API (np. HEAD /katalog.json) - zwykły plik statyczny.
+    // Ścieżka spoza API (np. HEAD /catalog.json) - zwykły plik statyczny.
     if (!route && !url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
 
     const incoming = request.headers.get(CORRELATION_HEADER);

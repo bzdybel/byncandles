@@ -1,0 +1,16 @@
+name: "Zapach Jesieni - szkło przezroczyste"
+status: available
+category: wosk-sojowy
+# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
+stock: 5
+shortDescription: "Świeca sojowa w ryflowanym szkle z pokrywką, z suszoną pomarańczą i cynamonem. Korzenne przyprawy, domowe ciasto i nuty pomarańczy."
+description: |-
+  „Zapach Jesieni” to ciepłe, otulające połączenie korzennych przypraw, aromatu domowego ciasta i delikatnych nut pomarańczy.
+
+  Wykonana własnoręcznie z naturalnego wosku sojowego, udekorowana suszoną pomarańczą, laskami cynamonu i goździkami. Pięknie wygląda w jesienne wieczory i w przytulnych wnętrzach.
+images:
+  - image: ../../assets/products/zapach-jesieni-szklo.webp
+    alt: "Świeca sojowa w przezroczystym ryflowanym szkle z uchyloną pokrywką, z suszoną pomarańczą, cynamonem i goździkami"
+details:
+  wax: soy
+  container: "Ryflowane szkło przezroczyste z pokrywką"

@@ -132,10 +132,10 @@ test('A8: znając id cudzego zamówienia nie da się go anulować (wymagany ten 
   assert.equal((env.DB.raw.prepare('SELECT status FROM orders WHERE id = ?').get(victim.orderId) as { status: string }).status, 'PAYMENT_PENDING');
 });
 
-test('A9: limit odczytów /katalog.json i statusu zamówienia per IP', async () => {
+test('A9: limit odczytów /catalog.json i statusu zamówienia per IP', async () => {
   const env = testEnv({ READ_LIMITER: rateLimiter(3) });
   const codes = [];
-  for (let i = 0; i < 4; i++) codes.push((await call(env, '/katalog.json', { headers: ip(14) })).status);
+  for (let i = 0; i < 4; i++) codes.push((await call(env, '/catalog.json', { headers: ip(14) })).status);
   assert.deepEqual(codes, [200, 200, 200, 429]);
 });
 

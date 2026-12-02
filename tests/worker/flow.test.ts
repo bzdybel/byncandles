@@ -68,16 +68,16 @@ test('lokalnie (noop): zamówienie → płatność → opłacone, przesyłka, e-
   assert.ok(!JSON.stringify(con.logs).includes('anna@example.pl'), 'adres e-mail klienta nie trafia do logów');
 });
 
-test('katalog: sprzedane i zarezerwowane sztuki znikają z /katalog.json, ETag → 304', async () => {
+test('katalog: sprzedane i zarezerwowane sztuki znikają z /catalog.json, ETag → 304', async () => {
   const env = testEnv();
   const { orderId } = await (await post(env, '/api/orders', { ...ORDER_BODY, items: [{ id: 'roza', qty: 1 }] })).json();
   await call(env, `/api/dev/payments/${orderId}/complete`);
   await post(env, '/api/orders', { ...ORDER_BODY, items: [{ id: 'muszla', qty: 1 }] });
-  const res = await call(env, '/katalog.json');
+  const res = await call(env, '/catalog.json');
   const catalog = await res.json();
   assert.equal(catalog.muszla, undefined, 'zarezerwowana');
   assert.equal(catalog.roza[2], 1, 'jedna sprzedana');
-  const again = await call(env, '/katalog.json', { headers: { 'If-None-Match': res.headers.get('ETag')! } });
+  const again = await call(env, '/catalog.json', { headers: { 'If-None-Match': res.headers.get('ETag')! } });
   assert.equal(again.status, 304);
 });
 
@@ -154,7 +154,7 @@ test('HotPay: odmowa utworzenia płatności → 502, sztuki zwolnione, błąd w 
   assert.equal(detail.order.status, 'FAILED');
   assert.equal(detail.events.at(-1).type, OrderEvent.PAYMENT_REGISTER_FAILED);
   assert.match(JSON.stringify(detail.events.at(-1).data), /Usługa nieaktywna/);
-  assert.ok((await (await call(env, '/katalog.json')).json()).muszla, 'sztuka wraca do sprzedaży');
+  assert.ok((await (await call(env, '/catalog.json')).json()).muszla, 'sztuka wraca do sprzedaży');
 });
 
 async function hotpayOrder(env: TestEnv) {

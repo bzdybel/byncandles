@@ -1,36 +1,36 @@
-/** Dane strukturalne schema.org (JSON-LD) - budowane w jednym miejscu, strony tylko je osadzają. */
+/** schema.org structured data (JSON-LD) - built in one place, pages only embed it. */
 import { brand } from '../i18n/pl.ts';
-import { toGrosze } from './money.ts';
-import { cenaAktualna, dostepnoscSchema, urlProduktu, type Kategoria, type Produkt, type Ustawienia } from './shop.ts';
+import { toMinor } from './money.ts';
+import { currentPrice, schemaAvailability, productUrl, type Category, type Product, type Settings } from './shop.ts';
 import { SITE_URL } from './site.ts';
 
 const RETURN_DAYS = 14;
-const money = (zl: number) => (toGrosze(zl) / 100).toFixed(2);
+const money = (pln: number) => (toMinor(pln) / 100).toFixed(2);
 
-export function productJsonLd(produkt: Produkt, opts: { kategoria?: Kategoria; ustawienia: Ustawienia; images: string[] }) {
-  const p = produkt.data;
-  const url = new URL(urlProduktu(produkt), SITE_URL).href;
+export function productJsonLd(product: Product, opts: { category?: Category; settings: Settings; images: string[] }) {
+  const p = product.data;
+  const url = new URL(productUrl(product), SITE_URL).href;
   return {
     '@type': 'Product',
     '@id': `${url}#product`,
-    name: p.nazwa,
-    description: p.krotkiOpis,
+    name: p.name,
+    description: p.shortDescription,
     image: opts.images,
-    sku: produkt.id,
+    sku: product.id,
     brand: { '@type': 'Brand', name: brand.name },
-    ...(opts.kategoria && { category: opts.kategoria.data.nazwa }),
-    ...(p.szczegoly?.gramatura && { weight: { '@type': 'QuantitativeValue', value: p.szczegoly.gramatura, unitCode: 'GRM' } }),
+    ...(opts.category && { category: opts.category.data.name }),
+    ...(p.details?.weightGrams && { weight: { '@type': 'QuantitativeValue', value: p.details.weightGrams, unitCode: 'GRM' } }),
     offers: {
       '@type': 'Offer',
       url,
       priceCurrency: 'PLN',
-      price: money(cenaAktualna(p)),
-      availability: dostepnoscSchema(p),
+      price: money(currentPrice(p)),
+      availability: schemaAvailability(p),
       itemCondition: 'https://schema.org/NewCondition',
       seller: { '@id': `${SITE_URL}/#organization` },
       shippingDetails: {
         '@type': 'OfferShippingDetails',
-        shippingRate: { '@type': 'MonetaryAmount', value: money(opts.ustawienia.wysylkaPaczkomat), currency: 'PLN' },
+        shippingRate: { '@type': 'MonetaryAmount', value: money(opts.settings.shippingLocker), currency: 'PLN' },
         shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'PL' },
       },
       hasMerchantReturnPolicy: {

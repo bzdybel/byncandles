@@ -136,7 +136,7 @@ const fields = [
 <script>
   import { FIELDS, normalizeLocker, normalizePhone, summaryText, validate, withinOrderLimits, type Field, type OrderForm } from '../lib/checkout';
   import { fill } from '../lib/i18n';
-  import { formatGrosze } from '../lib/money';
+  import { formatMinor } from '../lib/money';
   import { totals } from '../lib/pricing';
   import { CHANGE_EVENT, PENDING_ORDER_KEY, read, readConfig, sync } from '../scripts/cart-store';
   import { renderTotals } from '../scripts/cart-ui';
@@ -157,7 +157,7 @@ const fields = [
     q('[data-co-lines]').replaceChildren(
       ...items.map((i) => {
         const li = document.createElement('li');
-        li.append(cell(`${i.name} × ${i.qty}`), cell(formatGrosze(i.price * i.qty)));
+        li.append(cell(`${i.name} × ${i.qty}`), cell(formatMinor(i.price * i.qty)));
         return li;
       }),
     );
