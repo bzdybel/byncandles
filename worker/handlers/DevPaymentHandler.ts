@@ -1,6 +1,6 @@
 /**
  * GET /api/dev/payments/:id/complete - tylko przy MOCK_PAYMENTS=1 (lokalnie).
- * Udaje bramkę płatności: powiadomienie idzie tą samą ścieżką co z P24 (webhook_events → opłacenie → realizacja).
+ * Udaje bramkę płatności: powiadomienie idzie tą samą ścieżką co z HotPay (webhook_events → opłacenie → realizacja).
  */
 import { NotFoundError } from '../errors/AppError.ts';
 import { RETURN_PATH } from '../services/PlaceOrderService.ts';

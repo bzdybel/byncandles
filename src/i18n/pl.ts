@@ -133,11 +133,15 @@ export const contact = {
   customTitle: 'Zamówienia indywidualne',
   customText:
     'Wybrany kolor, zapach, forma albo zestaw kilku świec w prezentowym pudełku - napisz, czego szukasz i na kiedy. Dobrze, jeśli podasz też budżet; wtedy od razu zaproponuję konkretne rozwiązanie.',
+  sellerTitle: 'Dane sprzedawcy',
+  sellerUnregistered: 'Działalność nierejestrowana',
+  returnsBefore: 'Zwroty i reklamacje: ',
+  returnsLink: 'jak to zrobić',
 } as const;
 
 export const delivery = {
   metaTitle: 'Dostawa i zwroty',
-  metaDescription: 'Wysyłka świec by N. do Paczkomatów InPost, bezpieczne pakowanie i 14 dni na odstąpienie od umowy.',
+  metaDescription: 'Wysyłka świec by N. do Paczkomatów InPost, czas realizacji, bezpieczne pakowanie, 14 dni na zwrot i reklamacje krok po kroku.',
   title: 'Dostawa i zwroty',
   lead: 'Świece wysyłam starannie zapakowane, żeby dotarły w idealnym stanie - także te o delikatnych, rzeźbionych kształtach.',
   shippingTitle: 'Dostawa',
@@ -145,32 +149,51 @@ export const delivery = {
   courier: 'Kurier InPost',
   freeShipping: 'Darmowa dostawa',
   freeFrom: 'od {price}',
+  free: 'bezpłatnie',
   costInCart: 'koszt podany w koszyku',
-  tracking: 'Po nadaniu paczki dostaniesz od InPost wiadomość z numerem do śledzenia przesyłki.',
+  area: 'Obszar dostawy',
+  areaValue: 'Polska',
+  handling: 'Nadanie paczki',
+  handlingValue: 'do {days} od zaksięgowania płatności',
+  transit: 'Doręczenie',
+  transitValue: 'zwykle 1-2 dni robocze od nadania',
+  tracking: 'Po nadaniu paczki InPost wyśle Ci SMS i e-mail z numerem przesyłki i kodem odbioru.',
   packingTitle: 'Pakowanie',
   packingText:
-    'Każda świeca jest zabezpieczona przed transportem. Na życzenie pakuję ją prezentowo - w różowe pudełko z okienkiem lub w celofan ze sznurkiem. Napisz o tym w uwagach do zamówienia.',
-  returnTitle: 'Zwrot (odstąpienie od umowy)',
-  returnText: [
-    'Kupując jako konsument, możesz odstąpić od umowy bez podawania przyczyny w ciągu 14 dni od otrzymania paczki. Wystarczy, że w tym czasie poinformujesz mnie o swojej decyzji (np. wiadomością), a następnie odeślesz świecę w stanie nienaruszonym.',
-    'Zwrócę płatność za produkt i najtańszy oferowany sposób dostawy w ciągu 14 dni od otrzymania informacji o odstąpieniu. Koszt odesłania świecy pokrywa kupujący.',
+    'Każda świeca jest zabezpieczona przed transportem. Na życzenie bezpłatnie pakuję ją na prezent - w różowe pudełko z okienkiem lub w celofan ze sznurkiem. Wystarczy zaznaczyć tę opcję w zamówieniu.',
+  returnTitle: 'Zwrot w 14 dni',
+  returnLead: 'Kupując jako konsument, możesz odstąpić od umowy bez podawania przyczyny w ciągu 14 dni od odebrania paczki.',
+  returnSteps: [
+    { title: 'Daj znać', text: 'Napisz na {email} - podaj numer zamówienia i co zwracasz. Możesz skorzystać z gotowego formularza, ale nie musisz.' },
+    { title: 'Odeślij świecę', text: 'W ciągu 14 dni od wiadomości wyślij ją na adres: {address}. Zapakuj starannie - wosk jest delikatny. Nie wysyłaj za pobraniem.' },
+    { title: 'Odbierz pieniądze', text: 'Zwrócę cenę produktu i koszt dostawy do Ciebie w ciągu 14 dni od Twojej wiadomości, tą samą metodą płatności. Mogę wstrzymać zwrot do otrzymania paczki lub dowodu jej nadania.' },
   ],
+  returnForm: 'Wzór formularza odstąpienia',
+  returnCost: 'Koszt odesłania świecy pokrywasz Ty. Zwracana świeca nie powinna być zapalona - używanie jej ponad zwykłe obejrzenie może obniżyć kwotę zwrotu.',
   returnException:
-    'Wyjątek stanowią świece wykonane na indywidualne zamówienie według Twojej specyfikacji - w ich przypadku prawo odstąpienia od umowy nie przysługuje.',
+    'Wyjątek: świece wykonane na indywidualne zamówienie według Twojej specyfikacji (wybrany kolor, zapach, personalizacja) - w ich przypadku prawo odstąpienia od umowy nie przysługuje.',
   complaintTitle: 'Reklamacje',
-  complaintBefore: 'Jeśli świeca dotrze uszkodzona lub ma wadę, napisz do mnie - najlepiej ze zdjęciem. Każdą sprawę rozpatrzę w ciągu 14 dni. Szczegóły znajdziesz w ',
+  complaintText: [
+    'Odpowiadam za niezgodność świecy z umową przez 2 lata od jej dostarczenia. Jeśli paczka dotrze uszkodzona albo świeca ma wadę, napisz na {email} - najlepiej z numerem zamówienia i zdjęciem.',
+    'Odpowiem w ciągu 14 dni. Zaproponuję wymianę na inny egzemplarz albo zwrot pieniędzy; koszty odesłania reklamowanej świecy pokrywam ja.',
+  ],
+  complaintHandmade: 'Każda świeca jest odlewana ręcznie, więc drobne różnice odcienia, faktury czy delikatny biały nalot na wosku (tzw. frosting) to jej naturalne cechy, a nie wady.',
+  complaintBefore: 'Pełne zasady znajdziesz w ',
   complaintLink: 'regulaminie',
   question: 'Masz pytanie? Napisz',
 } as const;
 
 export const legal = {
   terms: 'Regulamin sklepu',
-  termsDescription: 'Regulamin sklepu internetowego by N. candles.',
+  termsDescription: 'Regulamin sklepu internetowego by N. candles: zamówienia, płatności, dostawa, zwroty i reklamacje.',
   privacy: 'Polityka prywatności',
-  privacyDescription: 'Polityka prywatności i informacje o przetwarzaniu danych osobowych w by N. candles.',
-  pending: 'Dokument w przygotowaniu - zostanie opublikowany przed uruchomieniem sprzedaży.',
-  questionsBefore: 'W razie pytań ',
-  questionsLink: 'napisz do mnie',
+  privacyDescription: 'Polityka prywatności by N. candles - kto przetwarza Twoje dane, w jakim celu, jak długo i jakie masz prawa.',
+  effective: 'Obowiązuje od {date}',
+  summary: 'W skrócie',
+  toc: 'Spis treści',
+  save: 'Możesz zapisać lub wydrukować ten dokument przyciskiem przeglądarki (Ctrl+S / Ctrl+P).',
+  questionsBefore: 'Masz pytanie do tego dokumentu? ',
+  questionsLink: 'Napisz do mnie',
 } as const;
 
 export const notFound = {
@@ -226,7 +249,13 @@ export const product = {
     'Świece-rzeźby zmieniają kształt podczas palenia - jeśli chcesz zachować formę, traktuj je jako dekorację.',
   ],
   safetyTitle: 'Bezpieczeństwo i producent',
-  safety: 'Nigdy nie pozostawiaj palącej się świecy bez nadzoru. Przechowuj poza zasięgiem dzieci i zwierząt.',
+  /** Ostrzeżenia dla każdej świecy (wg PN-EN 15494). Ostrzeżenia CLP z karty zapachu - w polu produktu „bezpieczenstwo”. */
+  safety: [
+    'Nigdy nie pozostawiaj palącej się świecy bez nadzoru.',
+    'Pal świecę poza zasięgiem dzieci i zwierząt.',
+    'Nie pal świecy na ani w pobliżu przedmiotów łatwopalnych. Ustaw ją na stabilnej, niepalnej podstawce, z dala od przeciągów; zachowaj co najmniej 10 cm odstępu między palącymi się świecami.',
+    'Nie gaś świecy wodą - użyj gasidła lub zdmuchnij płomień, przytrzymując dłoń za knotem.',
+  ],
   producer: 'Producent: {name}',
   deliveryTitle: 'Dostawa i zwroty',
   delivery: 'Wysyłka do Paczkomatu InPost{price}.',
@@ -305,7 +334,7 @@ export const checkout = {
   submitPay: 'Zamawiam z obowiązkiem zapłaty',
   submitPrepare: 'Przygotuj zamówienie',
   submitting: 'Przekierowuję do płatności…',
-  payments: 'Płatność kartą, BLIK lub przelewem przez Przelewy24.',
+  payments: 'Bezpieczna płatność online przez HotPay - metody płatności wybierzesz po przejściu do bramki.',
   submitError: 'Nie udało się utworzyć zamówienia. Spróbuj ponownie za chwilę albo napisz do mnie na Instagramie.',
   /** Dopisywany do komunikatu błędu - po tym kodzie znajdę żądanie w logach. */
   errorRef: 'Kod błędu: {ref}',
@@ -344,7 +373,7 @@ export const orderResult = {
   paidNext: 'Gdy paczka zostanie nadana, InPost wyśle Ci SMS i e-mail z linkiem do śledzenia.',
   pendingTitle: 'Czekam na potwierdzenie płatności',
   pendingLead:
-    'Zamówienie {number} jest zapisane, ale Przelewy24 jeszcze nie potwierdziły wpłaty. Jeśli zapłaciłaś/eś, potwierdzenie przyjdzie e-mailem w ciągu kilku minut.',
+    'Zamówienie {number} jest zapisane, ale operator płatności jeszcze nie potwierdził wpłaty. Jeśli zapłaciłaś/eś, potwierdzenie przyjdzie e-mailem w ciągu kilku minut.',
   stillChecking: 'Sprawdzam status płatności - jeśli się udała, potwierdzenie pojawi się tutaj za chwilę…',
   pendingRetry: 'Płatność została przerwana albo odrzucona? Produkty wciąż są w koszyku - możesz spróbować ponownie.',
   expiredTitle: 'Płatność nie doszła do skutku',
@@ -370,6 +399,7 @@ export const emails = {
   total: 'Razem zapłacono: {price}',
   gift: 'Pakowanie na prezent: tak',
   notes: 'Uwagi: {notes}',
+  withdrawal: 'Masz 14 dni od odebrania paczki na zwrot bez podawania przyczyny - wystarczy odpisać na tę wiadomość. Zasady i formularz: {url}',
   legal: 'Regulamin sklepu: {url}',
 
   shopSubject: 'Nowe zamówienie {number} - {total}',

@@ -1,8 +1,8 @@
 ---
 /**
- * Powrót z Przelewy24 (urlReturn). Status pobieramy z API, bo P24 wraca tu także po anulowaniu płatności.
- * Opłacone → czyścimy koszyk. Czeka → od razu pokazujemy możliwość ponowienia (P24 nie mówi przy powrocie, czy płatność
- * odrzucono), a w tle odpytujemy jeszcze chwilę - powiadomienie P24 bywa sekundy za klientem.
+ * Powrót z HotPay (ADRES_WWW). Status pobieramy z API, bo klient wraca tu także po anulowaniu płatności.
+ * Opłacone → czyścimy koszyk. Czeka → od razu pokazujemy możliwość ponowienia (powrót nie mówi, czy płatność
+ * odrzucono), a w tle odpytujemy jeszcze chwilę - powiadomienie HotPay bywa sekundy za klientem.
  */
 import Base from '../../layouts/Base.astro';
 import { common, orderResult as t } from '../../i18n/pl';

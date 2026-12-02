@@ -173,7 +173,7 @@ export class OrderStorage {
     return toOrders((await stmt.all()).results);
   }
 
-  /** Zamówienia czekające na płatność utworzone przed `olderThan` - do sprawdzenia w P24. */
+  /** Zamówienia czekające na płatność utworzone przed `olderThan` - do sprawdzenia u dostawcy płatności. */
   async listAwaitingPayment(olderThan: number, limit = 50): Promise<Order[]> {
     const { results } = await this.db
       .prepare(`SELECT ${ORDER_COLUMNS} FROM orders WHERE status IN (${AWAITING_SQL}) AND created_at < ? ORDER BY created_at LIMIT ?`)

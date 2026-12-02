@@ -3,7 +3,7 @@
 -- Stan dostępny = `stan` z panelu Keystatic − sztuki w zamówieniach aktywnych (worker/services/StockService.ts).
 
 CREATE TABLE orders (
-  id TEXT PRIMARY KEY,                       -- UUID: sessionId w Przelewy24, klucz linku powrotu
+  id TEXT PRIMARY KEY,                       -- UUID: ID_ZAMOWIENIA w HotPay, klucz linku powrotu
   number TEXT NOT NULL UNIQUE,               -- numer dla ludzi, np. BN-7K3Q9X
   status TEXT NOT NULL CHECK (status IN ('CREATED', 'PAYMENT_PENDING', 'PAID', 'FAILED', 'EXPIRED', 'CANCELED')),
   correlation_id TEXT NOT NULL,              -- żądanie, które utworzyło zamówienie (logi Workers)

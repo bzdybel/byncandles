@@ -104,7 +104,7 @@ const crumbs = [
           <Accordion title={t.careTitle}>{t.care.map((c) => <p>{c}</p>)}</Accordion>
           <Accordion title={t.safetyTitle}>
             {p.bezpieczenstwo?.split('\n').map((l) => <p>{l}</p>)}
-            <p>{t.safety}</p>
+            {t.safety.map((l) => <p>{l}</p>)}
             {u.producent?.nazwa && (
               <p>
                 {fill(t.producer, { name: u.producent.nazwa })}

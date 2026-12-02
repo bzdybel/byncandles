@@ -6,7 +6,7 @@ export const LogKey = {
   // Identyfikatory
   ORDER_ID: 'orderId', // UUID zamówienia (D1)
   ORDER_NUMBER: 'orderNumber', // numer dla ludzi, np. BN-7K3Q9X
-  PAYMENT_REFERENCE: 'paymentReference', // orderId transakcji w Przelewy24
+  PAYMENT_REFERENCE: 'paymentReference', // ID_PLATNOSCI w HotPay
   PROVIDER_SHIPMENT_ID: 'providerShipmentId', // ID przesyłki w ShipX
   PRODUCT_ID: 'productId',
   EVENT: 'event', // typ zdarzenia z OrderEvent

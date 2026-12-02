@@ -1,5 +1,11 @@
-email: ''
+email: kontakt@byncandles.pl
 cenaDomyslna: 40
 wysylkaPaczkomat: 0
+czasRealizacjiDni: 3
+sprzedawca:
+  nazwa: Natalia Gajos
+  adres: ul. Sekretna 54/2, 05-090 Falenty Nowe
 producent:
-  nazwa: by N. candles
+  nazwa: by N. candles - Natalia Gajos
+  adres: ul. Sekretna 54/2, 05-090 Falenty Nowe
+  kontakt: kontakt@byncandles.pl

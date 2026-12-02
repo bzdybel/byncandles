@@ -56,7 +56,7 @@ test('rezerwacja: nieopłacone po czasie rezerwacji oddaje sztukę, opłacone tr
 
   const fresh = newOrder();
   await s.insertWithReservation(fresh, [ITEM], { muszla: 1 }, cutoff);
-  assert.ok(await s.markPaid(fresh.id, 'p24-1', NOW));
+  assert.ok(await s.markPaid(fresh.id, 'HP-1', NOW));
   assert.equal((await s.reservedCounts(NOW + 10 * RESERVATION_MS)).get('muszla'), 1, 'opłacone nie wygasa');
 });
 
@@ -65,8 +65,8 @@ test('sprzedaż: licznik doliczany raz - powtórzone opłacenie nie podwaja sztu
   const s = new OrderStorage(db);
   const o = newOrder();
   await s.insertWithReservation(o, [{ ...ITEM, quantity: 2 }], { muszla: 5 }, cutoff);
-  assert.equal(await s.markPaid(o.id, 'p24-1', NOW), true);
-  assert.equal(await s.markPaid(o.id, 'p24-1', NOW), false);
+  assert.equal(await s.markPaid(o.id, 'HP-1', NOW), true);
+  assert.equal(await s.markPaid(o.id, 'HP-1', NOW), false);
   assert.equal(sold(db), 2);
   assert.equal((await s.reservedCounts(cutoff)).get('muszla'), 2, 'opłacone liczone z licznika, nie podwójnie z rezerwacji');
 

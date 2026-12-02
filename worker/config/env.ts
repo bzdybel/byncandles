@@ -11,18 +11,17 @@ export interface Env {
   /** Adres strony do linków w e-mailach wysyłanych przez cron (w żądaniach bierzemy go z adresu żądania). */
   SITE_URL?: string;
 
-  /** "1" = sandbox Przelewy24 i ShipX (testy bez prawdziwych pieniędzy i przesyłek). */
+  /** "1" = sandbox ShipX i zgoda na adaptery MOCK_* (HotPay nie ma sandboxa - płatności testuj z MOCK_PAYMENTS). */
   SANDBOX?: string;
   /** "1" = adaptery noop (lokalny rozwój bez kont u dostawców). Na produkcji niedozwolone - patrz prerequisites. */
   MOCK_PAYMENTS?: string;
   MOCK_INPOST?: string;
   MOCK_EMAIL?: string;
 
-  // Przelewy24 - panel P24 → Moje dane / Dane API
-  P24_MERCHANT_ID?: string;
-  P24_POS_ID?: string; // zwykle = merchant ID
-  P24_API_KEY?: string; // „Klucz do raportów” (REST API)
-  P24_CRC?: string;
+  // HotPay - panel → Usługi (przelewy) → ustawienia usługi
+  HOTPAY_SECRET?: string; // „Sekret” usługi
+  HOTPAY_NOTIFY_PASSWORD?: string; // „Hasło notyfikacji” usługi (adres notyfikacji: https://<domena>/api/payments/webhook)
+  HOTPAY_API_KEY?: string; // opcjonalnie: klucz API konta (hotpay.pl/profil) - sprawdzanie stanu płatności
 
   // InPost ShipX - Manager Paczek → Moje konto → API
   SHIPX_TOKEN?: string;

@@ -49,6 +49,23 @@ export async function readJson(request: Request, maxBytes?: number): Promise<unk
   }
 }
 
+/**
+ * Formularz (multipart / urlencoded - tak wysyła HotPay) → JSON z polami tekstowymi; inne treści bez zmian.
+ * Dzięki temu dostawcy parsują zawsze JSON, a w webhook_events ląduje czytelna treść.
+ */
+export async function formToJson(raw: string, contentType: string | null): Promise<string> {
+  const ct = contentType?.toLowerCase() ?? '';
+  if (!ct.startsWith('multipart/form-data') && !ct.startsWith('application/x-www-form-urlencoded')) return raw;
+  try {
+    const form = await new Response(raw, { headers: { 'Content-Type': contentType! } }).formData();
+    const fields: Record<string, string> = {};
+    for (const [k, v] of form) if (typeof v === 'string') fields[k] = v;
+    return JSON.stringify(fields);
+  } catch {
+    return raw; // uszkodzony formularz - dostawca odrzuci jako invalid_payload
+  }
+}
+
 /** Porównanie w stałym czasie - sekret nie „wycieka” przez czas odpowiedzi. */
 export function safeEqual(a: string, b: string): boolean {
   let diff = a.length ^ b.length;

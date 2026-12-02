@@ -1,7 +1,7 @@
 /**
  * Logi strukturalne (JSON) → Cloudflare Workers Logs (`observability` w wrangler.jsonc).
  * Każdy wpis ma `correlationId` żądania lub zadania - jeden filtr pokazuje całą historię jednego kliknięcia
- * „Zamawiam”, jednego powiadomienia P24 albo jednego przebiegu crona.
+ * „Zamawiam”, jednego powiadomienia o płatności albo jednego przebiegu crona.
  *
  * Zamiast AsyncLocalStorage (wzorzec z Node) logger jest jawnie przypięty do correlationId
  * i przekazywany w zależnościach - w Workerach to prostsze i nie wymaga flag zgodności.

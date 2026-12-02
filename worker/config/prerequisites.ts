@@ -15,7 +15,9 @@ export function checkPrerequisites(c: AppConfig): PrerequisiteResult {
   const warnings: string[] = [];
 
   for (const issue of c.issues) warnings.push(`Niepoprawna wartość - zignorowana: ${issue}`);
-  if (c.payments.kind === 'missing') errors.push(`Przelewy24: brak ${c.payments.missing.join(', ')}`);
+  if (c.payments.kind === 'missing') errors.push(`HotPay: brak ${c.payments.missing.join(', ')}`);
+  if (c.payments.kind === 'hotpay' && !c.payments.config.apiKey)
+    warnings.push('HOTPAY_API_KEY pusty - bez sprawdzania stanu płatności; zgubione powiadomienie HotPay trzeba wyjaśnić ręcznie w panelu HotPay');
   if (c.payments.kind === 'noop') warnings.push('MOCK_PAYMENTS=1 - płatności symulowane, nikt nie zapłaci naprawdę');
 
   if (c.shipping.kind === 'noop') warnings.push('MOCK_INPOST=1 - przesyłki symulowane');

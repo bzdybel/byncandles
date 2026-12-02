@@ -6,10 +6,16 @@ import { formatZl } from '../lib/money';
 import { ustawienia } from '../lib/shop';
 
 const u = await ustawienia();
+const email = u.email ?? '';
+const address = `${u.sprzedawca.nazwa}, ${u.sprzedawca.adres}`;
+const days = u.czasRealizacjiDni === 1 ? '1 dnia roboczego' : `${u.czasRealizacjiDni} dni roboczych`;
 const rows = [
-  [d.locker, u.wysylkaPaczkomat ? formatZl(u.wysylkaPaczkomat) : d.costInCart],
+  [d.locker, u.wysylkaPaczkomat ? formatZl(u.wysylkaPaczkomat) : d.free],
   ...(u.wysylkaKurier !== undefined ? [[d.courier, formatZl(u.wysylkaKurier)]] : []),
   ...(u.darmowaWysylkaOd !== undefined ? [[d.freeShipping, fill(d.freeFrom, { price: formatZl(u.darmowaWysylkaOd) })]] : []),
+  [d.area, d.areaValue],
+  [d.handling, fill(d.handlingValue, { days })],
+  [d.transit, d.transitValue],
 ];
 ---
 <Base title={d.metaTitle} description={d.metaDescription}>
@@ -20,27 +26,46 @@ const rows = [
     <h2>{d.shippingTitle}</h2>
     <dl class="table">{rows.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
     <p>{d.tracking}</p>
-    <!-- TODO: czas realizacji zamówienia - do potwierdzenia przez Natalię -->
 
     <h2>{d.packingTitle}</h2>
     <p>{d.packingText}</p>
 
-    <h2>{d.returnTitle}</h2>
-    {d.returnText.map((t) => <p>{t}</p>)}
+    <h2 id="zwroty">{d.returnTitle}</h2>
+    <p>{d.returnLead}</p>
+    <ol class="steps">
+      {d.returnSteps.map((s) => (
+        <li>
+          <strong>{s.title}</strong>
+          <span>{fill(s.text, { email, address })}</span>
+        </li>
+      ))}
+    </ol>
+    <p><a class="link-arrow" href="/regulamin/#formularz-odstapienia"><span>{d.returnForm}</span></a></p>
+    <p>{d.returnCost}</p>
     <p class="t-small t-muted">{d.returnException}</p>
-    <!-- TODO: adres do zwrotów i dane sprzedawcy - po uzupełnieniu formy działalności -->
 
-    <h2>{d.complaintTitle}</h2>
-    <p>{d.complaintBefore}<a href="/regulamin/">{d.complaintLink}</a>.</p>
+    <h2 id="reklamacje">{d.complaintTitle}</h2>
+    {d.complaintText.map((t) => <p>{fill(t, { email })}</p>)}
+    <p class="t-small t-muted">{d.complaintHandmade}</p>
+    <p>{d.complaintBefore}<a href="/regulamin/#reklamacje">{d.complaintLink}</a>.</p>
     <p><a class="link-arrow" href="/kontakt/"><span>{d.question}</span></a></p>
   </article>
 </Base>
 
 <style>
   .prose { max-width: 46rem; }
-  .prose h2 { font-size: var(--fs-xl); margin-top: var(--sp-7); }
+  .prose h2 { font-size: var(--fs-xl); margin-top: var(--sp-7); scroll-margin-top: var(--sp-8); }
   .table { margin: 0 0 var(--sp-5); border-top: 1px solid var(--c-border); }
   .table div { display: flex; justify-content: space-between; gap: var(--sp-4); padding-block: var(--sp-3); border-bottom: 1px solid var(--c-border); }
   dt { color: var(--c-text-muted); }
-  dd { margin: 0; font-variant-numeric: tabular-nums; }
+  dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .steps { list-style: none; counter-reset: step; padding: 0; margin: var(--sp-5) 0; display: grid; gap: var(--sp-4); }
+  .steps li {
+    counter-increment: step; display: grid; grid-template-columns: var(--sp-7) 1fr; gap: var(--sp-1) var(--sp-4);
+    padding: var(--sp-4); background: var(--c-surface-alt); border-radius: var(--r-md);
+  }
+  .steps li::before {
+    content: counter(step); grid-row: span 2; display: grid; place-items: center; width: var(--sp-7); height: var(--sp-7);
+    border-radius: var(--r-pill); background: var(--c-ink); color: var(--c-on-ink); font-family: var(--f-serif); font-size: var(--fs-lg);
+  }
 </style>

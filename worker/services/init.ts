@@ -8,9 +8,9 @@ import type { Env } from '../config/env.ts';
 import { EmailNoop } from '../email/EmailNoop.ts';
 import type { EmailProvider } from '../email/EmailProvider.ts';
 import { ResendProvider } from '../email/ResendProvider.ts';
+import { HotPayProvider } from '../payments/HotPayProvider.ts';
 import { PaymentNoop, PaymentUnavailable } from '../payments/PaymentNoop.ts';
 import type { PaymentProvider } from '../payments/PaymentProvider.ts';
-import { Przelewy24Provider } from '../payments/Przelewy24Provider.ts';
 import { InPostPoints, PointsNoop } from '../shipping/PointsDirectory.ts';
 import { ShipXProvider } from '../shipping/ShipXProvider.ts';
 import { ShippingNoop } from '../shipping/ShippingNoop.ts';
@@ -44,7 +44,7 @@ export interface Services {
 
 /** Brak konfiguracji → dostawca odrzucający wszystko (nigdy noop - ten przyjmuje powiadomienia bez podpisu). */
 function paymentProvider(c: AppConfig, siteUrl: string): PaymentProvider {
-  if (c.payments.kind === 'przelewy24') return new Przelewy24Provider(c.payments.config);
+  if (c.payments.kind === 'hotpay') return new HotPayProvider(c.payments.config);
   if (c.payments.kind === 'noop') return new PaymentNoop(siteUrl);
   return new PaymentUnavailable();
 }

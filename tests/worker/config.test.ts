@@ -10,24 +10,25 @@ import * as z from 'zod/mini';
 import { assets, CATALOG, CONFIG } from './helpers.ts';
 
 const env = (vars: Record<string, string | undefined>) => ({ ASSETS: assets(), DB: {}, ...vars }) as unknown as Env;
-const P24 = { P24_MERCHANT_ID: '11111', P24_API_KEY: 'k', P24_CRC: 'c' };
+const HOTPAY = { HOTPAY_SECRET: 's', HOTPAY_NOTIFY_PASSWORD: 'h' };
 
-test('konfiguracja: poprawne P24/ShipX/Resend → prawdziwi dostawcy, puste wartości = brak', () => {
-  const c = loadConfig(env({ ...P24, SHIPX_TOKEN: 't', SHIPX_ORG_ID: '1', SHIPX_PARCEL: 'medium', RESEND_API_KEY: 'r', MAIL_FROM: 'a <a@b.pl>', SHOP_EMAIL: 'sklep@b.pl', SANDBOX: '1' }));
-  assert.equal(c.payments.kind, 'przelewy24');
-  assert.equal(c.payments.kind === 'przelewy24' && c.payments.config.posId, 11111, 'POS = merchant, gdy brak');
+test('konfiguracja: poprawne HotPay/ShipX/Resend → prawdziwi dostawcy, puste wartości = brak', () => {
+  const c = loadConfig(env({ ...HOTPAY, SHIPX_TOKEN: 't', SHIPX_ORG_ID: '1', SHIPX_PARCEL: 'medium', RESEND_API_KEY: 'r', MAIL_FROM: 'a <a@b.pl>', SHOP_EMAIL: 'sklep@b.pl', SANDBOX: '1' }));
+  assert.equal(c.payments.kind, 'hotpay');
+  assert.equal(c.payments.kind === 'hotpay' && c.payments.config.apiKey, undefined, 'klucz API opcjonalny');
   assert.equal(c.shipping.kind === 'shipx' && c.shipping.config.parcelTemplate, 'medium');
   assert.equal(c.email.kind, 'resend');
   assert.deepEqual(c.issues, []);
-  assert.equal(loadConfig(env({ ...P24, P24_CRC: '   ' })).payments.kind, 'missing');
+  assert.deepEqual(loadConfig(env({ ...HOTPAY, HOTPAY_NOTIFY_PASSWORD: '   ' })).payments, { kind: 'missing', missing: ['HOTPAY_NOTIFY_PASSWORD'] });
+  assert.ok(checkPrerequisites(c).warnings.some((w) => w.includes('HOTPAY_API_KEY')));
 });
 
-test('konfiguracja: niepoprawne wartości ignorowane z opisem; zły klucz P24 blokuje zamówienia', () => {
-  const c = loadConfig(env({ ...P24, P24_MERCHANT_ID: 'abc', SHIPX_TOKEN: 't', SHIPX_ORG_ID: '1', SHIPX_PARCEL: 'mały', SHOP_EMAIL: 'nie-email', ADMIN_PASSWORD: 'krótkie' }));
-  assert.deepEqual(c.payments, { kind: 'missing', missing: ['P24_MERCHANT_ID'] });
+test('konfiguracja: niepoprawne wartości ignorowane z opisem; brak kluczy HotPay blokuje zamówienia', () => {
+  const c = loadConfig(env({ HOTPAY_SECRET: 's', SHIPX_TOKEN: 't', SHIPX_ORG_ID: '1', SHIPX_PARCEL: 'mały', SHOP_EMAIL: 'nie-email', ADMIN_PASSWORD: 'krótkie' }));
+  assert.deepEqual(c.payments, { kind: 'missing', missing: ['HOTPAY_NOTIFY_PASSWORD'] });
   assert.equal(c.shipping.kind === 'shipx' && c.shipping.config.parcelTemplate, 'small', 'zła wartość → domyślna');
   assert.equal(c.shopEmail, undefined);
-  assert.deepEqual(c.issues.map((i) => i.split(':')[0]).sort(), ['P24_MERCHANT_ID', 'SHIPX_PARCEL', 'SHOP_EMAIL']);
+  assert.deepEqual(c.issues.map((i) => i.split(':')[0]).sort(), ['SHIPX_PARCEL', 'SHOP_EMAIL']);
   const r = checkPrerequisites(c);
   assert.equal(r.passed, false);
   assert.ok(r.warnings.some((w) => w.includes('SHIPX_PARCEL')));

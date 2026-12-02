@@ -74,7 +74,7 @@ export class InsufficientStockError extends AppError {
   }
 }
 
-/** Dostawca zewnętrzny (P24, ShipX, Resend) odpowiedział błędem albo nie odpowiedział. */
+/** Dostawca zewnętrzny (HotPay, ShipX, Resend) odpowiedział błędem albo nie odpowiedział. */
 export class ProviderError extends AppError {
   constructor(provider: string, message: string, details?: unknown) {
     super(`${provider}: ${message}`, { statusCode: 502, code: 'provider', details: { provider, ...((details as object) ?? {}) } });

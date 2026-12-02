@@ -181,6 +181,18 @@ export default config({
           description: 'Przy 3 sztukach w koszyku najtańsza gratis (co trzecia sztuka).',
           defaultValue: false,
         }),
+        czasRealizacjiDni: fields.integer({
+          label: 'Czas realizacji (dni robocze)',
+          description: 'Od zaksięgowania płatności do nadania paczki - pokazywany w regulaminie i na stronie dostawy.',
+          defaultValue: 3,
+        }),
+        sprzedawca: fields.object(
+          {
+            nazwa: fields.text({ label: 'Imię i nazwisko', validation: { isRequired: true } }),
+            adres: fields.text({ label: 'Adres (ulica, kod, miejscowość)', validation: { isRequired: true } }),
+          },
+          { label: 'Sprzedawca (regulamin, polityka prywatności, strona kontaktu)' },
+        ),
         producent: fields.object(
           {
             nazwa: fields.text({ label: 'Nazwa producenta / firmy' }),

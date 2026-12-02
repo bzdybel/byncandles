@@ -8,7 +8,9 @@ export const OrderEvent = {
   WEBHOOK_RECEIVED: 'webhook_received',
   WEBHOOK_REJECTED: 'webhook_rejected',
   WEBHOOK_DUPLICATE: 'webhook_duplicate',
-  /** Wpłata znaleziona przez cron - powiadomienie od P24 nie dotarło (anomalia). */
+  /** Podpisane powiadomienie, ale bez wpłaty (HotPay PENDING / FAILURE). */
+  WEBHOOK_NOT_PAID: 'webhook_not_paid',
+  /** Wpłata znaleziona przez cron - powiadomienie od dostawcy płatności nie dotarło (anomalia). */
   PAYMENT_RECOVERED: 'payment_recovered',
   /** Wpłata znaleziona przy sprawdzeniu na żądanie (strona podziękowania, admin) - zwykle wyprzedza powiadomienie. */
   PAYMENT_CONFIRMED_BY_CHECK: 'payment_confirmed_by_check',
@@ -31,6 +33,8 @@ export const WebhookOutcome = {
   ACCEPTED: 'ACCEPTED',
   DUPLICATE: 'DUPLICATE',
   REJECTED: 'REJECTED',
+  /** Poprawne, ale nie oznacza wpłaty - odpowiadamy 200, nic nie zmieniamy. */
+  IGNORED: 'IGNORED',
   ERROR: 'ERROR',
 } as const;
 export type WebhookOutcomeType = (typeof WebhookOutcome)[keyof typeof WebhookOutcome];

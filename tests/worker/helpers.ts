@@ -123,3 +123,34 @@ export function routeFetch(routes: Array<[string, number, unknown]>, calls: stri
     return new Response(JSON.stringify(hit?.[2] ?? {}), { status: hit?.[1] ?? 500 });
   }) as typeof fetch;
 }
+
+// ── HotPay ─────────────────────────────────────────────────────
+
+export const HOTPAY_ENV = { MOCK_PAYMENTS: undefined, HOTPAY_SECRET: 'sekret-uslugi', HOTPAY_NOTIFY_PASSWORD: 'haslo-notyfikacji' };
+
+/** Powiadomienie HotPay jak z bramki: formularz multipart z podpisem SHA-256 (hasło;KWOTA;ID_PLATNOSCI;ID_ZAMOWIENIA;STATUS;SECURE;SEKRET). */
+export async function hotpayNotification(fields: { KWOTA: string; ID_PLATNOSCI: string; ID_ZAMOWIENIA: string; STATUS: string; SECURE?: string }, opts: { hash?: string; secret?: string } = {}) {
+  const { hotpayHash } = await import('../../worker/payments/HotPayProvider.ts');
+  const n = { SECURE: 'sec-1', ...fields, SEKRET: opts.secret ?? HOTPAY_ENV.HOTPAY_SECRET };
+  const HASH = opts.hash ?? (await hotpayHash([HOTPAY_ENV.HOTPAY_NOTIFY_PASSWORD, n.KWOTA, n.ID_PLATNOSCI, n.ID_ZAMOWIENIA, n.STATUS, n.SECURE, n.SEKRET]));
+  const form = new FormData();
+  for (const [k, v] of Object.entries({ ...n, HASH })) form.append(k, v);
+  return form;
+}
+
+/**
+ * fetch udający HotPay: INIT → adres bramki; API transakcji → opłacone, jeśli ID_ZAMOWIENIA jest w `paid`
+ * (kwota w zł). Inne adresy (paczkomaty, ShipX…) → `fallback`.
+ */
+export function hotpayFetch(paid: Record<string, string> = {}, fallback: typeof fetch = routeFetch([['/points/', 200, {}], ['/shipments', 201, { id: 1, status: 'created' }]])): typeof fetch {
+  return (async (input: string | URL | Request, init?: RequestInit) => {
+    const url = String(input instanceof Request ? input.url : input);
+    if (url.startsWith('https://platnosc.hotpay.pl/')) return Response.json({ STATUS: true, URL: 'https://platnosc.hotpay.pl/platnosc/T', WIADOMOSC: '' });
+    if (url.includes('api.hotpay.pl') && url.includes('/PRZELEW/')) {
+      const id = String((init?.body as FormData).get('ID_ZAMOWIENIA'));
+      if (!(id in paid)) return Response.json({ STATUS: false, WIADOMOSC: 'Brak transakcji' });
+      return Response.json({ STATUS: true, TRANSAKCJE: [{ ID_PLATNOSCI: 'HP-555', ID_ZAMOWIENIA: id, KWOTA: paid[id], STATUS: 'SUCCESS' }] });
+    }
+    return fallback(input, init);
+  }) as typeof fetch;
+}

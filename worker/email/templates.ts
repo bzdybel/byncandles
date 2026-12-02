@@ -34,6 +34,7 @@ export function customerConfirmation(order: Order, items: OrderItem[], origin: s
       '',
       t.customerSignature,
       '',
+      fill(t.withdrawal, { url: `${origin}/dostawa-i-zwroty/#zwroty` }),
       fill(t.legal, { url: `${origin}/regulamin/` }),
     ].join('\n'),
   };
