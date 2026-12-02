@@ -1,4 +1,4 @@
-/** Pomocnicze funkcje HTTP. */
+/** HTTP helper functions. */
 import { AppError, UnauthorizedError } from '../errors/AppError.ts';
 
 export const CORRELATION_HEADER = 'correlation-id';
@@ -11,8 +11,8 @@ export function json(data: unknown, status = 200, headers: HeadersInit = {}): Re
 }
 
 /**
- * Treść żądania z limitem rozmiaru, liczonym w bajtach i egzekwowanym PODCZAS czytania -
- * 20 MB śmieci nie trafia do pamięci Workera (najpierw Content-Length, potem strumień).
+ * Request body with a size limit, counted in bytes and enforced WHILE reading -
+ * 20 MB of junk never reaches the Worker's memory (Content-Length first, then the stream).
  */
 export async function readBody(request: Request, maxBytes = 16_384): Promise<string> {
   const tooLarge = () => new AppError('Request body too large', { statusCode: 413, code: 'too_large' });
@@ -50,8 +50,8 @@ export async function readJson(request: Request, maxBytes?: number): Promise<unk
 }
 
 /**
- * Formularz (multipart / urlencoded - tak wysyła HotPay) → JSON z polami tekstowymi; inne treści bez zmian.
- * Dzięki temu dostawcy parsują zawsze JSON, a w webhook_events ląduje czytelna treść.
+ * Form (multipart / urlencoded - that is how HotPay sends it) → JSON with the text fields; other bodies unchanged.
+ * This way providers always parse JSON, and readable content lands in webhook_events.
  */
 export async function formToJson(raw: string, contentType: string | null): Promise<string> {
   const ct = contentType?.toLowerCase() ?? '';
@@ -62,18 +62,18 @@ export async function formToJson(raw: string, contentType: string | null): Promi
     for (const [k, v] of form) if (typeof v === 'string') fields[k] = v;
     return JSON.stringify(fields);
   } catch {
-    return raw; // uszkodzony formularz - dostawca odrzuci jako invalid_payload
+    return raw; // malformed form - the provider will reject it as invalid_payload
   }
 }
 
-/** Porównanie w stałym czasie - sekret nie „wycieka” przez czas odpowiedzi. */
+/** Constant-time comparison - the secret does not "leak" through response timing. */
 export function safeEqual(a: string, b: string): boolean {
   let diff = a.length ^ b.length;
   for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
   return diff === 0;
 }
 
-/** Basic auth: dowolny użytkownik, hasło = ADMIN_PASSWORD. Brak hasła w konfiguracji = zawsze odmowa. */
+/** Basic auth: any username, password = ADMIN_PASSWORD. No password in the configuration = always denied. */
 export function requireAdmin(request: Request, password: string | undefined): void {
   const header = request.headers.get('Authorization') ?? '';
   if (!password || !header.startsWith('Basic ')) throw new UnauthorizedError();
@@ -86,16 +86,16 @@ export function requireAdmin(request: Request, password: string | undefined): vo
   if (!safeEqual(decoded.slice(decoded.indexOf(':') + 1), password)) throw new UnauthorizedError();
 }
 
-/** Krótki SHA-1 treści jako ETag (przeglądarki walidują katalog przez If-None-Match → 304). */
+/** Short SHA-1 of the body as ETag (browsers revalidate the catalog via If-None-Match → 304). */
 export async function etag(body: string): Promise<string> {
   const hash = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(body));
   return `"${[...new Uint8Array(hash)].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('')}"`;
 }
 
 /**
- * Identyfikator klienta do limitów nieopłaconych rezerwacji: skrót SHA-256 z soli i sieci klienta - IPv4 albo IPv6 /64
- * (CF-Connecting-IP ustawia Cloudflare - klient go nie podrobi; jeden klient IPv6 ma zwykle całą /64, więc zmiana adresu
- * w jej obrębie nie daje nowego limitu). Samo IP nie trafia do bazy. Dla IPv4 skrót jest taki sam jak wcześniej.
+ * Client identifier for the unpaid reservation limits: SHA-256 hash of the salt and the client's network - IPv4 or IPv6 /64
+ * (CF-Connecting-IP is set by Cloudflare - the client cannot forge it; one IPv6 client usually has a whole /64, so changing the address
+ * within it does not give a new limit). The IP itself never reaches the database. For IPv4 the hash is the same as before.
  */
 export async function clientHash(request: Request, salt: string): Promise<string> {
   const key = clientNetwork(request, 64);
@@ -106,8 +106,8 @@ export async function clientHash(request: Request, salt: string): Promise<string
 export const clientIp = (request: Request) => request.headers.get('CF-Connecting-IP') ?? 'unknown';
 
 /**
- * Adres IPv6 → 8 grup (rozwija „::”, wielkość liter i zera wiodące bez znaczenia).
- * null dla IPv4, IPv4 w zapisie z kropkami (::ffff:a.b.c.d), strefy (%eth0) i wszystkiego niepoprawnego.
+ * IPv6 address → 8 groups (expands "::"; case and leading zeros do not matter).
+ * null for IPv4, IPv4 in dotted notation (::ffff:a.b.c.d), zones (%eth0) and anything invalid.
  */
 export function ipv6Groups(ip: string): number[] | null {
   if (!ip.includes(':') || /[.%]/.test(ip)) return null;
@@ -124,9 +124,9 @@ export function ipv6Groups(ip: string): number[] | null {
 }
 
 /**
- * Klucz „sieci” klienta: IPv6 skrócone do prefiksu /64 albo /56 (jeden klient zwykle dostaje co najmniej /64),
- * IPv4 i nietypowe adresy bez zmian. Adresy z zerowymi pierwszymi 64 bitami (::1, ::ffff:… zapisane szesnastkowo)
- * też bez zmian - inaczej wszystkie IPv4 zmapowane na IPv6 trafiłyby do jednego klucza.
+ * Client "network" key: IPv6 truncated to a /64 or /56 prefix (one client usually gets at least a /64),
+ * IPv4 and unusual addresses unchanged. Addresses with the first 64 bits zero (::1, ::ffff:… written in hex)
+ * are also unchanged - otherwise all IPv4-mapped IPv6 addresses would share one key.
  */
 export function clientNetwork(request: Request, bits: 56 | 64): string {
   const ip = clientIp(request);

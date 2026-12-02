@@ -1,7 +1,7 @@
 /**
- * Płatności „na niby” do lokalnego rozwoju (MOCK_PAYMENTS=1): zamiast bramki HotPay klient trafia na
- * /api/dev/payments/:id/complete, który wysyła powiadomienie tą samą ścieżką co prawdziwy HotPay
- * (webhook → zapis w webhook_events → opłacenie → przesyłka → e-maile).
+ * Mock payments for local development (MOCK_PAYMENTS=1): instead of the HotPay gateway the customer lands on
+ * /api/dev/payments/:id/complete, which sends a notification along the same path as the real HotPay
+ * (webhook → record in webhook_events → payment → shipment → emails).
  */
 import * as z from 'zod/mini';
 import type { ParsedNotification, PaymentNotification, PaymentProvider, ProviderPaymentState, RegisterPaymentInput } from './PaymentProvider.ts';
@@ -40,8 +40,8 @@ export class PaymentNoop implements PaymentProvider {
 }
 
 /**
- * Brak skonfigurowanego dostawcy (np. usunięte klucze HotPay): każda operacja odrzucona. NIE noop - noop przyjmuje
- * powiadomienia bez podpisu, więc jako „zapas” pozwoliłby opłacić istniejące zamówienia jednym żądaniem.
+ * No provider configured (e.g. HotPay keys removed): every operation is rejected. NOT noop - noop accepts
+ * unsigned notifications, so as a "fallback" it would allow paying existing orders with a single request.
  */
 export class PaymentUnavailable implements PaymentProvider {
   readonly name = 'unavailable';

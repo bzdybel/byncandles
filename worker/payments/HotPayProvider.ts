@@ -1,13 +1,13 @@
 /**
- * HotPay. Dokumentacja: https://dokumentacja.hotpay.pl/ (przelewy_api, notyfikacje).
+ * HotPay. Documentation: https://dokumentacja.hotpay.pl/ (przelewy_api, notyfikacje).
  *
- * - Płatność: POST multipart na https://platnosc.hotpay.pl/ z TYP=INIT → JSON { STATUS, URL } (adres bramki).
- * - Powiadomienie: POST multipart na adres notyfikacji ustawiony W PANELU usługi HotPay (nie per transakcja):
- *   https://<domena>/api/payments/webhook. Handler zamienia formularz na JSON (utils/http.ts → formToJson).
- * - Podpisy: SHA-256 (hex) z pól sklejonych „;”, z hasłem notyfikacji (ustawienia usługi) i sekretem usługi.
- * - Brak kroku „verify” jak w P24 - wpłatę potwierdza podpisane powiadomienie ze STATUS=SUCCESS.
- * - Stan transakcji (cron, strona powrotu): „API konta” - tylko z HOTPAY_API_KEY; bez niego polegamy na powiadomieniach.
- * - HotPay nie ma sandboxa - testy lokalne: MOCK_PAYMENTS=1.
+ * - Payment: multipart POST to https://platnosc.hotpay.pl/ with TYP=INIT → JSON { STATUS, URL } (gateway URL).
+ * - Notification: multipart POST to the notification URL set IN THE HotPay service PANEL (not per transaction):
+ *   https://<domain>/api/payments/webhook. The handler converts the form to JSON (utils/http.ts → formToJson).
+ * - Signatures: SHA-256 (hex) of fields joined with ";", with the notification password (service settings) and the service secret.
+ * - No "verify" step like in P24 - the payment is confirmed by a signed notification with STATUS=SUCCESS.
+ * - Transaction status (cron, return page): the "account API" - only with HOTPAY_API_KEY; without it we rely on notifications.
+ * - HotPay has no sandbox - local testing: MOCK_PAYMENTS=1.
  */
 import * as z from 'zod/mini';
 import { safeEqual } from '../utils/http.ts';
@@ -15,16 +15,16 @@ import { callProvider, defaultFetch, expectResponse } from '../utils/providerHtt
 import type { ParsedNotification, PaymentNotification, PaymentProvider, ProviderPaymentState, RegisterPaymentInput } from './PaymentProvider.ts';
 
 export interface HotPayConfig {
-  /** SEKRET usługi z panelu HotPay (identyfikuje usługę). */
+  /** The service's SEKRET from the HotPay panel (identifies the service). */
   secret: string;
-  /** Hasło notyfikacji z ustawień usługi - składnik podpisów, nigdy nie wysyłane. */
+  /** Notification password from the service settings - part of the signatures, never sent. */
   notifyPassword: string;
-  /** Klucz API konta (hotpay.pl/profil) - opcjonalny, włącza sprawdzanie stanu transakcji. */
+  /** Account API key (hotpay.pl/profil) - optional, enables transaction status checks. */
   apiKey?: string;
 }
 
 export const HOTPAY_PAY_URL = 'https://platnosc.hotpay.pl/';
-/** „API konta” - pobieranie transakcji. Ścieżka wg dokumentacji; przed włączeniem HOTPAY_API_KEY potwierdź ją w HotPay. */
+/** The "account API" - fetching transactions. Path per the documentation; confirm it with HotPay before enabling HOTPAY_API_KEY. */
 export const HOTPAY_TRANSACTIONS_URL = 'https://api.hotpay.pl/KONTO/PRZELEW/';
 
 async function sha256(text: string): Promise<string> {
@@ -32,13 +32,13 @@ async function sha256(text: string): Promise<string> {
   return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** Podpis HotPay: SHA-256 z wartości w ustalonej kolejności, separator „;”. */
+/** HotPay signature: SHA-256 of the values in a fixed order, separator ";". */
 export const hotpayHash = (parts: string[]) => sha256(parts.join(';'));
 
-/** Minor → „54.99” (liczby całkowite - bez błędów zaokrągleń). */
+/** Minor units → "54.99" (integers - no rounding errors). */
 export const toHotPayAmount = (minor: number) => `${Math.floor(minor / 100)}.${String(minor % 100).padStart(2, '0')}`;
 
-/** „54.99” / „54,9” / „54” → grosze; niepoprawny format → undefined. */
+/** "54.99" / "54,9" / "54" → grosze; invalid format → undefined. */
 export function fromHotPayAmount(amount: string): number | undefined {
   const m = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(amount.trim());
   return m ? Number(m[1]) * 100 + Number((m[2] ?? '0').padEnd(2, '0')) : undefined;
@@ -46,7 +46,7 @@ export function fromHotPayAmount(amount: string): number | undefined {
 
 const str = z.pipe(z.union([z.string(), z.number()]), z.transform((v) => String(v)));
 
-/** Powiadomienie (pola formularza). SECURE jest w wariancie „z walidacją” - wtedy wchodzi do podpisu. */
+/** Notification (form fields). SECURE is present in the "with validation" variant - then it is part of the signature. */
 const notificationSchema = z.object({
   KWOTA: str,
   ID_PLATNOSCI: str,
@@ -65,7 +65,7 @@ const transactionsResponse = z.object({
   TRANSAKCJE: z.optional(z.array(z.object({ ID_PLATNOSCI: str, KWOTA: str, STATUS: z.string() }))),
 });
 
-/** STATUS powiadomienia / transakcji: SUCCESS opłacona, PENDING w toku, FAILURE odrzucona. */
+/** Notification / transaction STATUS: SUCCESS paid, PENDING in progress, FAILURE rejected. */
 const PAID = 'SUCCESS';
 
 const form = (fields: Record<string, string>) => {
@@ -120,7 +120,7 @@ export class HotPayProvider implements PaymentProvider {
     const parts = [this.cfg.notifyPassword, n.KWOTA, n.ID_PLATNOSCI, n.ID_ZAMOWIENIA, n.STATUS, ...(n.SECURE !== undefined ? [n.SECURE] : []), n.SEKRET];
     const expected = await hotpayHash(parts);
     if (!safeEqual(expected, n.HASH.toLowerCase())) return rejected('bad_signature');
-    // Klucz z podpisu policzonego przez nas (nie z przysłanego pola): obejmuje wszystkie podpisane pola.
+    // Key from the signature we computed (not from the submitted field): it covers all signed fields.
     const dedupeKey = `${this.name}:${expected}`;
 
     if (n.STATUS !== PAID) return { valid: true, paid: false, sessionId: n.ID_ZAMOWIENIA, reference: n.ID_PLATNOSCI, providerStatus: n.STATUS, dedupeKey };
@@ -129,18 +129,18 @@ export class HotPayProvider implements PaymentProvider {
     return { valid: true, paid: true, notification: { sessionId: n.ID_ZAMOWIENIA, reference: n.ID_PLATNOSCI, amount, currency: 'PLN' }, dedupeKey };
   }
 
-  /** Powiadomienie zawiera SEKRET usługi - do bazy (webhook_events) trafia bez niego. */
+  /** The notification contains the service's SEKRET - it is stored in the database (webhook_events) without it. */
   redact(rawBody: string): string {
     try {
       const json = JSON.parse(rawBody) as Record<string, unknown>;
-      if (json && typeof json === 'object' && 'SEKRET' in json) return JSON.stringify({ ...json, SEKRET: '[ukryty]' });
+      if (json && typeof json === 'object' && 'SEKRET' in json) return JSON.stringify({ ...json, SEKRET: '[redacted]' });
     } catch {
-      /* nie-JSON zapisujemy bez zmian - i tak nie przeszedł parsowania */
+      /* non-JSON is stored unchanged - it failed parsing anyway */
     }
     return rawBody;
   }
 
-  /** HotPay nie ma osobnego potwierdzenia transakcji - podpisane powiadomienie SUCCESS jest ostateczne. */
+  /** HotPay has no separate transaction confirmation - a signed SUCCESS notification is final. */
   async verify(_n: PaymentNotification): Promise<void> {}
 
   async status(sessionId: string): Promise<ProviderPaymentState> {
@@ -148,7 +148,7 @@ export class HotPayProvider implements PaymentProvider {
     const body = form({ API_KEY: this.cfg.apiKey, USLUGA: this.cfg.secret, ID_ZAMOWIENIA: sessionId });
     const res = await callProvider(this.name, HOTPAY_TRANSACTIONS_URL, { method: 'POST', body }, this.fetchFn);
     const d = expectResponse(this.name, 'transactions', res, transactionsResponse);
-    // STATUS=false: zapytanie nieudane (np. brak transakcji - klient nie wszedł do płatności).
+    // STATUS=false: query failed (e.g. no transaction - the customer never entered the payment).
     const paid = d.STATUS ? d.TRANSAKCJE?.find((t) => t.STATUS === PAID) : undefined;
     const amount = paid && fromHotPayAmount(paid.KWOTA);
     if (!paid || amount === undefined) return { state: 'unpaid', providerStatus: d.TRANSAKCJE?.map((t) => t.STATUS) ?? d.WIADOMOSC ?? d.STATUS };

@@ -1,6 +1,6 @@
 {
-  // Cloudflare Workers: statyczna strona (dist/) + Worker z API zamówień (worker/index.ts).
-  // Worker dostaje wyłącznie ścieżki z `run_worker_first` - cała reszta to darmowe pliki statyczne z CDN.
+  // Cloudflare Workers: static site (dist/) + Worker with the orders API (worker/index.ts).
+  // The Worker only receives paths from `run_worker_first` - everything else is free static files from the CDN.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "byncandles",
   "main": "worker/index.ts",
@@ -12,8 +12,8 @@
     "not_found_handling": "404-page",
     "run_worker_first": ["/api/*", "/catalog.json"]
   },
-  // Zamówienia, dziennik zdarzeń i powiadomienia HotPay. Utworzenie: `npx wrangler d1 create byncandles`
-  // → wklej database_id poniżej; schemat: `npm run db:migrate`.
+  // Orders, event journal and HotPay notifications. Create with: `npx wrangler d1 create byncandles`
+  // → paste database_id below; schema: `npm run db:migrate`.
   "d1_databases": [
     {
       "binding": "DB",
@@ -22,30 +22,30 @@
       "migrations_dir": "migrations"
     }
   ],
-  // Limity żądań per IP (worker/index.ts → Route.rateLimit). `period`: 10 albo 60 s.
-  // Cloudflare liczy je per lokalizacja (nie globalnie) - to ochrona kosztów i szumu, nie granica bezpieczeństwa.
-  // RATE_LIMITER: składanie zamówień i panel admina (seryjne zamówienia).
-  // READ_LIMITER: /catalog.json i status zamówienia - każde wywołanie to Worker + odczyty D1 (darmowe limity dzienne).
-  // ADMIN_FAIL_LIMITER: tylko nieudane hasła do panelu (tryb "password"), per IPv4 / IPv6 /56.
+  // Per-IP request limits (worker/index.ts → Route.rateLimit). `period`: 10 or 60 s.
+  // Cloudflare counts them per location (not globally) - this protects against cost and noise, it is not a security boundary.
+  // RATE_LIMITER: placing orders and the admin panel (bulk orders).
+  // READ_LIMITER: /catalog.json and order status - every call is a Worker invocation + D1 reads (free daily limits).
+  // ADMIN_FAIL_LIMITER: only failed admin panel passwords ("password" mode), per IPv4 / IPv6 /56.
   "ratelimits": [
     { "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
     { "name": "READ_LIMITER", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } },
     { "name": "ADMIN_FAIL_LIMITER", "namespace_id": "1003", "simple": { "limit": 10, "period": 60 } }
   ],
-  // Co 10 min: zgubione powiadomienia HotPay, wygasłe rezerwacje, ponowienie przesyłek i e-maili (worker/jobs/).
+  // Every 10 min: lost HotPay notifications, expired reservations, retrying shipments and emails (worker/jobs/).
   "triggers": { "crons": ["*/10 * * * *"] },
-  // Logi Workera (JSON z correlationId) w Cloudflare → Workers → byncandles → Logs.
+  // Worker logs (JSON with correlationId) in Cloudflare → Workers → byncandles → Logs.
   "observability": { "enabled": true, "head_sampling_rate": 1 },
-  // Jawne, niesekretne ustawienia. Sekrety: `npx wrangler secret put NAZWA` (lista w README).
+  // Plain, non-secret settings. Secrets: `npx wrangler secret put NAME` (list in README).
   "vars": {
     "SANDBOX": "1",
     "SHIPX_PARCEL": "small",
     "SHIPX_SENDING_METHOD": "parcel_locker"
   },
   "workers_dev": true,
-  // Osobny link podglądu dla każdej gałęzi / PR.
+  // Separate preview link for every branch / PR.
   "preview_urls": true,
-  // Wymagane przez `wrangler preview` (build podglądu gałęzi w Workers Builds).
-  // Pusty blok = podgląd dziedziczy assets i ustawienia z poziomu głównego.
+  // Required by `wrangler preview` (branch preview builds in Workers Builds).
+  // Empty block = previews inherit assets and settings from the top level.
   "previews": {}
 }

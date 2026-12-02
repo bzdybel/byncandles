@@ -1,6 +1,6 @@
 /**
- * Środowisko Workera: wiązania z wrangler.jsonc, zmienne (`vars`) i sekrety (`npx wrangler secret put NAZWA`).
- * Lokalnie: plik `.dev.vars` (wzór: `.dev.vars.example`).
+ * Worker environment: bindings from wrangler.jsonc, variables (`vars`) and secrets (`npx wrangler secret put NAME`).
+ * Locally: the `.dev.vars` file (template: `.dev.vars.example`).
  */
 import type { D1Database, Fetcher } from '../storage/d1.ts';
 
@@ -8,62 +8,62 @@ export interface Env {
   ASSETS: Fetcher;
   DB: D1Database;
 
-  /** Adres strony do linków w e-mailach wysyłanych przez cron (w żądaniach bierzemy go z adresu żądania). */
+  /** Site URL for links in emails sent by the cron job (in requests we take it from the request URL). */
   SITE_URL?: string;
 
-  /** "1" = sandbox ShipX i zgoda na adaptery MOCK_* (HotPay nie ma sandboxa - płatności testuj z MOCK_PAYMENTS). */
+  /** "1" = ShipX sandbox and MOCK_* adapters allowed (HotPay has no sandbox - test payments with MOCK_PAYMENTS). */
   SANDBOX?: string;
-  /** "1" = adaptery noop (lokalny rozwój bez kont u dostawców). Na produkcji niedozwolone - patrz prerequisites. */
+  /** "1" = noop adapters (local development without provider accounts). Not allowed in production - see prerequisites. */
   MOCK_PAYMENTS?: string;
   MOCK_INPOST?: string;
   MOCK_EMAIL?: string;
 
-  // HotPay - panel → Usługi (przelewy) → ustawienia usługi
-  HOTPAY_SECRET?: string; // „Sekret” usługi
-  HOTPAY_NOTIFY_PASSWORD?: string; // „Hasło notyfikacji” usługi (adres notyfikacji: https://<domena>/api/payments/webhook)
-  HOTPAY_API_KEY?: string; // opcjonalnie: klucz API konta (hotpay.pl/profil) - sprawdzanie stanu płatności
+  // HotPay - panel → Services (transfers) → service settings
+  HOTPAY_SECRET?: string; // the service's "Secret"
+  HOTPAY_NOTIFY_PASSWORD?: string; // the service's "Notification password" (notification URL: https://<domain>/api/payments/webhook)
+  HOTPAY_API_KEY?: string; // optional: account API key (hotpay.pl/profil) - payment status checks
 
-  // InPost ShipX - Manager Paczek → Moje konto → API
+  // InPost ShipX - Parcel Manager (Manager Paczek) → My account → API
   SHIPX_TOKEN?: string;
   SHIPX_ORG_ID?: string;
-  /** Gabaryt: small (A), medium (B), large (C). Domyślnie small. */
+  /** Parcel size: small (A), medium (B), large (C). Defaults to small. */
   SHIPX_PARCEL?: string;
-  /** Jak sklep nadaje: parcel_locker (w paczkomacie), dispatch_order (kurier odbiera), pop (punkt). */
+  /** How the shop sends parcels: parcel_locker (at a parcel locker), dispatch_order (courier pickup), pop (drop-off point). */
   SHIPX_SENDING_METHOD?: string;
 
-  // Resend - e-maile
+  // Resend - emails
   RESEND_API_KEY?: string;
-  /** Nadawca w zweryfikowanej domenie, np. "by N. candles <zamowienia@byncandles.pl>". */
+  /** Sender in a verified domain, e.g. "by N. candles <zamowienia@byncandles.pl>". */
   MAIL_FROM?: string;
-  /** Skrzynka sklepu - powiadomienia o zamówieniach i adres Reply-To dla klientów. */
+  /** Shop mailbox - order notifications and the Reply-To address for customers. */
   SHOP_EMAIL?: string;
 
   /**
-   * Dostęp do /api/admin/*: "access" (Cloudflare Access, zalecany) albo "password" (Basic auth ADMIN_PASSWORD).
-   * Poza SANDBOX=1 wymagany jawnie - bez niego panel odpowiada 503.
+   * Access to /api/admin/*: "access" (Cloudflare Access, recommended) or "password" (Basic auth with ADMIN_PASSWORD).
+   * Required explicitly outside SANDBOX=1 - without it the panel responds 503.
    */
   ADMIN_AUTH_MODE?: string;
-  /** Hasło do /api/admin/* w trybie "password" (Basic auth, użytkownik dowolny). Poza sandboxem: min. 32 znaki, wygenerowane. */
+  /** Password for /api/admin/* in "password" mode (Basic auth, any username). Outside the sandbox: min. 32 characters, generated. */
   ADMIN_PASSWORD?: string;
-  /** Tryb "access": domena zespołu Zero Trust, np. https://byncandles.cloudflareaccess.com */
+  /** "access" mode: Zero Trust team domain, e.g. https://byncandles.cloudflareaccess.com */
   ACCESS_TEAM_DOMAIN?: string;
-  /** Tryb "access": „Application Audience (AUD) Tag” aplikacji Access chroniącej /api/admin/*. */
+  /** "access" mode: the "Application Audience (AUD) Tag" of the Access application protecting /api/admin/*. */
   ACCESS_AUD?: string;
-  /** Tryb "access": e-maile (albo Client ID tokenów usług) wpuszczane do panelu, rozdzielone przecinkami. */
+  /** "access" mode: emails (or service token Client IDs) allowed into the panel, comma-separated. */
   ADMIN_EMAILS?: string;
 
-  /** Sekret Cloudflare Turnstile („nie jestem robotem”). Klucz strony: zmienna buildu PUBLIC_TURNSTILE_SITE_KEY. */
+  /** Cloudflare Turnstile secret ("I am not a robot"). Site key: build variable PUBLIC_TURNSTILE_SITE_KEY. */
   TURNSTILE_SECRET?: string;
-  /** Sól skrótu IP klienta (limit nieopłaconych rezerwacji). Bez niej - stała domyślna. */
+  /** Salt for the client IP hash (unpaid reservation limit). Without it - a fixed default. */
   CLIENT_HASH_SALT?: string;
 
-  /** Cloudflare Rate Limiting (wrangler.jsonc → ratelimits). Brak wiązania = bez limitu (np. testy). */
+  /** Cloudflare Rate Limiting (wrangler.jsonc → ratelimits). No binding = no limit (e.g. tests). */
   RATE_LIMITER?: RateLimiter;
-  /** Łagodniejszy limit dla odczytów (/catalog.json, status zamówienia). */
+  /** Looser limit for reads (/catalog.json, order status). */
   READ_LIMITER?: RateLimiter;
   /**
-   * Nieudane logowania hasłem do panelu, per źródło (IPv4 / IPv6 /56). Liczone tylko po błędnym haśle, więc poprawne
-   * hasło nigdy nie jest blokowane. To higiena (mniej śmieci w logach), nie zabezpieczenie - tym jest entropia hasła.
+   * Failed password logins to the panel, per source (IPv4 / IPv6 /56). Counted only after a wrong password, so the correct
+   * password is never blocked. This is hygiene (less log noise), not security - that comes from the password's entropy.
    */
   ADMIN_FAIL_LIMITER?: RateLimiter;
 }

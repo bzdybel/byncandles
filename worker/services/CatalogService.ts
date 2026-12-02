@@ -1,8 +1,8 @@
 /**
- * Katalog po stronie serwera: ceny, nazwy i stan z panelu pochodzą z plików wygenerowanych przy buildzie
- * (/catalog.json, /shop-config.json) - Worker czyta je z ASSETS, nie z przeglądarki klienta.
- * Schematy Zod pilnują kontraktu między buildem a Workerem: zmiana formatu po jednej stronie = czytelny błąd
- * zamiast złych cen w zamówieniu.
+ * Server-side catalog: prices, names and stock from the panel come from files generated at build time
+ * (/catalog.json, /shop-config.json) - the Worker reads them from ASSETS, not from the customer's browser.
+ * Zod schemas guard the contract between the build and the Worker: a format change on one side = a readable error
+ * instead of wrong prices in an order.
  */
 import * as z from 'zod/mini';
 import type { ShopConfig } from '../../src/lib/pricing.ts';
@@ -14,7 +14,7 @@ export const CONFIG_PATH = '/shop-config.json';
 
 const grosze = z.int().check(z.gte(0));
 
-/** [nazwa, cena w groszach, stan z panelu, url, miniatura] - patrz CatalogRow w src/scripts/cart-store.ts */
+/** [name, price in grosze, stock from the panel, url, thumbnail] - see CatalogRow in src/scripts/cart-store.ts */
 export const catalogSchema = z.record(z.string(), z.tuple([z.string(), grosze, z.int().check(z.gte(0)), z.string(), z.optional(z.string())]));
 export const shopConfigSchema = z.object({ shipping: grosze, freeFrom: z.optional(grosze), promo2plus1: z.boolean() });
 
@@ -34,7 +34,7 @@ export class CatalogService {
     return parsed.data;
   }
 
-  /** Stan „z panelu” - przed odjęciem sprzedanych i zarezerwowanych sztuk. */
+  /** Stock "from the panel" - before subtracting sold and reserved items. */
   catalog(): Promise<Catalog> {
     return this.load(CATALOG_PATH, catalogSchema);
   }

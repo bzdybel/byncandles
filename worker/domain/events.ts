@@ -1,4 +1,4 @@
-/** Zdarzenia dziennika zamówienia (order_events.type) i wyniki powiadomień płatności (webhook_events.outcome). */
+/** Order journal events (order_events.type) and payment notification outcomes (webhook_events.outcome). */
 
 export const OrderEvent = {
   ORDER_CREATED: 'order_created',
@@ -8,11 +8,11 @@ export const OrderEvent = {
   WEBHOOK_RECEIVED: 'webhook_received',
   WEBHOOK_REJECTED: 'webhook_rejected',
   WEBHOOK_DUPLICATE: 'webhook_duplicate',
-  /** Podpisane powiadomienie, ale bez wpłaty (HotPay PENDING / FAILURE). */
+  /** Signed notification, but no payment (HotPay PENDING / FAILURE). */
   WEBHOOK_NOT_PAID: 'webhook_not_paid',
-  /** Wpłata znaleziona przez cron - powiadomienie od dostawcy płatności nie dotarło (anomalia). */
+  /** Payment found by the cron job - the payment provider's notification never arrived (anomaly). */
   PAYMENT_RECOVERED: 'payment_recovered',
-  /** Wpłata znaleziona przy sprawdzeniu na żądanie (strona podziękowania, admin) - zwykle wyprzedza powiadomienie. */
+  /** Payment found by an on-demand check (thank-you page, admin) - usually ahead of the notification. */
   PAYMENT_CONFIRMED_BY_CHECK: 'payment_confirmed_by_check',
   PAYMENT_AMOUNT_MISMATCH: 'payment_amount_mismatch',
   PAYMENT_VERIFIED: 'payment_verified',
@@ -33,7 +33,7 @@ export const WebhookOutcome = {
   ACCEPTED: 'ACCEPTED',
   DUPLICATE: 'DUPLICATE',
   REJECTED: 'REJECTED',
-  /** Poprawne, ale nie oznacza wpłaty - odpowiadamy 200, nic nie zmieniamy. */
+  /** Valid, but does not indicate a payment - we respond 200 and change nothing. */
   IGNORED: 'IGNORED',
   ERROR: 'ERROR',
 } as const;

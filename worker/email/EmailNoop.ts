@@ -1,4 +1,4 @@
-/** E-maile „na niby” (MOCK_EMAIL=1): temat w logach zamiast w skrzynce (bez treści - dane osobowe). */
+/** Mock emails (MOCK_EMAIL=1): subject in the logs instead of a mailbox (no body - personal data). */
 import type { LoggerPort } from '../utils/logger.ts';
 import type { EmailMessage, EmailProvider } from './EmailProvider.ts';
 

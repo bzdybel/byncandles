@@ -1,64 +1,64 @@
 /**
- * Domena zamówienia: typy, statusy i reguły biznesowe jako czyste funkcje - jedno źródło prawdy
- * dla handlerów, serwisów, SQL (OrderStorage) i zadania cyklicznego. Bez I/O, bez zależności od Workers.
+ * Order domain: types, statuses and business rules as pure functions - the single source of truth
+ * for handlers, services, SQL (OrderStorage) and the scheduled job. No I/O, no dependency on Workers.
  */
 
 export const OrderStatus = {
-  /** Zapisane, sztuki zarezerwowane, płatność u dostawcy jeszcze niezarejestrowana. */
+  /** Saved, items reserved, payment not yet registered with the provider. */
   CREATED: 'CREATED',
-  /** Klient przekierowany do płatności. */
+  /** Customer redirected to payment. */
   PAYMENT_PENDING: 'PAYMENT_PENDING',
   PAID: 'PAID',
-  /** Nie udało się zarejestrować płatności - sztuki zwolnione. */
+  /** Payment registration failed - items released. */
   FAILED: 'FAILED',
-  /** Nieopłacone w czasie rezerwacji (wygaszone przez zadanie cykliczne). */
+  /** Not paid within the reservation time (expired by the scheduled job). */
   EXPIRED: 'EXPIRED',
-  /** Zastąpione nową próbą z tej samej przeglądarki albo anulowane ręcznie. */
+  /** Replaced by a new attempt from the same browser or canceled manually. */
   CANCELED: 'CANCELED',
 } as const;
 export type OrderStatusType = (typeof OrderStatus)[keyof typeof OrderStatus];
 
-/** Statusy czekające na płatność - trzymają sztuki, ale tylko do końca rezerwacji. */
+/** Statuses awaiting payment - they hold items, but only until the reservation ends. */
 export const AWAITING_PAYMENT: readonly OrderStatusType[] = [OrderStatus.CREATED, OrderStatus.PAYMENT_PENDING];
-/** Statusy, z których wolno zwolnić sztuki (nigdy z opłaconego). */
+/** Statuses from which items may be released (never from a paid one). */
 export type ReleasedStatus = typeof OrderStatus.FAILED | typeof OrderStatus.EXPIRED | typeof OrderStatus.CANCELED;
 
-// ── Polityki czasowe ───────────────────────────────────────────
+// ── Time policies ─────────────────────────────────────────────
 
-/** Ile minut zakładamy na zapłatę - potem cron sprawdza płatność (HotPay nie ma limitu czasu transakcji). */
+/** How many minutes we allow for payment - after that the cron job checks the payment (HotPay has no transaction time limit). */
 export const PAYMENT_TIME_LIMIT_MIN = 30;
-/** Rezerwacja trwa dłużej niż czas na płatność - zapas na spóźnione powiadomienie. Wpłata po czasie: PAID_AFTER_EXPIRY. */
+/** The reservation lasts longer than the payment window - a margin for a late notification. Payment after that: PAID_AFTER_EXPIRY. */
 export const RESERVATION_MS = (PAYMENT_TIME_LIMIT_MIN + 15) * 60_000;
 /**
- * Krótsza rezerwacja, gdy sklep jest „pod presją” (nieopłacone rezerwacje trzymają ≥ HOLD_PRESSURE_RATIO pozostałych sztuk):
- * blokowanie sklepu seryjnymi zamówieniami wymaga wtedy ponad 4× więcej zamówień (i tokenów Turnstile) na godzinę.
+ * Shorter reservation when the shop is "under pressure" (unpaid reservations hold ≥ HOLD_PRESSURE_RATIO of the remaining items):
+ * blocking the shop with bulk orders then requires over 4× more orders (and Turnstile tokens) per hour.
  */
 export const PRESSURE_HOLD_MS = 10 * 60_000;
 export const HOLD_PRESSURE_RATIO = 0.5;
 
-/** Koniec rezerwacji zapisany przy zamówieniu; starsze wiersze bez niego - domyślne RESERVATION_MS od utworzenia. */
+/** Reservation end stored with the order; older rows without it - default RESERVATION_MS from creation. */
 export const holdEnd = (o: Pick<Order, 'createdAt'> & { holdUntil?: number | null }) => o.holdUntil ?? o.createdAt + RESERVATION_MS;
 
-/** Jak długo trzymać sztuki nowego zamówienia - krócej pod presją. */
+/** How long to hold a new order's items - shorter under pressure. */
 export const holdDuration = (heldUnits: number, remainingUnits: number) =>
   remainingUnits > 0 && heldUnits / remainingUnits >= HOLD_PRESSURE_RATIO ? PRESSURE_HOLD_MS : RESERVATION_MS;
-/** Po tylu próbach krok realizacji (przesyłka, e-mail) czeka na człowieka. */
+/** After this many attempts a fulfillment step (shipment, email) waits for a human. */
 export const MAX_ATTEMPTS = 3;
-/** Kwota minimalna zamówienia (grosze) - bramki nie przyjmują groszowych transakcji. */
+/** Minimum order total (grosze) - gateways do not accept transactions of a few grosze. */
 export const MIN_ORDER_TOTAL = 100;
 
-// ── Limity przeciw blokowaniu sklepu (rezerwacja bez płatności zabiera sztuki innym na RESERVATION_MS) ──
+// ── Limits against blocking the shop (an unpaid reservation takes items away from others for RESERVATION_MS) ──
 
-/** Sztuk na produkt / łącznie / różnych produktów - wspólne z formularzem (src/lib/checkout.ts). */
+/** Items per product / in total / distinct products - shared with the form (src/lib/checkout.ts). */
 export { MAX_LINES_PER_ORDER, MAX_QTY_PER_LINE, MAX_UNITS_PER_ORDER } from '../../src/lib/checkout.ts';
 /**
- * Nieopłaconych rezerwacji jednocześnie na klienta (IPv4 / IPv6 /64) - ponowna próba zwalnia poprzednią, więc klientowi
- * wystarcza 1. Dodatkowo limit sztuk: drugie zamówienie nie podwaja tego, co klient może zablokować.
+ * Concurrent unpaid reservations per client (IPv4 / IPv6 /64) - a retry releases the previous one, so 1 is enough
+ * for a customer. Plus an item limit: a second order does not double what a client can block.
  */
 export const MAX_PENDING_PER_CLIENT = 2;
 export const MAX_PENDING_UNITS_PER_CLIENT = 20;
 
-// ── Typy ───────────────────────────────────────────────────────
+// ── Types ──────────────────────────────────────────────────────
 
 export interface Order {
   id: string;
@@ -88,9 +88,9 @@ export interface Order {
   emailAttempts: number;
   shopNotifiedAt: number | null;
   shopNotifyAttempts: number;
-  /** Skrót IP klienta (bez samego IP) - limit nieopłaconych rezerwacji. */
+  /** Client IP hash (without the IP itself) - unpaid reservation limit. */
   clientHash: string | null;
-  /** Do kiedy nieopłacone zamówienie trzyma sztuki (null w wierszach sprzed migracji 0004 → holdEnd). */
+  /** Until when an unpaid order holds items (null in rows from before migration 0004 → holdEnd). */
   holdUntil: number | null;
 }
 
@@ -106,19 +106,19 @@ export type NewOrder = Pick<
   'id' | 'number' | 'correlationId' | 'createdAt' | 'clientHash' | 'customerName' | 'email' | 'phone' | 'deliveryPointId' | 'gift' | 'notes' | 'itemsTotal' | 'discount' | 'deliveryCost' | 'total'
 > & { holdUntil: number };
 
-/** Pola potrzebne regułom rezerwacji. */
+/** Fields needed by the reservation rules. */
 type HoldFields = Pick<Order, 'status' | 'createdAt'> & { holdUntil?: number | null };
 
-/** Minimum do dziennika i logów. */
+/** Minimum for the journal and logs. */
 export type OrderRef = Pick<Order, 'id' | 'number'>;
 
-// ── Reguły ─────────────────────────────────────────────────────
+// ── Rules ──────────────────────────────────────────────────────
 
 export const isAwaitingPayment = (o: Pick<Order, 'status'>) => AWAITING_PAYMENT.includes(o.status);
 
 /**
- * Czy zamówienie trzyma teraz sztuki - JEDYNA reguła rezerwacji w kodzie; ten sam warunek w SQL: OrderStorage → ACTIVE_HOLDS.
- * Korzystają z niej: magazyn, limit klienta, status dla klienta, „opłacone po czasie”, cron i realizacja.
+ * Whether the order holds items right now - the ONLY reservation rule in code; the same condition in SQL: OrderStorage → ACTIVE_HOLDS.
+ * Used by: stock, the client limit, the customer-facing status, "paid late", the cron job and fulfillment.
  */
 export function holdsStock(o: HoldFields, now: number): boolean {
   if (o.status === OrderStatus.PAID) return true;
@@ -127,14 +127,14 @@ export function holdsStock(o: HoldFields, now: number): boolean {
 
 export type PublicOrderStatus = 'paid' | 'pending' | 'expired';
 
-/** Status dla klienta (strona podziękowania) - bez szczegółów wewnętrznych. */
+/** Customer-facing status (thank-you page) - without internal details. */
 export function publicStatus(o: HoldFields, now: number): PublicOrderStatus {
   if (o.status === OrderStatus.PAID) return 'paid';
   if (holdsStock(o, now)) return 'pending';
   return 'expired';
 }
 
-/** Opłacone po zwolnieniu rezerwacji - sztuki mogły w międzyczasie trafić do kogoś innego. */
+/** Paid after the reservation was released - the items may have gone to someone else in the meantime. */
 export const isPaidLate = (before: HoldFields, now: number) => !holdsStock(before, now);
 
 export const OrderProblem = {
@@ -154,7 +154,7 @@ export function orderProblems(o: Order): OrderProblemType[] {
   ].filter((p): p is OrderProblemType => Boolean(p));
 }
 
-/** Numer dla ludzi: BN- + 6 znaków bez mylących (0/O, 1/I/L). */
+/** Human-readable number: BN- + 6 characters without confusable ones (0/O, 1/I/L). */
 export function orderNumber(random: Uint8Array): string {
   const alphabet = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
   return `BN-${[...random].map((b) => alphabet[b % alphabet.length]).join('')}`;

@@ -1,6 +1,6 @@
 /**
- * Płatności po stronie sklepu: obsługa powiadomienia od dostawcy, potwierdzenie wpłaty, odzyskanie
- * zgubionego powiadomienia (cron). Po pierwszym opłaceniu przekazuje zamówienie do realizacji.
+ * Shop-side payments: handling the provider's notification, confirming the payment, recovering
+ * a lost notification (cron). After the first payment it hands the order over to fulfillment.
  */
 import { LogKey } from '../constants/logKeys.ts';
 import { OrderEvent, WebhookOutcome, type WebhookOutcomeType } from '../domain/events.ts';
@@ -22,7 +22,7 @@ export interface PaymentDeps {
   fulfillment: FulfillmentService;
 }
 
-/** Powtórzenia powiadomienia z wynikiem ERROR: ile razy przetwarzać ponownie i nie częściej niż co tyle. */
+/** Repeats of a notification with an ERROR outcome: how many times to reprocess and no more often than this. */
 export const WEBHOOK_MAX_RETRIES = 10;
 export const WEBHOOK_RETRY_GAP_MS = 60_000;
 
@@ -32,19 +32,19 @@ export class PaymentAmountMismatchError extends AppError {
   }
 }
 
-/** Wynik obsługi powiadomienia: co zapisać w webhook_events i co odpowiedzieć dostawcy. */
+/** Notification handling result: what to store in webhook_events and what to respond to the provider. */
 export interface NotificationResult {
   outcome: WebhookOutcomeType;
-  /** Błąd do zwrócenia dostawcy (≠ 200 → dostawca ponowi powiadomienie). */
+  /** Error to return to the provider (≠ 200 → the provider will retry the notification). */
   error?: unknown;
 }
 
 export type CheckSource = 'cron' | 'return_page' | 'admin';
 
 export interface ConfirmOptions {
-  /** false, gdy dostawca już potwierdził wpłatę (stan „paid” odczytany z jego API). */
+  /** false when the provider has already confirmed the payment ("paid" state read from its API). */
   verify?: boolean;
-  /** Realizacja (przesyłka, e-maile) w tle - gdy klient czeka na odpowiedź. Domyślnie od razu. */
+  /** Fulfillment (shipment, emails) in the background - when the customer is waiting for the response. Immediate by default. */
   defer?: Defer;
 }
 
@@ -55,9 +55,9 @@ export class PaymentService {
   }
 
   /**
-   * Powiadomienie od dostawcy. Każde przyjęte przez parseNotification (poprawny podpis i treść) dotyczące istniejącego
-   * zamówienia - także powtórzone - trafia do webhook_events z surową treścią, żeby dało się odtworzyć, co dokładnie
-   * przyszło. Odrzucone zostają tylko w logach.
+   * Notification from the provider. Every one accepted by parseNotification (valid signature and payload) that refers to an existing
+   * order - including repeated ones - goes to webhook_events with the raw payload, so that it is possible to reconstruct exactly what
+   * arrived. Rejected ones stay only in the logs.
    */
   async handleNotification(raw: string): Promise<NotificationResult> {
     const { payments, storage } = this.d;
@@ -65,8 +65,8 @@ export class PaymentService {
     const ids = notificationIds(parsed);
     const reference = ids.reference ?? null;
 
-    // To samo podpisane powiadomienie drugi raz (ponowienie HotPay albo odtworzenie przez kogoś, kto je zdobył):
-    // licznik w istniejącym wierszu, bez ponownego przetwarzania i bez wpisów w dzienniku.
+    // The same signed notification a second time (a HotPay retry or a replay by someone who obtained it):
+    // a counter on the existing row, no reprocessing and no journal entries.
     const dedupeKey = parsed.valid ? parsed.dedupeKey : undefined;
     const seen = dedupeKey ? await storage.findWebhook(dedupeKey) : null;
     if (dedupeKey && seen) {
@@ -74,9 +74,9 @@ export class PaymentService {
       if (replay) return replay;
     }
 
-    // Do bazy (webhook_events, order_events) tylko powiadomienia z poprawnym podpisem dotyczące istniejących zamówień.
-    // UUID zamówienia zna każdy, kto złożył własne - gdyby wystarczał, każdy mógłby zapychać D1 i zużywać dzienny
-    // limit zapisów podrobionymi powiadomieniami. Śmieci z internetu zostają w logach.
+    // Only notifications with a valid signature for existing orders go to the database (webhook_events, order_events).
+    // Anyone who placed their own order knows an order UUID - if that were enough, anyone could clog D1 and use up the daily
+    // write limit with forged notifications. Junk from the internet stays in the logs.
     const order = parsed.valid && isUuid(ids.sessionId) ? await storage.getById(ids.sessionId) : null;
 
     const result = await this.process(parsed, order, reference);
@@ -88,10 +88,10 @@ export class PaymentService {
   }
 
   /**
-   * Powtórzenie zapisanego powiadomienia. Obsłużone (ACCEPTED / DUPLICATE / IGNORED) → 200 bez przetwarzania.
-   * ERROR (np. chwilowa awaria D1) przetwarzamy ponownie, ale najwyżej co WEBHOOK_RETRY_GAP_MS i WEBHOOK_MAX_RETRIES razy -
-   * potem 200, żeby dostawca przestał ponawiać; wpłatę dokończy cron (HOTPAY_API_KEY) albo panel (check-payment).
-   * @returns odpowiedź albo null = przetwórz ponownie
+   * Repeat of a stored notification. Handled (ACCEPTED / DUPLICATE / IGNORED) → 200 without processing.
+   * ERROR (e.g. a temporary D1 outage) is reprocessed, but at most every WEBHOOK_RETRY_GAP_MS and WEBHOOK_MAX_RETRIES times -
+   * then 200 so the provider stops retrying; the payment will be completed by the cron job (HOTPAY_API_KEY) or the panel (check-payment).
+   * @returns the response, or null = reprocess
    */
   private async replay(dedupeKey: string, seen: StoredWebhook, sessionId?: string): Promise<NotificationResult | null> {
     const { storage, clock, logger } = this.d;
@@ -117,7 +117,7 @@ export class PaymentService {
   private async process(parsed: ParsedNotification, order: Order | null, reference: string | null): Promise<NotificationResult> {
     const { journal, logger } = this.d;
     if (!parsed.valid) {
-      // Bez zapisu w dzienniku zamówienia (order_events) - patrz handleNotification.
+      // No entry in the order journal (order_events) - see handleNotification.
       const orderId = isUuid(parsed.sessionId) ? parsed.sessionId : undefined;
       logger.warn({ message: 'Webhook rejected', metadata: { reason: parsed.reason, [LogKey.ORDER_ID]: orderId, [LogKey.PAYMENT_REFERENCE]: reference } });
       return { outcome: WebhookOutcome.REJECTED, error: new AppError(`Webhook rejected: ${parsed.reason}`, { statusCode: 400, code: 'webhook_rejected' }) };
@@ -127,7 +127,7 @@ export class PaymentService {
       return { outcome: WebhookOutcome.REJECTED, error: new AppError('Order not found', { statusCode: 404, code: 'not_found' }) };
     }
     if (!parsed.paid) {
-      // Płatność w toku albo odrzucona - rezerwację wygasi cron, a klient może ponowić z koszyka.
+      // Payment in progress or rejected - the cron job will expire the reservation, and the customer can retry from the cart.
       await journal.info(order, OrderEvent.WEBHOOK_NOT_PAID, { [LogKey.PAYMENT_REFERENCE]: reference, [LogKey.PROVIDER_STATUS]: parsed.providerStatus });
       return { outcome: WebhookOutcome.IGNORED };
     }
@@ -163,7 +163,7 @@ export class PaymentService {
         rawPayload: raw,
         dedupeKey,
       });
-      // Powyżej limitu wierszy na zamówienie powiadomienie i tak zostało przetworzone (wpłata nie przepada) - tylko nie zapisane.
+      // Above the per-order row limit the notification was still processed (the payment is not lost) - just not stored.
       if (!stored) logger.warn({ message: 'Webhook not stored: per-order limit reached', metadata: { [LogKey.ORDER_ID]: order.id, [LogKey.PAYMENT_REFERENCE]: reference, outcome } });
     } catch (error) {
       logger.error({ message: 'Webhook record failed', metadata: { [LogKey.ORDER_ID]: order.id, raw }, error });
@@ -171,9 +171,9 @@ export class PaymentService {
   }
 
   /**
-   * Potwierdza wpłatę u dostawcy i oznacza zamówienie jako opłacone; przy pierwszym opłaceniu - realizacja.
-   * @returns true przy pierwszym opłaceniu, false przy powtórzeniu
-   * @throws przy niezgodnej kwocie lub nieudanej weryfikacji - dostawca albo cron spróbują ponownie
+   * Confirms the payment with the provider and marks the order as paid; on the first payment - fulfillment.
+   * @returns true on the first payment, false on a repeat
+   * @throws on an amount mismatch or a failed verification - the provider or the cron job will retry
    */
   async confirmPaid(order: Order, n: PaymentNotification, { verify = true, defer }: ConfirmOptions = {}): Promise<boolean> {
     const { journal, payments, storage, clock } = this.d;
@@ -200,7 +200,7 @@ export class PaymentService {
     return true;
   }
 
-  /** Błąd realizacji nie cofa opłacenia - zostaje w logach, a cron ponowi brakujące kroki. */
+  /** A fulfillment error does not undo the payment - it stays in the logs, and the cron job retries the missing steps. */
   private async fulfillSafely(order: Order, paidLate: boolean): Promise<void> {
     try {
       await this.d.fulfillment.fulfill(order, { paidLate });
@@ -220,15 +220,15 @@ export class PaymentService {
   }
 
   /**
-   * Pyta dostawcę o stan transakcji; opłacona → confirmPaid. Nie wygasza zamówień.
-   * Źródła: cron (zgubione powiadomienie), strona podziękowania (powiadomienie jeszcze w drodze - albo nie dotrze,
-   * np. lokalnie, gdy dostawca nie widzi localhost), panel admina („klient pisze, że zapłacił”).
+   * Asks the provider for the transaction status; paid → confirmPaid. Does not expire orders.
+   * Sources: cron (lost notification), thank-you page (notification still on its way - or it will never arrive,
+   * e.g. locally, when the provider cannot reach localhost), admin panel ("the customer says they paid").
    */
   async checkWithProvider(order: Order, source: CheckSource, defer?: Defer): Promise<{ result: 'paid' | 'unpaid' | 'unchanged'; providerStatus: unknown }> {
     const state = await this.d.payments.status(order.id);
     if (state.state === 'unpaid') return { result: 'unpaid', providerStatus: state.providerStatus };
     const data = { source, [LogKey.PAYMENT_REFERENCE]: state.reference, [LogKey.PROVIDER_STATUS]: state.providerStatus };
-    // Dla crona to anomalia (powiadomienie zginęło), przy sprawdzeniu na żądanie - zwykły wyścig z powiadomieniem.
+    // For the cron job this is an anomaly (the notification was lost); for an on-demand check - an ordinary race with the notification.
     if (source === 'cron') await this.d.journal.warn(order, OrderEvent.PAYMENT_RECOVERED, data);
     else await this.d.journal.info(order, OrderEvent.PAYMENT_CONFIRMED_BY_CHECK, data);
     const notification = { sessionId: order.id, reference: state.reference, amount: state.amount, currency: 'PLN' };
@@ -237,11 +237,11 @@ export class PaymentService {
   }
 
   /**
-   * Strona podziękowania: zamówienie czekające na płatność sprawdzamy od razu u dostawcy - klient wraca z bramki zwykle
-   * szybciej niż powiadomienie, a gdy ono nie dotrze (awaria, lokalnie localhost), i tak zobaczy „opłacone”.
-   * Realizacja idzie w tle (`defer`), żeby klient nie czekał na ShipX i e-maile.
-   * Niedostępny dostawca nie psuje strony - zostaje stan z bazy, a powiadomienie / cron dokończą sprawę.
-   * @returns aktualne zamówienie
+   * Thank-you page: an order awaiting payment is checked with the provider right away - the customer usually returns from the gateway
+   * faster than the notification, and if it never arrives (outage, localhost locally), they will still see "paid".
+   * Fulfillment runs in the background (`defer`), so the customer does not wait for ShipX and emails.
+   * An unavailable provider does not break the page - the state from the database stays, and the notification / cron job will finish the job.
+   * @returns the current order
    */
   async refreshForReturnPage(order: Order, defer: Defer): Promise<Order> {
     if (!isAwaitingPayment(order) || !order.paymentPendingAt) return order;
@@ -255,7 +255,7 @@ export class PaymentService {
     }
   }
 
-  /** Cron: opłacone u dostawcy → opłacamy; nieopłacone po czasie rezerwacji → EXPIRED. */
+  /** Cron: paid at the provider → mark as paid; unpaid after the reservation time → EXPIRED. */
   async reconcile(order: Order): Promise<'paid' | 'expired' | 'unchanged'> {
     const { journal, storage, clock } = this.d;
     const { result, providerStatus } = await this.checkWithProvider(order, 'cron');

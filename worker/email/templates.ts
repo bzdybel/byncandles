@@ -1,10 +1,10 @@
-/** Treść e-maili - czyste funkcje (teksty z src/i18n/pl.ts → `emails`). */
+/** Email content - pure functions (texts from src/i18n/pl.ts → `emails`). */
 import { cart, emails as t } from '../../src/i18n/pl.ts';
 import { fill } from '../../src/lib/i18n.ts';
 import { formatMinor } from '../../src/lib/money.ts';
 import type { Order, OrderItem } from '../domain/order.ts';
 
-/** Część wspólna: pozycje, rabat, dostawa, suma, prezent, uwagi. */
+/** Shared part: items, discount, shipping, total, gift, notes. */
 function summary(order: Order, items: OrderItem[]): string[] {
   return [
     fill(t.number, { number: order.number }),

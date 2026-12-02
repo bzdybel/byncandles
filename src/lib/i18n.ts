@@ -1,11 +1,11 @@
-/** Pomocnicze funkcje do tekstów z `src/i18n/pl.ts`. Czyste, bez zależności - działają na serwerze i w przeglądarce. */
+/** Helpers for the texts from `src/i18n/pl.ts`. Pure, dependency-free - they work on the server and in the browser. */
 
-/** Wstawia zmienne: fill('Zostało {n} szt.', { n: 2 }) → 'Zostało 2 szt.' */
+/** Substitutes variables: fill('{n} left', { n: 2 }) → '2 left' */
 export function fill(template: string, vars: Record<string, string | number> = {}): string {
   return template.replace(/\{(\w+)\}/g, (match, key: string) => (key in vars ? String(vars[key]) : match));
 }
 
-/** Polska odmiana: plural(5, ['produkt', 'produkty', 'produktów']) → 'produktów' */
+/** Polish plural forms: plural(n, [one, few, many]) - e.g. 1 → one, 2-4 → few, 5 → many */
 export function plural(n: number, [one, few, many]: readonly [string, string, string]): string {
   if (n === 1) return one;
   const d = n % 10;

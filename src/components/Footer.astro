@@ -1,5 +1,5 @@
 ---
-/** Stopka: karuzela zdjęć z Instagrama, logo na środku między kolumnami linków, grafitowy pasek z prawami autorskimi. */
+/** Footer: Instagram photo carousel, logo centered between the link columns, graphite bar with the copyright. */
 import Img from './Img.astro';
 import Logo from './Logo.astro';
 import { brand, common, footer } from '../i18n/pl';
@@ -11,7 +11,7 @@ const groups = [
   { id: 'f-shop', title: footer.shop, links: [['/sklep/', footer.allCandles], ['/dostawa-i-zwroty/', footer.delivery], ['/kontakt/', footer.customOrders]] },
   { id: 'f-info', title: footer.info, links: [['/kontakt/', footer.contact], ['/regulamin/', footer.terms], ['/polityka-prywatnosci/', footer.privacy]] },
 ] as const;
-// Karuzela: prace z Instagrama, których nie ma na stronie głównej (nic się nie powtarza). Bez zdjęć z procesu.
+// Carousel: works from Instagram that are not on the home page (nothing repeats). No process photos.
 const insta = [IMG.cowInMoss, IMG.teddyBears, IMG.david, IMG.alpacas, IMG.hen, IMG.lavender, IMG.giftAlpaca, IMG.heatherRose, IMG.buddha, IMG.skull, IMG.moai];
 ---
 <footer class="site-footer">
@@ -60,8 +60,8 @@ const insta = [IMG.cowInMoss, IMG.teddyBears, IMG.david, IMG.alpacas, IMG.hen, I
 <style>
   .site-footer { margin-top: var(--sp-8); font-size: var(--fs-sm); }
 
-  /* Instagram: karuzela kadrów 3:4 - na telefonie ~1 zdjęcie, od 40rem 3 naraz; przewijanie palcem/kółkiem lub strzałkami */
-  /* Pas w kolorze piasku - wyraźnie oddziela karuzelę Instagrama od treści strony (np. siatki produktów). */
+  /* Instagram: carousel of 3:4 shots - ~1 photo on a phone, 3 at a time from 40rem; scroll by swipe/wheel or with the arrows */
+  /* Sand-colored band - clearly separates the Instagram carousel from the page content (e.g. product grids). */
   .insta { text-align: center; padding-block: var(--sp-7) var(--sp-8); }
   .insta-label { display: inline-block; text-decoration: none; margin-bottom: var(--sp-5); }
   .insta-label:hover { color: var(--c-accent); }
@@ -107,7 +107,7 @@ const insta = [IMG.cowInMoss, IMG.teddyBears, IMG.david, IMG.alpacas, IMG.hen, I
 </style>
 
 <script>
-  // Strzałki karuzeli: przewijają o szerokość widocznego fragmentu; chowają się na początku/końcu.
+  // Carousel arrows: scroll by the width of the visible part; hidden at the start/end.
   document.querySelectorAll<HTMLElement>('[data-carousel]').forEach((root) => {
     const track = root.querySelector<HTMLElement>('[data-track]')!;
     const [prev, next] = root.querySelectorAll<HTMLButtonElement>('[data-dir]');

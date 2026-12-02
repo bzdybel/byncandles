@@ -1,4 +1,4 @@
-/** Porty czasu i identyfikatorów - w testach podmieniane na deterministyczne. */
+/** Time and identifier ports - replaced with deterministic ones in tests. */
 import * as z from 'zod/mini';
 
 export interface ClockPort {
@@ -6,11 +6,11 @@ export interface ClockPort {
 }
 export interface IdProviderPort {
   uuid(): string;
-  /** Losowe bajty, np. do numeru zamówienia. */
+  /** Random bytes, e.g. for the order number. */
   bytes(n: number): Uint8Array;
 }
 
-/** Uruchamia zadanie w tle, po odpowiedzi (w Workers: ExecutionContext.waitUntil). */
+/** Runs a task in the background, after the response (in Workers: ExecutionContext.waitUntil). */
 export type Defer = (task: Promise<unknown>) => void;
 
 export const SystemClock: ClockPort = { now: () => Date.now() };
@@ -31,6 +31,6 @@ export class Stopwatch {
   }
 }
 
-/** UUID (RFC 9562) - identyfikatory zamówień i correlationId. */
+/** UUID (RFC 9562) - order identifiers and correlationId. */
 export const uuidSchema = z.uuid();
 export const isUuid = (v: unknown): v is string => z.safeParse(uuidSchema, v).success;

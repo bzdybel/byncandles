@@ -1,7 +1,7 @@
 ---
 /**
- * Układ dokumentu prawnego (regulamin, polityka prywatności): data obowiązywania, ramka „W skrócie”,
- * spis treści z kotwicami i czytelna typografia. Treść dokumentu - w slocie (sekcje <section id="…"><h2>…).
+ * Legal document layout (terms of sale, privacy policy): effective date, "In short" box,
+ * table of contents with anchors and readable typography. The document body goes in the slot (sections <section id="…"><h2>…).
  */
 import Base from '../layouts/Base.astro';
 import { legal } from '../i18n/pl';
@@ -11,7 +11,7 @@ import { LEGAL_EFFECTIVE, SITE } from '../lib/site';
 interface Props {
   title: string;
   description: string;
-  /** Najważniejsze zasady prostym językiem - nad dokumentem (nie zastępuje jego treści). */
+  /** The key rules in plain language - above the document (does not replace its content). */
   summary: string[];
   toc: readonly { id: string; title: string }[];
 }

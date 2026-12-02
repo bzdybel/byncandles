@@ -1,7 +1,7 @@
 /**
- * GET /catalog.json - katalog z buildu po odjęciu sprzedanych i zarezerwowanych sztuk.
- * Koszyki uzgadniają się z nim co minutę i przed złożeniem zamówienia (src/scripts/cart-store.ts).
- * Awaria D1 nie psuje sklepu: oddajemy katalog z buildu (ostateczną kontrolę i tak robi rezerwacja).
+ * GET /catalog.json - the build-time catalog minus sold and reserved items.
+ * Carts reconcile with it every minute and before placing an order (src/scripts/cart-store.ts).
+ * A D1 outage does not break the shop: we return the build-time catalog (the reservation does the final check anyway).
  */
 import { LogKey } from '../constants/logKeys.ts';
 import { etag } from '../utils/http.ts';

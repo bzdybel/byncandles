@@ -1,6 +1,6 @@
 /**
- * Błędy aplikacji. `code` trafia do odpowiedzi JSON (przeglądarka dobiera komunikat),
- * `isOperational` = spodziewany (warn w logach), w przeciwnym razie error ze stosem.
+ * Application errors. `code` goes into the JSON response (the browser picks the message),
+ * `isOperational` = expected (warn in the logs), otherwise an error with a stack trace.
  */
 export class AppError extends Error {
   readonly statusCode: number;
@@ -18,7 +18,7 @@ export class AppError extends Error {
   }
 }
 
-/** Błędne pola formularza; `reasons` doprecyzowuje komunikat (np. locker: 'not_found' - paczkomat nie istnieje). */
+/** Invalid form fields; `reasons` refines the message (e.g. locker: 'not_found' - the parcel locker does not exist). */
 export class ValidationError extends AppError {
   readonly fields: string[];
   readonly reasons: Record<string, string>;
@@ -29,14 +29,14 @@ export class ValidationError extends AppError {
   }
 }
 
-/** Klient ma już MAX_PENDING_PER_CLIENT nieopłaconych rezerwacji. */
+/** The client already has MAX_PENDING_PER_CLIENT unpaid reservations. */
 export class TooManyPendingOrdersError extends AppError {
   constructor() {
     super('Too many unpaid orders from this client', { statusCode: 429, code: 'pending_limit' });
   }
 }
 
-/** Nieudana weryfikacja „nie jestem robotem” (Turnstile). */
+/** Failed "I am not a robot" verification (Turnstile). */
 export class CaptchaError extends AppError {
   constructor(reason: string) {
     super(`Captcha failed: ${reason}`, { statusCode: 400, code: 'captcha', details: { reason } });
@@ -49,7 +49,7 @@ export class RateLimitedError extends AppError {
   }
 }
 
-/** Wymagamy application/json: wymusza preflight CORS, więc obca strona nie złoży zamówienia w imieniu odwiedzającego. */
+/** We require application/json: it forces a CORS preflight, so a third-party site cannot place an order on behalf of a visitor. */
 export class UnsupportedMediaTypeError extends AppError {
   constructor() {
     super('Expected application/json', { statusCode: 415, code: 'unsupported_media_type' });
@@ -68,14 +68,14 @@ export class UnauthorizedError extends AppError {
   }
 }
 
-/** Brak / niepoprawny token Cloudflare Access albo tożsamość spoza ADMIN_EMAILS. */
+/** Missing / invalid Cloudflare Access token or an identity outside ADMIN_EMAILS. */
 export class AccessDeniedError extends AppError {
   constructor(reason: string) {
     super(`Access denied: ${reason}`, { statusCode: 403, code: 'access_denied', details: { reason } });
   }
 }
 
-/** Panel admina wyłączony konfiguracją albo chwilowo bez kluczy Access - zamówienia działają normalnie. */
+/** Admin panel disabled by configuration or temporarily without Access keys - orders work normally. */
 export class AdminUnavailableError extends AppError {
   constructor(code: 'admin_disabled' | 'access_unavailable', reason: string) {
     super(`Admin unavailable: ${reason}`, { statusCode: 503, code, details: { reason } });
@@ -88,21 +88,21 @@ export class InsufficientStockError extends AppError {
   }
 }
 
-/** Dostawca zewnętrzny (HotPay, ShipX, Resend) odpowiedział błędem albo nie odpowiedział. */
+/** An external provider (HotPay, ShipX, Resend) responded with an error or did not respond. */
 export class ProviderError extends AppError {
   constructor(provider: string, message: string, details?: unknown) {
     super(`${provider}: ${message}`, { statusCode: 502, code: 'provider', details: { provider, ...((details as object) ?? {}) } });
   }
 }
 
-/** Brak wymaganej konfiguracji (sekretów) - sklep nie przyjmuje zamówień, zamiast przyjmować je źle. */
+/** Required configuration (secrets) is missing - the shop does not accept orders rather than accepting them incorrectly. */
 export class ConfigurationError extends AppError {
   constructor(errors: string[]) {
     super(`Configuration: ${errors.join('; ')}`, { statusCode: 503, code: 'unavailable', isOperational: false, details: { errors } });
   }
 }
 
-/** Do logów: Error → zwykły obiekt (JSON.stringify gubi message i stack). */
+/** For logs: Error → plain object (JSON.stringify drops message and stack). */
 export function serializeError(error: unknown): Record<string, unknown> {
   if (error instanceof AppError) return { name: error.name, message: error.message, code: error.code, details: error.details, stack: error.stack };
   if (error instanceof Error) return { name: error.name, message: error.message, stack: error.stack };

@@ -1,6 +1,6 @@
 /**
- * Minimalne typy D1 i wiązań Workers - zamiast @cloudflare/workers-types, które kolidują z typami DOM strony.
- * Testy podstawiają implementację na node:sqlite (tests/worker/helpers/d1.ts).
+ * Minimal types for D1 and Workers bindings - instead of @cloudflare/workers-types, which clash with the site's DOM types.
+ * Tests substitute an implementation on node:sqlite (tests/worker/helpers/d1.ts).
  */
 export interface D1Result<T = unknown> {
   results: T[];
@@ -14,7 +14,7 @@ export interface D1PreparedStatement {
 }
 export interface D1Database {
   prepare(sql: string): D1PreparedStatement;
-  /** Atomowo: błąd jednego zapytania wycofuje cały batch. */
+  /** Atomic: a failure of one statement rolls back the whole batch. */
   batch(statements: D1PreparedStatement[]): Promise<D1Result[]>;
 }
 export interface Fetcher {

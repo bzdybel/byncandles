@@ -1,6 +1,6 @@
 /**
- * Konfiguracja witryny (nie teksty - te są w src/i18n/pl.ts).
- * Domena tymczasowa - po zakupie własnej ustaw zmienną buildu SITE_URL w Cloudflare.
+ * Site configuration (not texts - those live in src/i18n/pl.ts).
+ * Temporary domain - after buying our own, set the SITE_URL build variable in Cloudflare.
  */
 import { nav } from '../i18n/pl.ts';
 
@@ -19,8 +19,8 @@ export const NAV = [
 ] as const;
 
 /**
- * Ścieżki wyłączone z indeksowania (noindex + brak w sitemapie).
- * Usuń stronę z listy, gdy dostanie docelową treść.
+ * Paths excluded from indexing (noindex + left out of the sitemap).
+ * Remove a page from the list once it gets its final content.
  */
 export const NOINDEX_PATHS: readonly string[] = [
   '/zamowienie/',
@@ -28,7 +28,7 @@ export const NOINDEX_PATHS: readonly string[] = [
 ];
 
 /**
- * Data, od której obowiązuje bieżąca wersja regulaminu i polityki prywatności.
- * Zmieniasz treść dokumentu - zmień datę (zamówienia złożone wcześniej podlegają poprzedniej wersji).
+ * Date from which the current version of the terms of sale and privacy policy applies.
+ * If you change a document's text, change the date (orders placed earlier are governed by the previous version).
  */
 export const LEGAL_EFFECTIVE = '2026-11-24';

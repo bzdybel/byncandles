@@ -1,6 +1,6 @@
 /**
- * GET /api/dev/payments/:id/complete - tylko przy MOCK_PAYMENTS=1 (lokalnie).
- * Udaje bramkę płatności: powiadomienie idzie tą samą ścieżką co z HotPay (webhook_events → opłacenie → realizacja).
+ * GET /api/dev/payments/:id/complete - only with MOCK_PAYMENTS=1 (locally).
+ * Fakes the payment gateway: the notification follows the same path as one from HotPay (webhook_events → payment → fulfillment).
  */
 import { NotFoundError } from '../errors/AppError.ts';
 import { RETURN_PATH } from '../services/PlaceOrderService.ts';

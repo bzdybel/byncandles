@@ -1,15 +1,15 @@
 /**
- * Kanoniczne klucze metadanych w logach - jedna nazwa na jedną wartość (bez „orderID” obok „order_id”).
- * Po nich filtrujemy w Cloudflare → Workers → Logs, np. `metadata.orderNumber = "BN-7K3Q9X"`.
+ * Canonical metadata keys in logs - one name per value (no "orderID" next to "order_id").
+ * We filter by them in Cloudflare → Workers → Logs, e.g. `metadata.orderNumber = "BN-7K3Q9X"`.
  */
 export const LogKey = {
-  // Identyfikatory
-  ORDER_ID: 'orderId', // UUID zamówienia (D1)
-  ORDER_NUMBER: 'orderNumber', // numer dla ludzi, np. BN-7K3Q9X
-  PAYMENT_REFERENCE: 'paymentReference', // ID_PLATNOSCI w HotPay
-  PROVIDER_SHIPMENT_ID: 'providerShipmentId', // ID przesyłki w ShipX
+  // Identifiers
+  ORDER_ID: 'orderId', // order UUID (D1)
+  ORDER_NUMBER: 'orderNumber', // human-readable number, e.g. BN-7K3Q9X
+  PAYMENT_REFERENCE: 'paymentReference', // ID_PLATNOSCI in HotPay
+  PROVIDER_SHIPMENT_ID: 'providerShipmentId', // shipment ID in ShipX
   PRODUCT_ID: 'productId',
-  EVENT: 'event', // typ zdarzenia z OrderEvent
+  EVENT: 'event', // event type from OrderEvent
 
   // HTTP
   METHOD: 'method',
@@ -17,8 +17,8 @@ export const LogKey = {
   STATUS_CODE: 'statusCode',
   DURATION_MS: 'durationMs',
 
-  // Płatność i koszyk
-  AMOUNT: 'amount', // grosze
+  // Payment and cart
+  AMOUNT: 'amount', // grosze (minor units)
   ITEMS: 'items',
   STATUS: 'status',
   PROVIDER: 'provider',
@@ -27,11 +27,11 @@ export const LogKey = {
   // E-mail
   MESSAGE_ID: 'messageId',
 
-  // Zadania
+  // Jobs
   JOB: 'job',
   ATTEMPT: 'attempt',
 
-  // Konfiguracja
+  // Configuration
   WARNINGS: 'warnings',
   ERRORS: 'errors',
 } as const;

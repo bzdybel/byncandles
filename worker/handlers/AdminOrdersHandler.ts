@@ -1,14 +1,14 @@
 /**
- * Podgląd zamówień dla sklepu / dewelopera (Basic auth i limit żądań - w routerze, worker/index.ts):
+ * Order inspection for the shop / developer (Basic auth and rate limit - in the router, worker/index.ts):
  *
- *   GET  /api/admin/orders?status=PAID&limit=20   lista ostatnich zamówień z problemami
- *   GET  /api/admin/orders/BN-7K3Q9X              zamówienie + pozycje + dziennik + surowe powiadomienia płatności
- *   POST /api/admin/orders/BN-7K3Q9X/retry        ponów brakujące kroki (przesyłka, e-maile) po naprawie przyczyny
- *   POST /api/admin/orders/BN-7K3Q9X/check-payment  zapytaj HotPay o stan płatności („klient pisze, że zapłacił”)
- *   GET  /api/admin/holds                          kto trzyma nieopłacone sztuki (presja na sklep)
- *   POST /api/admin/holds/release?client=<hash>    zwolnij rezerwacje jednego klienta
+ *   GET  /api/admin/orders?status=PAID&limit=20   list of recent orders with problems
+ *   GET  /api/admin/orders/BN-7K3Q9X              order + items + journal + raw payment notifications
+ *   POST /api/admin/orders/BN-7K3Q9X/retry        retry missing steps (shipment, emails) after fixing the cause
+ *   POST /api/admin/orders/BN-7K3Q9X/check-payment  ask HotPay for the payment status ("the customer says they paid")
+ *   GET  /api/admin/holds                          who holds unpaid items (pressure on the shop)
+ *   POST /api/admin/holds/release?client=<hash>    release one client's reservations
  *
- * `correlationIds` w odpowiedzi = filtry do Cloudflare → Workers → Logs (pełne logi ze stosem błędów).
+ * `correlationIds` in the response = filters for Cloudflare → Workers → Logs (full logs with error stack traces).
  */
 import * as z from 'zod/mini';
 import { LogKey } from '../constants/logKeys.ts';
@@ -21,7 +21,7 @@ import type { Handler, HandlerContext } from './types.ts';
 
 const iso = (ms: number | null) => (ms ? new Date(ms).toISOString() : null);
 
-/** ?status=paid&limit=20 - status bez względu na wielkość liter; zły limit → domyślny, zły status → 400. */
+/** ?status=paid&limit=20 - status is case-insensitive; invalid limit → default, invalid status → 400. */
 const limit = z.pipe(z.pipe(z.string().check(z.regex(/^\d+$/)), z.transform((v: string) => Number(v))), z.int().check(z.gte(1), z.lte(100)));
 const listQuery = z.object({
   status: z.optional(z.pipe(z.string().check(z.toUpperCase()), z.enum(Object.values(OrderStatus)))),
@@ -67,7 +67,7 @@ export const AdminOrderHandler: Handler = async (ctx) => {
     },
     problems: orderProblems(order).map((p) => t.problems[p]),
     items,
-    // Najnowsze wpisy (OrderStorage → ADMIN_HISTORY_LIMIT); `*Truncated` = starsze pominięte - pełna historia: wrangler d1 execute.
+    // Newest entries (OrderStorage → ADMIN_HISTORY_LIMIT); `*Truncated` = older ones omitted - full history: wrangler d1 execute.
     events: events.items.map((e) => ({ ...e, createdAt: iso(e.createdAt) })),
     eventsTruncated: events.truncated,
     webhooks: webhooks.items.map((w) => ({ ...w, receivedAt: iso(w.receivedAt) })),
@@ -76,7 +76,7 @@ export const AdminOrderHandler: Handler = async (ctx) => {
   });
 };
 
-/** Ręczne ponowienie: nowa pula prób dla kroków, które się nie udały (np. po poprawieniu tokenu ShipX). */
+/** Manual retry: a fresh pool of attempts for the steps that failed (e.g. after fixing the ShipX token). */
 export const AdminRetryOrderHandler: Handler = async (ctx) => {
   const s = ctx.services;
   const order = await findOrder(ctx);
@@ -90,8 +90,8 @@ export const AdminRetryOrderHandler: Handler = async (ctx) => {
 };
 
 /**
- * Kto blokuje sklep: nieopłacone rezerwacje względem pozostałych sztuk i klienci (skróty IP) trzymający najwięcej.
- * `shortHolds: true` = nowe zamówienia dostają krótszą rezerwację (domain/order.ts → PRESSURE_HOLD_MS).
+ * Who is blocking the shop: unpaid reservations relative to the remaining items and the clients (IP hashes) holding the most.
+ * `shortHolds: true` = new orders get a shorter reservation (domain/order.ts → PRESSURE_HOLD_MS).
  */
 export const AdminHoldsHandler: Handler = async ({ services: s }) => {
   const now = s.clock.now();
@@ -105,7 +105,7 @@ export const AdminHoldsHandler: Handler = async ({ services: s }) => {
   });
 };
 
-/** Zwolnij wszystkie nieopłacone rezerwacje jednego klienta: POST /api/admin/holds/release?client=<clientHash>. */
+/** Release all unpaid reservations of one client: POST /api/admin/holds/release?client=<clientHash>. */
 export const AdminReleaseHoldsHandler: Handler = async ({ url, services: s }) => {
   const client = url.searchParams.get('client') ?? '';
   if (!/^[0-9a-f]{32}$/.test(client)) throw new AppError('Expected ?client=<32 hex clientHash>', { statusCode: 400, code: 'invalid' });
@@ -114,7 +114,7 @@ export const AdminReleaseHoldsHandler: Handler = async ({ url, services: s }) =>
   return json({ released });
 };
 
-/** „Klient pisze, że zapłacił”: zapytaj dostawcę płatności teraz, zamiast czekać na powiadomienie lub cron. */
+/** "The customer says they paid": ask the payment provider now instead of waiting for the notification or the cron job. */
 export const AdminCheckPaymentHandler: Handler = async (ctx) => {
   const s = ctx.services;
   const order = await findOrder(ctx);

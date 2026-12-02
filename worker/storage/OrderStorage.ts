@@ -1,9 +1,9 @@
 /**
- * Repozytorium zamówień - cały SQL w jednym miejscu. Kolumny snake_case w D1 ↔ pola camelCase (aliasy w SELECT).
+ * Order repository - all SQL in one place. snake_case columns in D1 ↔ camelCase fields (aliases in SELECT).
  *
- * Wydajność (D1 nalicza odczytane wiersze): stan liczymy z licznika `product_sales` (opłacone) +
- * aktywnych rezerwacji. Zapytania o rezerwacje idą od indeksu orders(status, created_at) - `CROSS JOIN`
- * wymusza tę kolejność w SQLite - więc czytają tylko zamówienia czekające na płatność, nie całą historię.
+ * Performance (D1 bills rows read): stock is computed from the `product_sales` counter (paid) +
+ * active reservations. Reservation queries start from the orders(status, created_at) index - `CROSS JOIN`
+ * forces this order in SQLite - so they read only orders awaiting payment, not the whole history.
  */
 import type { OrderEventType, WebhookOutcomeType } from '../domain/events.ts';
 import { AWAITING_PAYMENT, MAX_PENDING_PER_CLIENT, MAX_PENDING_UNITS_PER_CLIENT, OrderStatus, type NewOrder, type Order, type OrderItem, type OrderStatusType, type ReleasedStatus } from '../domain/order.ts';
@@ -28,7 +28,7 @@ export interface WebhookEventInput {
   outcome: WebhookOutcomeType;
   correlationId: string;
   rawPayload: string;
-  /** Tożsamość podpisanego powiadomienia (ParsedNotification.dedupeKey) - powtórzenia nie tworzą nowych wierszy. */
+  /** Identity of a signed notification (ParsedNotification.dedupeKey) - repeats do not create new rows. */
   dedupeKey?: string;
 }
 
@@ -38,12 +38,12 @@ export interface StoredWebhook {
   lastReceivedAt: number;
 }
 
-/** Ile różnych podpisanych powiadomień zapisujemy dla jednego zamówienia (powyżej - tylko logi, przetwarzanie bez zmian). */
+/** How many distinct signed notifications we store per order (above that - logs only, processing unchanged). */
 export const MAX_WEBHOOK_ROWS_PER_ORDER = 20;
-/** Ile wpisów dziennika / powiadomień pokazuje panel dla jednego zamówienia (najnowsze). */
+/** How many journal entries / notifications the panel shows for one order (the newest). */
 export const ADMIN_HISTORY_LIMIT = 200;
 
-/** Kroki realizacji opłaconego zamówienia i ich kolumny (znacznik wykonania, licznik prób, opcjonalnie błąd/status). */
+/** Fulfillment steps of a paid order and their columns (completion marker, attempt counter, optionally error/status). */
 export const FULFILLMENT_STEPS = {
   shipment: { done: 'shipment_id', attempts: 'shipment_attempts', error: 'shipment_error', status: 'shipment_status' },
   customerEmail: { done: 'email_sent_at', attempts: 'email_attempts' },
@@ -63,16 +63,16 @@ const ORDER_COLUMNS = `id, number, status, correlation_id AS correlationId, crea
 const AWAITING_SQL = AWAITING_PAYMENT.map((s) => `'${s}'`).join(', ');
 
 /**
- * Aktywne rezerwacje: zamówienia czekające na płatność z końcem rezerwacji po `now` (parametr SQL).
- * Ten sam warunek co domain/order.ts → holdsStock - zwolnienie sztuk nie zależy od crona.
+ * Active reservations: orders awaiting payment whose reservation ends after `now` (SQL parameter).
+ * The same condition as domain/order.ts → holdsStock - releasing items does not depend on the cron job.
  */
 const ACTIVE_HOLDS = (now: string) => `FROM orders o CROSS JOIN order_items i ON i.order_id = o.id
   WHERE o.status IN (${AWAITING_SQL}) AND o.hold_until > ${now}`;
 
 export interface StockUsage {
-  /** Sprzedane (opłacone) sztuki per produkt. */
+  /** Sold (paid) items per product. */
   sold: Map<string, number>;
-  /** Sztuki w aktywnych, nieopłaconych rezerwacjach per produkt. */
+  /** Items in active, unpaid reservations per product. */
   held: Map<string, number>;
 }
 
@@ -94,11 +94,11 @@ export class OrderStorage {
     this.db = db;
   }
 
-  // ── Stan magazynowy ──────────────────────────────────────────
+  // ── Stock ────────────────────────────────────────────────────
 
   /**
-   * Sprzedane i zarezerwowane sztuki per produkt (osobno - presja liczy rezerwacje względem pozostałych sztuk).
-   * @param excludeOrderId rezerwacja, którą ponowna próba zaraz zwolni
+   * Sold and reserved items per product (separately - pressure compares reservations against the remaining items).
+   * @param excludeOrderId reservation that the retry is about to release
    */
   async stockUsage(now: number, excludeOrderId = ''): Promise<StockUsage> {
     type Row = { productId: string; quantity: number };
@@ -113,7 +113,7 @@ export class OrderStorage {
     return { sold: toMap(sold.results), held: toMap(held.results) };
   }
 
-  /** Sztuki zajęte per produkt: sprzedane (licznik) + zarezerwowane. */
+  /** Taken items per product: sold (counter) + reserved. */
   async reservedCounts(now: number, excludeOrderId = ''): Promise<Map<string, number>> {
     const { sold, held } = await this.stockUsage(now, excludeOrderId);
     const out = new Map(sold);
@@ -121,7 +121,7 @@ export class OrderStorage {
     return out;
   }
 
-  /** Klienci trzymający najwięcej nieopłaconych sztuk (panel admina: kto blokuje sklep). */
+  /** Clients holding the most unpaid items (admin panel: who is blocking the shop). */
   async topHolders(now: number, limit = 10): Promise<HoldHolder[]> {
     const { results } = await this.db
       .prepare(
@@ -134,8 +134,8 @@ export class OrderStorage {
   }
 
   /**
-   * Zwalnia wszystkie nieopłacone rezerwacje jednego klienta (panel admina, gdy ktoś blokuje sklep).
-   * @returns liczba anulowanych zamówień
+   * Releases all unpaid reservations of one client (admin panel, when someone is blocking the shop).
+   * @returns number of canceled orders
    */
   async releaseClientHolds(clientHash: string): Promise<number> {
     const r = await this.db
@@ -146,15 +146,15 @@ export class OrderStorage {
   }
 
   /**
-   * Zapis zamówienia + rezerwacja sztuk w jednym batchu (transakcja D1).
-   * Brak sztuk → INSERT z NULL w kolumnie NOT NULL → błąd → nic nie zostaje zapisane.
-   * D1 ma jednego zapisującego, więc dwie osoby nie kupią tej samej ostatniej sztuki.
-   * Ten sam mechanizm pilnuje limitów klienta (status NULL → błąd), także przy równoległych żądaniach:
-   * MAX_PENDING_PER_CLIENT nieopłaconych zamówień i MAX_PENDING_UNITS_PER_CLIENT sztuk w nich łącznie.
-   * @param stock stan z panelu (przed odjęciem sprzedaży i rezerwacji) dla każdego produktu w zamówieniu
-   * @param now chwila zapisu - rezerwacje z hold_until ≤ now już nie trzymają sztuk
-   * @param cancelPreviousId nieopłacone zamówienie z tej samej przeglądarki - zwalniamy jego sztuki
-   *   (tylko z tym samym e-mailem: samo id nie wystarczy, żeby anulować cudze zamówienie)
+   * Order insert + item reservation in a single batch (D1 transaction).
+   * Not enough items → INSERT with NULL into a NOT NULL column → error → nothing is saved.
+   * D1 has a single writer, so two people cannot buy the same last item.
+   * The same mechanism enforces the client limits (status NULL → error), also with concurrent requests:
+   * MAX_PENDING_PER_CLIENT unpaid orders and MAX_PENDING_UNITS_PER_CLIENT items across them in total.
+   * @param stock stock from the panel (before subtracting sales and reservations) for every product in the order
+   * @param now time of the write - reservations with hold_until ≤ now no longer hold items
+   * @param cancelPreviousId unpaid order from the same browser - we release its items
+   *   (only with the same email: the id alone is not enough to cancel someone else's order)
    * @throws InsufficientStockError | TooManyPendingOrdersError | DuplicateOrderNumberError
    */
   async insertWithReservation(
@@ -213,7 +213,7 @@ export class OrderStorage {
     }
   }
 
-  // ── Odczyt ───────────────────────────────────────────────────
+  // ── Reads ────────────────────────────────────────────────────
 
   async getById(id: string): Promise<Order | null> {
     return toOrder(await this.db.prepare(`SELECT ${ORDER_COLUMNS} FROM orders WHERE id = ?`).bind(id).first());
@@ -238,7 +238,7 @@ export class OrderStorage {
     return toOrders((await stmt.all()).results);
   }
 
-  /** Zamówienia czekające na płatność utworzone przed `olderThan` - do sprawdzenia u dostawcy płatności. */
+  /** Orders awaiting payment created before `olderThan` - to be checked with the payment provider. */
   async listAwaitingPayment(olderThan: number, limit = 50): Promise<Order[]> {
     const { results } = await this.db
       .prepare(`SELECT ${ORDER_COLUMNS} FROM orders WHERE status IN (${AWAITING_SQL}) AND created_at < ? ORDER BY created_at LIMIT ?`)
@@ -248,8 +248,8 @@ export class OrderStorage {
   }
 
   /**
-   * Opłacone (po `paidAfter`) zamówienia z niewykonanym krokiem realizacji, który ma jeszcze próby -
-   * tylko kroki włączone w konfiguracji i bez aktywnego lease'a (ktoś właśnie je realizuje).
+   * Paid (after `paidAfter`) orders with an incomplete fulfillment step that still has attempts left -
+   * only steps enabled in the configuration and without an active lease (someone is fulfilling them right now).
    */
   async listPaidNeedingFollowUp(opts: { steps: FulfillmentStep[]; maxAttempts: number; paidAfter: number; now: number }, limit = 50): Promise<Order[]> {
     if (opts.steps.length === 0) return [];
@@ -268,7 +268,7 @@ export class OrderStorage {
     return toOrders(results);
   }
 
-  // ── Zmiany statusu (warunkowe - idempotentne przy powtórzeniach i wyścigach) ──
+  // ── Status changes (conditional - idempotent under repeats and races) ──
 
   async markPaymentPending(id: string, provider: string, at: number): Promise<boolean> {
     const r = await this.db
@@ -278,16 +278,16 @@ export class OrderStorage {
     return r.meta.changes > 0;
   }
 
-  /** Zwalnia sztuki - tylko z zamówienia czekającego na płatność (nigdy z opłaconego). */
+  /** Releases items - only from an order awaiting payment (never from a paid one). */
   async markReleased(id: string, status: ReleasedStatus): Promise<boolean> {
     const r = await this.db.prepare(`UPDATE orders SET status = ? WHERE id = ? AND status IN (${AWAITING_SQL})`).bind(status, id).run();
     return r.meta.changes > 0;
   }
 
   /**
-   * Opłacenie + doliczenie sprzedaży do licznika w jednej transakcji. Flaga `sales_counted` gwarantuje,
-   * że powtórzone powiadomienie nie doliczy sztuk drugi raz.
-   * @returns true tylko przy pierwszym opłaceniu
+   * Payment + adding the sale to the counter in a single transaction. The `sales_counted` flag guarantees
+   * that a repeated notification does not count the items a second time.
+   * @returns true only on the first payment
    */
   async markPaid(id: string, paymentReference: string, at: number): Promise<boolean> {
     const [paid] = await this.db.batch([
@@ -307,9 +307,9 @@ export class OrderStorage {
     return paid.meta.changes > 0;
   }
 
-  // ── Realizacja: lease i kroki ────────────────────────────────
+  // ── Fulfillment: lease and steps ─────────────────────────────
 
-  /** Wyłączność na realizację zamówienia do `until` - webhook i cron nie zrobią tego równolegle. */
+  /** Exclusive right to fulfill the order until `until` - the webhook and the cron job will not do it concurrently. */
   async acquireLease(id: string, now: number, until: number): Promise<boolean> {
     const r = await this.db
       .prepare(
@@ -324,7 +324,7 @@ export class OrderStorage {
     await this.db.prepare(`UPDATE orders SET fulfillment_lease_until = NULL WHERE id = ?`).bind(id).run();
   }
 
-  /** Zapisuje próbę kroku: +1 do licznika, znacznik wykonania przy sukcesie, błąd/status (jeśli krok je ma). */
+  /** Records a step attempt: +1 to the counter, completion marker on success, error/status (if the step has them). */
   async recordStepAttempt(id: string, step: FulfillmentStep, result: { done?: string | number; error?: string; status?: string }): Promise<void> {
     const c: StepColumns = FULFILLMENT_STEPS[step];
     const sets = [`${c.attempts} = ${c.attempts} + 1`, `${c.done} = COALESCE(?, ${c.done})`];
@@ -340,13 +340,13 @@ export class OrderStorage {
     await this.db.prepare(`UPDATE orders SET ${sets.join(', ')} WHERE id = ?`).bind(...values, id).run();
   }
 
-  /** Nowa pula prób dla niewykonanych kroków (ręczne ponowienie z panelu admina). */
+  /** A fresh pool of attempts for incomplete steps (manual retry from the admin panel). */
   async resetAttempts(id: string): Promise<void> {
     const sets = Object.values(FULFILLMENT_STEPS).map((c) => `${c.attempts} = CASE WHEN ${c.done} IS NULL THEN 0 ELSE ${c.attempts} END`);
     await this.db.prepare(`UPDATE orders SET ${sets.join(', ')} WHERE id = ?`).bind(id).run();
   }
 
-  // ── Dziennik i webhooki ──────────────────────────────────────
+  // ── Journal and webhooks ─────────────────────────────────────
 
   async appendEvent(orderId: string, e: Omit<OrderEventRecord, 'id'>): Promise<void> {
     await this.db
@@ -355,7 +355,7 @@ export class OrderStorage {
       .run();
   }
 
-  /** Dziennik zamówienia - najnowsze ADMIN_HISTORY_LIMIT wpisów, chronologicznie; `truncated` gdy było więcej. */
+  /** Order journal - the newest ADMIN_HISTORY_LIMIT entries, chronologically; `truncated` when there were more. */
   async listEvents(orderId: string): Promise<{ items: OrderEventRecord[]; truncated: boolean }> {
     const { results } = await this.db
       .prepare(`SELECT id, created_at AS createdAt, level, type, correlation_id AS correlationId, data FROM order_events WHERE order_id = ? ORDER BY id DESC LIMIT ?`)
@@ -372,7 +372,7 @@ export class OrderStorage {
       .first<StoredWebhook>();
   }
 
-  /** Powtórzone powiadomienie: licznik i czas; wynik ERROR zastępujemy nowym (np. udana ponowna próba → ACCEPTED). */
+  /** Repeated notification: counter and time; an ERROR outcome is replaced with the new one (e.g. a successful retry → ACCEPTED). */
   async bumpWebhook(dedupeKey: string, at: number, outcome?: WebhookOutcomeType): Promise<void> {
     await this.db
       .prepare(
@@ -385,9 +385,9 @@ export class OrderStorage {
   }
 
   /**
-   * Zapis powiadomienia. Z kluczem: najwyżej MAX_WEBHOOK_ROWS_PER_ORDER różnych na zamówienie, a równoległe dostarczenia
-   * tego samego powiadomienia kończą się jednym wierszem (ON CONFLICT → licznik).
-   * @returns false, gdy limit wierszy zamówienia jest już wyczerpany (nic nie zapisano)
+   * Stores a notification. With a key: at most MAX_WEBHOOK_ROWS_PER_ORDER distinct ones per order, and concurrent deliveries
+   * of the same notification end up as a single row (ON CONFLICT → counter).
+   * @returns false when the order's row limit is already used up (nothing was stored)
    */
   async recordWebhook(w: WebhookEventInput): Promise<boolean> {
     const r = await this.db
@@ -403,7 +403,7 @@ export class OrderStorage {
     return r.meta.changes > 0;
   }
 
-  /** Powiadomienia zamówienia - najnowsze ADMIN_HISTORY_LIMIT, chronologicznie; `truncated` gdy było więcej. */
+  /** Order notifications - the newest ADMIN_HISTORY_LIMIT, chronologically; `truncated` when there were more. */
   async listWebhooks(orderId: string) {
     const { results } = await this.db
       .prepare(
@@ -416,13 +416,13 @@ export class OrderStorage {
     return { items: results.slice(0, ADMIN_HISTORY_LIMIT).reverse(), truncated: results.length > ADMIN_HISTORY_LIMIT };
   }
 
-  // ── Retencja ─────────────────────────────────────────────────
+  // ── Retention ────────────────────────────────────────────────
 
   /**
-   * Usuwa (paczkami) powiadomienia i dziennik starsze niż `before` - z wyjątkiem opłaconych zamówień: ich historia to dowód
-   * wpłaty i realizacji (reklamacje, rozliczenia), o jej okresie przechowywania decyduje właścicielka, nie kod.
-   * Same zamówienia zostają.
-   * @returns liczba usuniętych wierszy (najwyżej batch × maxBatches na tabelę - reszta przy kolejnym przebiegu)
+   * Deletes (in batches) notifications and journal entries older than `before` - except for paid orders: their history is proof
+   * of payment and fulfillment (complaints, accounting), and its retention period is decided by the owner, not the code.
+   * The orders themselves stay.
+   * @returns number of deleted rows (at most batch × maxBatches per table - the rest on the next run)
    */
   async purgeHistory(before: number, batch = 500, maxBatches = 20): Promise<{ webhooks: number; events: number }> {
     const released = `'${OrderStatus.EXPIRED}', '${OrderStatus.CANCELED}', '${OrderStatus.FAILED}'`;

@@ -1,20 +1,20 @@
 /**
- * Zadanie cykliczne (cron w wrangler.jsonc, co 10 min) - siatka bezpieczeństwa na wypadek zgubionych zdarzeń:
+ * Scheduled job (cron in wrangler.jsonc, every 10 min) - a safety net for lost events:
  *
- * 1. Zamówienia czekające na płatność dłużej niż czas na zapłatę → pytamy dostawcę (HotPay) o stan transakcji
- *    (opłacone - zgubione powiadomienie → opłacamy; nieopłacone po czasie rezerwacji → EXPIRED).
- * 2. Opłacone zamówienia z niewykonanym krokiem realizacji → ponawiamy (lease chroni przed równoległym webhookiem).
+ * 1. Orders awaiting payment longer than the payment window → we ask the provider (HotPay) for the transaction status
+ *    (paid - lost notification → mark as paid; unpaid after the reservation time → EXPIRED).
+ * 2. Paid orders with an incomplete fulfillment step → retry (a lease protects against a concurrent webhook).
  *
- * Każdy przebieg ma własny correlationId; błąd jednego zamówienia nie przerywa pozostałych.
+ * Every run has its own correlationId; a failure for one order does not stop the others.
  */
 import { LogKey } from '../constants/logKeys.ts';
 import { MAX_ATTEMPTS, PAYMENT_TIME_LIMIT_MIN, type Order } from '../domain/order.ts';
 import type { Services } from '../services/init.ts';
 import { Stopwatch } from '../utils/ports.ts';
 
-/** Zapas po limicie płatności, zanim zapytamy dostawcę (powiadomienie mogło być jeszcze w drodze). */
+/** Margin after the payment limit before we ask the provider (the notification may still be on its way). */
 const PAYMENT_GRACE_MS = (PAYMENT_TIME_LIMIT_MIN + 5) * 60_000;
-/** Opłacone dawniej nie są już ponawiane automatycznie (wtedy: /api/admin/orders/:numer/retry). */
+/** Orders paid earlier than this are no longer retried automatically (then: /api/admin/orders/:number/retry). */
 const FOLLOW_UP_WINDOW_MS = 3 * 24 * 60 * 60_000;
 
 export interface ReconcileStats {

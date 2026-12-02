@@ -1,10 +1,10 @@
 /**
- * Logi strukturalne (JSON) → Cloudflare Workers Logs (`observability` w wrangler.jsonc).
- * Każdy wpis ma `correlationId` żądania lub zadania - jeden filtr pokazuje całą historię jednego kliknięcia
- * „Zamawiam”, jednego powiadomienia o płatności albo jednego przebiegu crona.
+ * Structured logs (JSON) → Cloudflare Workers Logs (`observability` in wrangler.jsonc).
+ * Every entry has the `correlationId` of the request or job - one filter shows the whole history of a single click
+ * of "Place order", a single payment notification or a single cron run.
  *
- * Zamiast AsyncLocalStorage (wzorzec z Node) logger jest jawnie przypięty do correlationId
- * i przekazywany w zależnościach - w Workerach to prostsze i nie wymaga flag zgodności.
+ * Instead of AsyncLocalStorage (the Node pattern) the logger is explicitly bound to the correlationId
+ * and passed along in dependencies - in Workers this is simpler and needs no compatibility flags.
  */
 import type { LogKeyType } from '../constants/logKeys.ts';
 import { serializeError } from '../errors/AppError.ts';
@@ -27,7 +27,7 @@ export interface LoggerPort {
 type Level = 'info' | 'warn' | 'error';
 type Sink = (level: Level, record: Record<string, unknown>) => void;
 
-/** Obiekt (nie string) - Workers Logs indeksuje pola i pozwala po nich filtrować. */
+/** An object (not a string) - Workers Logs indexes the fields and allows filtering by them. */
 const consoleSink: Sink = (level, record) => console[level === 'info' ? 'log' : level](record);
 
 export function createLogger(correlationId: string, component: string, sink: Sink = consoleSink): LoggerPort {

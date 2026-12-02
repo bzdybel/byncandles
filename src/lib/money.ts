@@ -1,6 +1,6 @@
 /**
- * Amounts: the content panel takes złoty, all logic and payments work in minor units (grosze, integers).
- * The złoty → minor units conversion happens only here.
+ * Amounts: the content panel takes PLN (zloty), all logic and payments work in minor units (grosze, integers).
+ * The PLN → minor units conversion happens only here.
  */
 export type Minor = number;
 
@@ -10,5 +10,5 @@ const plnFormat = new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 
 
 export const formatMinor = (m: Minor): string => plnFormat.format(m / 100);
 
-/** Shorthand for values from the content panel (złoty). */
+/** Shorthand for values from the content panel (PLN). */
 export const formatPln = (pln: number): string => formatMinor(toMinor(pln));

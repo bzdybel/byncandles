@@ -1,4 +1,4 @@
-/** Wysyłka „na niby” (MOCK_INPOST=1) - zwraca sztuczne ID, nic nie zakłada w InPost. */
+/** Mock shipping (MOCK_INPOST=1) - returns a fake ID, creates nothing in InPost. */
 import type { ShipmentInput, ShipmentResult, ShippingProvider } from './ShippingProvider.ts';
 
 export class ShippingNoop implements ShippingProvider {

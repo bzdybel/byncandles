@@ -1,8 +1,8 @@
 ---
 /**
- * Powrót z HotPay (ADRES_WWW). Status pobieramy z API, bo klient wraca tu także po anulowaniu płatności.
- * Opłacone → czyścimy koszyk. Czeka → od razu pokazujemy możliwość ponowienia (powrót nie mówi, czy płatność
- * odrzucono), a w tle odpytujemy jeszcze chwilę - powiadomienie HotPay bywa sekundy za klientem.
+ * Return page from HotPay (ADRES_WWW). We fetch the status from the API, because the customer also lands here after cancelling the payment.
+ * Paid → we clear the cart. Pending → we show the retry option right away (the return does not tell whether the payment
+ * was rejected), and keep polling in the background for a while - the HotPay notification can lag seconds behind the customer.
  */
 import Base from '../../layouts/Base.astro';
 import { common, orderResult as t } from '../../i18n/pl';
@@ -90,7 +90,7 @@ export type ClientTexts = typeof clientTexts;
       const { number, status } = (await res.json()) as { number: string; status: string };
       if (status === 'paid') {
         clear();
-        try { localStorage.removeItem(PENDING_ORDER_KEY); } catch { /* tryb prywatny */ }
+        try { localStorage.removeItem(PENDING_ORDER_KEY); } catch { /* private mode */ }
         return show('paid', number);
       }
       const polling = status === 'pending' && poll < MAX_POLLS;
@@ -101,7 +101,7 @@ export type ClientTexts = typeof clientTexts;
       if (poll < MAX_POLLS) setTimeout(() => void check(poll + 1), POLL_MS);
       else {
         setPolling(false);
-        // Chwilowy błąd sieci po pokazaniu „czeka” nie zamienia strony w „nie znaleziono”.
+        // A transient network error after "pending" is shown does not turn the page into "not found".
         if (current === 'checking') show('missing');
       }
     }

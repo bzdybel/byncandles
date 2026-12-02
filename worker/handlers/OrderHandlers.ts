@@ -1,8 +1,8 @@
 /**
- * Zamówienia - warstwa HTTP (logika w services/PlaceOrderService.ts i services/PaymentService.ts):
- *   POST /api/orders               złożenie zamówienia z formularza /zamowienie/
- *   GET  /api/orders/:id           status dla strony podziękowania
- *   POST /api/payments/webhook     powiadomienie HotPay (adres notyfikacji z panelu usługi)
+ * Orders - HTTP layer (logic in services/PlaceOrderService.ts and services/PaymentService.ts):
+ *   POST /api/orders               place an order from the /zamowienie/ form
+ *   GET  /api/orders/:id           status for the thank-you page
+ *   POST /api/payments/webhook     HotPay notification (notification URL from the service panel)
  */
 import { checkPrerequisites } from '../config/prerequisites.ts';
 import { publicStatus } from '../domain/order.ts';
@@ -25,8 +25,8 @@ export const CreateOrderHandler: Handler = async ({ request, url, services: s })
 };
 
 /**
- * Status dla strony podziękowania (sprawdza też płatność u dostawcy - PaymentService.refreshForReturnPage).
- * Klucz to UUID z linku powrotu - nie do zgadnięcia; zwracamy tylko numer i status. Limit odczytów: READ_LIMITER.
+ * Status for the thank-you page (also checks the payment with the provider - PaymentService.refreshForReturnPage).
+ * The key is the UUID from the return link - not guessable; we return only the number and status. Read limit: READ_LIMITER.
  */
 export const OrderStatusHandler: Handler = async ({ params, services: s, defer }) => {
   const stored = isUuid(params.id) ? await s.storage.getById(params.id) : null;
@@ -35,7 +35,7 @@ export const OrderStatusHandler: Handler = async ({ params, services: s, defer }
   return json({ number: order.number, status: publicStatus(order, s.clock.now()) });
 };
 
-/** Odpowiedź ≠ 200 = dostawca ponowi powiadomienie (błędny podpis, nieznane zamówienie, chwilowa awaria). */
+/** Response ≠ 200 = the provider will retry the notification (bad signature, unknown order, temporary failure). */
 export const PaymentWebhookHandler: Handler = async ({ request, services: s }) => {
   const raw = await formToJson(await readBody(request, 8_192), request.headers.get('Content-Type'));
   const { error } = await s.payment.handleNotification(raw);

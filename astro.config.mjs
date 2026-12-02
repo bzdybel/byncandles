@@ -5,21 +5,21 @@ import react from '@astrojs/react';
 import keystatic from '@keystatic/astro';
 import { NOINDEX_PATHS, SITE_URL } from './src/lib/site.ts';
 
-// Panel Keystatic (/keystatic) działa na razie tylko lokalnie (`npm run dev`),
-// dzięki czemu produkcja pozostaje w 100% statyczna. Tryb GitHub dla produkcji - osobny etap.
+// The Keystatic panel (/keystatic) currently runs only locally (`npm run dev`),
+// so production stays 100% static. GitHub mode for production is a separate step.
 const isDev = process.argv.includes('dev');
 
 // https://astro.build/config
 export default defineConfig({
   site: SITE_URL,
-  // Cloudflare serwuje /strona/index.html pod /strona/ - trzymamy jeden kanoniczny wariant.
+  // Cloudflare serves /page/index.html at /page/ - we keep a single canonical variant.
   trailingSlash: 'always',
-  // Strona „O mnie” usunięta - stare linki prowadzą na główną.
+  // The "About me" page was removed - old links redirect to the home page.
   redirects: { '/o-mnie/': '/' },
   build: { format: 'directory', inlineStylesheets: 'auto' },
   prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
   image: { responsiveStyles: false },
-  // Fonty pobierane przy buildzie i serwowane z naszej domeny (bez zapytań do Google = RODO + szybkość).
+  // Fonts are downloaded at build time and served from our domain (no requests to Google = GDPR + speed).
   fonts: [
     {
       provider: fontProviders.fontsource(),
@@ -34,13 +34,13 @@ export default defineConfig({
       provider: fontProviders.fontsource(),
       name: 'Jost',
       cssVariable: '--font-body',
-      weights: ['300 500'], // font zmienny: 1 plik na podzbiór znaków zamiast 3
+      weights: ['300 500'], // variable font: 1 file per character subset instead of 3
       styles: ['normal'],
       subsets: ['latin', 'latin-ext'],
       fallbacks: ['system-ui', 'sans-serif'],
     },
     {
-      // Znak słowny „by N. candles” - kontrastowa kursywa
+      // "by N. candles" wordmark - high-contrast italic
       provider: fontProviders.fontsource(),
       name: 'Bodoni Moda',
       cssVariable: '--font-logo',
@@ -50,7 +50,7 @@ export default defineConfig({
       fallbacks: ['Georgia', 'serif'],
     },
     {
-      // Pismo odręczne - wyróżnione słowa w nagłówkach
+      // Handwritten script - highlighted words in headings
       provider: fontProviders.fontsource(),
       name: 'Corinthia',
       cssVariable: '--font-script',

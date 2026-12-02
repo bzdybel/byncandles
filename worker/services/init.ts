@@ -1,7 +1,7 @@
 /**
- * Składanie zależności (composition root) - jedyne miejsce, które wybiera adapter: prawdziwy, noop czy brak.
- * Konfigurację interpretuje config/appConfig.ts; tu tylko ją realizujemy.
- * Wywoływane raz na żądanie / przebieg crona z loggerem przypiętym do jego correlationId.
+ * Dependency wiring (composition root) - the only place that picks an adapter: real, noop or none.
+ * The configuration is interpreted by config/appConfig.ts; here we only apply it.
+ * Called once per request / cron run with a logger bound to its correlationId.
  */
 import { loadConfig, type AppConfig } from '../config/appConfig.ts';
 import type { Env } from '../config/env.ts';
@@ -26,7 +26,7 @@ import { PaymentService } from './PaymentService.ts';
 import { PlaceOrderService } from './PlaceOrderService.ts';
 import { StockService } from './StockService.ts';
 
-/** Adres strony do linków w e-mailach - w cronie nie ma żądania, z którego dałoby się go wziąć. */
+/** Site URL for links in emails - in the cron job there is no request to take it from. */
 export const DEFAULT_SITE_URL = 'https://byncandles.devbz.workers.dev';
 
 export interface Services {
@@ -42,7 +42,7 @@ export interface Services {
   captcha: CaptchaVerifier;
 }
 
-/** Brak konfiguracji → dostawca odrzucający wszystko (nigdy noop - ten przyjmuje powiadomienia bez podpisu). */
+/** No configuration → a provider that rejects everything (never noop - that one accepts unsigned notifications). */
 function paymentProvider(c: AppConfig, siteUrl: string): PaymentProvider {
   if (c.payments.kind === 'hotpay') return new HotPayProvider(c.payments.config);
   if (c.payments.kind === 'noop') return new PaymentNoop(siteUrl);
