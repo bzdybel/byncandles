@@ -26,3 +26,6 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# security audit notes (describe the shop's weak points - keep out of the public repo)
+security-audit/
