@@ -138,4 +138,4 @@ export class PlaceOrderService {
   }
 }
 
-const summarize = (items: OrderItem[]) => items.map((i) => ({ [LogKey.PRODUCT_ID]: i.productId, qty: i.quantity, price: i.unitPrice }));
+const summarize = (items: OrderItem[]) => items.map((i) => ({ [LogKey.PRODUCT_ID]: i.productId, qty: i.quantity, price: i.unitPrice, ...(i.variants && { variants: i.variants }) }));

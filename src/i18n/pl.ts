@@ -220,6 +220,14 @@ export const shop = {
   emptyText: 'Do tego czasu możesz zamówić je przez wiadomość na Instagramie - odpiszę i pomogę wybrać.',
 } as const;
 
+/** Colour and scent chosen by the customer (product page, cart, order, emails). */
+export const variants = {
+  color: 'Kolor',
+  scent: 'Zapach',
+  label: 'kolor: {color}, zapach: {scent}',
+  unique: 'Każda świeca jest ręcznie odlewana, dlatego kolor i zapach mogą się nieco różnić od zdjęć i opisu - każda jest unikalna.',
+} as const;
+
 export const product = {
   gallery: 'Zdjęcia produktu',
   galleryPrev: 'Poprzednie zdjęcie',
@@ -297,6 +305,8 @@ export const cart = {
   addedLive: 'Dodano {name} do koszyka.',
   maxReached: 'Masz już wszystkie dostępne sztuki',
   maxReachedLive: 'Nie można dodać więcej: {name}.',
+  orderLimit: 'Zamówienie może mieć najwyżej {max} świec.',
+  orderLimitReached: 'Najwyżej {max} świec w zamówieniu',
   removedLive: 'Usunięto {name} z koszyka.',
   updated: 'Ceny lub dostępność w koszyku zostały zaktualizowane.',
 } as const;
@@ -397,6 +407,7 @@ export const emails = {
   customerSignature: 'Natalia\nby N. candles',
   number: 'Numer zamówienia: {number}',
   line: '• {name} × {qty} - {price}',
+  variant: '   – {qty} szt.: kolor {color}, zapach {scent}',
   discount: 'Promocja 2+1: −{price}',
   shipping: 'Dostawa - Paczkomat InPost {locker}: {price}',
   total: 'Razem zapłacono: {price}',
@@ -473,6 +484,8 @@ export const cms = {
     status: 'Status',
     statuses: { available: 'Dostępny', comingSoon: 'Wkrótce', soldOut: 'Wyprzedany', hidden: 'Ukryty (niewidoczny na stronie)' },
     featured: 'Pokaż na stronie głównej',
+    fixedOptions: 'Bez wyboru koloru i zapachu',
+    fixedOptionsHint: 'Zaznacz, gdy świeca ma jeden kolor i zapach (np. cytryna). Świece z wosku pszczelego nigdy nie mają wyboru.',
     category: 'Kategoria',
     price: 'Cena (zł)',
     priceHint: 'Zostaw puste, żeby użyć ceny domyślnej z Ustawień sklepu.',
@@ -530,6 +543,12 @@ export const cms = {
     freeShippingFrom: 'Darmowa wysyłka od (zł, puste = brak)',
     promo2plus1: 'Promocja 2+1',
     promo2plus1Hint: 'Przy 3 sztukach w koszyku najtańsza gratis (co trzecia sztuka).',
+    colors: 'Kolory do wyboru',
+    colorsHint: 'Pierwszy na liście jest wybrany domyślnie. Dotyczy wszystkich świec poza woskiem pszczelim i tymi z zaznaczonym „Bez wyboru koloru i zapachu”.',
+    color: 'Kolor',
+    scents: 'Zapachy do wyboru',
+    scentsHint: 'Pierwszy na liście jest wybrany domyślnie. Pusta lista kolorów lub zapachów = brak wyboru w całym sklepie.',
+    scent: 'Zapach',
     fulfillmentDays: 'Czas realizacji (dni robocze)',
     fulfillmentDaysHint: 'Od zaksięgowania płatności do nadania paczki - pokazywany w regulaminie i na stronie dostawy.',
     seller: 'Sprzedawca (regulamin, polityka prywatności, strona kontaktu)',

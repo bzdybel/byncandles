@@ -10,6 +10,9 @@ import type { cart, checkout } from '../i18n/pl.ts';
 import { fill } from './i18n.ts';
 import { formatMinor } from './money.ts';
 import type { Totals } from './pricing.ts';
+import type { Variant } from './variants.ts';
+
+export { MAX_LINES_PER_ORDER, MAX_QTY_PER_LINE, MAX_UNITS_PER_ORDER, withinOrderLimits } from './variants.ts';
 
 /** Lenient: spaces, dashes, parentheses and a +48/0048 prefix are allowed. */
 export const normalizePhone = (v: string) => v.replace(/[\s\-()]/g, '').replace(/^(\+48|0048)/, '');
@@ -43,15 +46,6 @@ export interface OrderForm {
 }
 export type ValidOrderForm = z.output<typeof orderFormSchema>;
 
-/** Order limits (shared by the form and the API): an unpaid reservation takes units away from others for 45 min. */
-export const MAX_QTY_PER_LINE = 10;
-export const MAX_UNITS_PER_ORDER = 20;
-export const MAX_LINES_PER_ORDER = 20;
-
-/** Whether the cart fits within the order limits. */
-export const withinOrderLimits = (lines: readonly { qty: number }[]) =>
-  lines.length <= MAX_LINES_PER_ORDER && lines.every((l) => l.qty <= MAX_QTY_PER_LINE) && lines.reduce((s, l) => s + l.qty, 0) <= MAX_UNITS_PER_ORDER;
-
 /** Form fields with an error message - in display order. */
 export const FIELDS = ['name', 'email', 'phone', 'locker', 'terms'] as const;
 export type Field = (typeof FIELDS)[number];
@@ -75,13 +69,19 @@ export const validate = (form: OrderForm): Field[] => {
 export interface SummaryTexts {
   text: (typeof checkout)['text'];
   free: (typeof cart)['free'];
+  /** "colour: {color}, scent: {scent}" - src/i18n/pl.ts → variants.label */
+  variant: string;
 }
-export interface SummaryLine { name: string; qty: number; price: number }
+export interface SummaryLine { name: string; qty: number; price: number; variant?: Variant }
+
+/** Product name with its colour and scent, e.g. "Alpaka (kolor: różowy, zapach: brownie z pomarańczą)". */
+export const lineName = (l: { name: string; variant?: Variant }, variantText: string) =>
+  l.variant ? `${l.name} (${fill(variantText, { color: l.variant.color, scent: l.variant.scent })})` : l.name;
 
 export function summaryText(lines: SummaryLine[], totals: Totals, form: OrderForm, t: SummaryTexts): string {
   return [
     t.text.header,
-    ...lines.map((l) => fill(t.text.line, { name: l.name, qty: l.qty, price: formatMinor(l.price * l.qty) })),
+    ...lines.map((l) => fill(t.text.line, { name: lineName(l, t.variant), qty: l.qty, price: formatMinor(l.price * l.qty) })),
     ...(totals.discount ? [fill(t.text.discount, { price: formatMinor(totals.discount) })] : []),
     fill(t.text.shipping, { locker: normalizeLocker(form.locker), price: totals.shipping ? formatMinor(totals.shipping) : t.free }),
     fill(t.text.total, { price: formatMinor(totals.total) }),

@@ -4,6 +4,7 @@ import { shopErrors } from '../i18n/pl.ts';
 import { fill } from './i18n.ts';
 import { toMinor } from './money.ts';
 import type { ShopConfig } from './pricing.ts';
+import type { VariantOptions } from './variants.ts';
 
 type ProductEntry = CollectionEntry<'products'>;
 /** Product with a resolved price: its own, or the default one from the shop settings. */
@@ -15,6 +16,10 @@ export type Settings = CollectionEntry<'settings'>['data'];
 export const currentPrice = (p: ProductData): number => p.salePrice ?? p.price;
 export const isOnSale = (p: ProductData): boolean => p.salePrice !== undefined;
 export const isInStock = (p: ProductData): boolean => p.status === 'available' && p.stock > 0;
+
+/** Colour and scent choice: every candle except beeswax ones (natural honey colour and scent) and those marked in the panel. */
+export const hasVariants = (p: Product): boolean =>
+  !p.data.fixedOptions && p.data.details?.wax !== 'beeswax' && p.data.category?.id !== 'wosk-pszczeli';
 
 export const productUrl = (p: Product) => `/sklep/${p.id}/`;
 export const categoryUrl = (c: Category) => `/sklep/kategoria/${c.id}/`;
@@ -53,6 +58,13 @@ export async function settings(): Promise<Settings> {
   return e.data;
 }
 
+/** Colour and scent lists and the products that offer them (none when either list is empty). */
+export async function variantOptions(): Promise<VariantOptions> {
+  const [s, products] = await Promise.all([settings(), publicProducts()]);
+  const enabled = s.colors.length > 0 && s.scents.length > 0;
+  return { colors: s.colors, scents: s.scents, products: enabled ? products.filter(hasVariants).map((p) => p.id) : [] };
+}
+
 /** Cart configuration in minor units (grosze) - the only conversion point for shop settings. */
 export async function shopConfig(): Promise<ShopConfig> {
   const s = await settings();
@@ -60,6 +72,7 @@ export async function shopConfig(): Promise<ShopConfig> {
     shipping: toMinor(s.shippingLocker),
     freeFrom: s.freeShippingFrom !== undefined ? toMinor(s.freeShippingFrom) : undefined,
     promo2plus1: s.promo2plus1,
+    options: await variantOptions(),
   };
 }
 

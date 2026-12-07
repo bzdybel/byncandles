@@ -7,12 +7,15 @@
  * and the atomic stock reservation are done by the server when the order is created.
  */
 import type { CartLine, ShopConfig } from '../lib/pricing.ts';
+import { fitVariant, lineKey, MAX_UNITS_PER_ORDER, NO_VARIANTS, sameVariant, type Variant, type VariantOptions } from '../lib/variants.ts';
 
 export interface CartItem extends CartLine {
   name: string;
-  max: number; // stock level known to the client
+  max: number; // stock level known to the client - shared by all variants of the product
   url: string;
   img?: string;
+  /** Colour and scent (products with a choice only) - the same candle in another variant is a separate line. */
+  variant?: Variant;
 }
 
 /** Catalog entry: [name, price in grosze, stock, url, thumbnail]. Arrays instead of objects = fewer bytes. */
@@ -46,21 +49,37 @@ function write(items: CartItem[]): void {
 
 const clamp = (qty: number, max: number) => Math.max(0, Math.min(Math.floor(qty), Math.max(0, max)));
 
-/** Adds one unit; false when the stock limit is reached. */
-export function add(item: Omit<CartItem, 'qty'>): boolean {
+/** Units in the cart: all of them, or of one product across its variants (optionally without one line). */
+export const unitCount = (items: readonly CartItem[]) => items.reduce((s, i) => s + i.qty, 0);
+export const productUnits = (items: readonly CartItem[], id: string, exceptKey?: string) =>
+  items.reduce((s, i) => (i.id === id && lineKey(i) !== exceptKey ? s + i.qty : s), 0);
+
+/** How many units this line may have: stock left after the product's other variants, and the order limit. */
+export const lineRoom = (items: readonly CartItem[], item: CartItem) => {
+  const key = lineKey(item);
+  return Math.min(item.max - productUnits(items, item.id, key), MAX_UNITS_PER_ORDER - (unitCount(items) - item.qty));
+};
+
+export type AddResult = 'added' | 'stock' | 'orderLimit';
+
+/** Adds one unit (of this colour and scent). */
+export function add(item: Omit<CartItem, 'qty'>): AddResult {
   const items = read();
-  const current = items.find((i) => i.id === item.id);
-  const next = clamp((current?.qty ?? 0) + 1, item.max);
-  if (next === (current?.qty ?? 0)) return false;
-  write(current ? items.map((i) => (i.id === item.id ? { ...i, ...item, qty: next } : i)) : [...items, { ...item, qty: next }]);
-  return true;
+  if (unitCount(items) >= MAX_UNITS_PER_ORDER) return 'orderLimit';
+  if (productUnits(items, item.id) >= item.max) return 'stock';
+  const key = lineKey(item);
+  const current = items.find((i) => lineKey(i) === key);
+  write(current ? items.map((i) => (i === current ? { ...i, ...item, qty: i.qty + 1 } : i)) : [...items, { ...item, qty: 1 }]);
+  return 'added';
 }
 
-export function setQty(id: string, qty: number): void {
-  write(read().map((i) => (i.id === id ? { ...i, qty: clamp(qty, i.max) } : i)).filter((i) => i.qty > 0));
+/** @param key lineKey() of the cart line */
+export function setQty(key: string, qty: number): void {
+  const items = read();
+  write(items.map((i) => (lineKey(i) === key ? { ...i, qty: clamp(qty, lineRoom(items, i)) } : i)).filter((i) => i.qty > 0));
 }
 
-export const remove = (id: string): void => write(read().filter((i) => i.id !== id));
+export const remove = (key: string): void => write(read().filter((i) => lineKey(i) !== key));
 
 /** Clears the cart - after a confirmed payment. */
 export const clear = (): void => write([]);
@@ -77,21 +96,37 @@ export function readConfig(): ShopConfig {
   return el ? (JSON.parse(el.textContent ?? '{}') as ShopConfig) : { shipping: 0, promo2plus1: false };
 }
 
-/** Pure function: fits the cart to the catalog. Returns the new cart and whether anything changed. */
-export function reconcile(items: CartItem[], catalog: Catalog): { items: CartItem[]; changed: boolean } {
+/**
+ * Pure function: fits the cart to the catalog (price, stock, sold out), the colour and scent lists and the order limits.
+ * Returns the new cart and whether anything changed.
+ */
+export function reconcile(items: CartItem[], catalog: Catalog, options: VariantOptions = NO_VARIANTS): { items: CartItem[]; changed: boolean } {
   let changed = false;
-  const next = items.flatMap((i) => {
+  const lines = new Map<string, CartItem>();
+  for (const i of items) {
     const row = catalog[i.id];
     if (!row) {
       changed = true;
-      return [];
+      continue;
     }
     const [name, price, max, url, img] = row;
-    const qty = clamp(i.qty, max);
-    if (qty !== i.qty || price !== i.price || max !== i.max) changed = true;
-    return qty > 0 ? [{ ...i, name, price, max, url, img, qty }] : [];
-  });
-  return { items: next, changed };
+    const variant = fitVariant(options, i.id, i.variant);
+    if (price !== i.price || max !== i.max || !sameVariant(variant, i.variant)) changed = true;
+    const { variant: _old, ...rest } = i;
+    const next: CartItem = { ...rest, name, price, max, url, img, ...(variant && { variant }) };
+    const same = lines.get(lineKey(next)); // e.g. a removed colour fell back to the default one already in the cart
+    if (same) {
+      same.qty += next.qty;
+      changed = true;
+    } else lines.set(lineKey(next), next);
+  }
+  const out: CartItem[] = [];
+  for (const i of lines.values()) {
+    const qty = clamp(i.qty, Math.min(i.max - productUnits(out, i.id), MAX_UNITS_PER_ORDER - unitCount(out)));
+    if (qty !== i.qty) changed = true;
+    if (qty > 0) out.push({ ...i, qty });
+  }
+  return { items: out, changed };
 }
 
 /** Reconciles the cart with /catalog.json (at most once a minute per tab, unless `force`). */
@@ -102,7 +137,7 @@ export async function sync(force = false): Promise<void> {
     if (!force && Date.now() - last < SYNC_TTL_MS) return;
     const res = await fetch('/catalog.json', { cache: 'no-cache' }); // ETag validation → usually 304
     if (!res.ok) return;
-    const result = reconcile(read(), (await res.json()) as Catalog);
+    const result = reconcile(read(), (await res.json()) as Catalog, readConfig().options);
     sessionStorage.setItem(SYNC_KEY, String(Date.now()));
     if (result.changed) {
       write(result.items);

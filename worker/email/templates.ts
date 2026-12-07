@@ -9,7 +9,10 @@ function summary(order: Order, items: OrderItem[]): string[] {
   return [
     fill(t.number, { number: order.number }),
     '',
-    ...items.map((i) => fill(t.line, { name: i.name, qty: i.quantity, price: formatMinor(i.unitPrice * i.quantity) })),
+    ...items.flatMap((i) => [
+      fill(t.line, { name: i.name, qty: i.quantity, price: formatMinor(i.unitPrice * i.quantity) }),
+      ...(i.variants ?? []).map((v) => fill(t.variant, { qty: v.qty, color: v.color, scent: v.scent })),
+    ]),
     ...(order.discount ? [fill(t.discount, { price: formatMinor(order.discount) })] : []),
     fill(t.shipping, { locker: order.deliveryPointId, price: order.deliveryCost ? formatMinor(order.deliveryCost) : cart.free }),
     fill(t.total, { price: formatMinor(order.total) }),

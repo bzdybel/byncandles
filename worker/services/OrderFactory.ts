@@ -4,11 +4,14 @@
  * 1. `requestSchema` (Zod): request shape - text stripped of control characters and trimmed to limits,
  *    non-object / wrong field type → empty value (the field rule reports the error), items via a separate, strict schema.
  * 2. `parseOrderForm`: field rules - THE SAME schema as the form in the browser (src/lib/checkout.ts).
- * 3. Prices and names only from the build-time catalog - the client sends only id + qty.
+ * 3. Prices and names only from the build-time catalog - the client sends only id + qty (+ colour and scent).
+ * 4. Colour and scent only from the lists in the shop settings; lines of one product are merged into one order item
+ *    (stock is reserved per product).
  */
 import * as z from 'zod/mini';
 import { parseOrderForm, withinOrderLimits, type Field } from '../../src/lib/checkout.ts';
 import { totals, type ShopConfig } from '../../src/lib/pricing.ts';
+import { isValidVariant, lineKey, NO_VARIANTS } from '../../src/lib/variants.ts';
 import type { Catalog } from '../../src/scripts/cart-store.ts';
 import { MAX_LINES_PER_ORDER, MAX_QTY_PER_LINE, MIN_ORDER_TOTAL, type NewOrder, type OrderItem } from '../domain/order.ts';
 import { InsufficientStockError, ValidationError } from '../errors/AppError.ts';
@@ -29,12 +32,20 @@ const text = (max: number, multiline = false) =>
 /** Only `true` from JSON (not "true", not 1) - acceptance of the terms must be explicit. */
 const flag = z.catch(z.boolean(), false);
 
+const optionValue = z.string().check(z.minLength(1), z.maxLength(60));
+
 export const itemsSchema = z
-  .array(z.object({ id: z.string().check(z.minLength(1), z.maxLength(100)), qty: z.int().check(z.gte(1), z.lte(MAX_QTY_PER_LINE)) }))
+  .array(
+    z.object({
+      id: z.string().check(z.minLength(1), z.maxLength(100)),
+      qty: z.int().check(z.gte(1), z.lte(MAX_QTY_PER_LINE)),
+      variant: z.optional(z.object({ color: optionValue, scent: optionValue })),
+    }),
+  )
   .check(
     z.minLength(1),
     z.maxLength(MAX_LINES_PER_ORDER),
-    z.refine((items) => new Set(items.map((i) => i.id)).size === items.length, 'duplicate product'),
+    z.refine((items) => new Set(items.map(lineKey)).size === items.length, 'duplicate line'),
     z.refine(withinOrderLimits, 'order limits'),
   );
 
@@ -66,14 +77,25 @@ export interface ParsedOrder {
 export function parseOrderRequest(body: unknown, catalog: Catalog, cfg: ShopConfig): ParsedOrder {
   const req = z.parse(requestSchema, body); // does not throw: every field has a fallback value
   const form = parseOrderForm(req);
+  const options = cfg.options ?? NO_VARIANTS;
   const items = z.safeParse(itemsSchema, req.items);
-  const invalid: (Field | 'items')[] = [...(form.ok ? [] : form.fields), ...(items.success ? [] : ['items' as const])];
-  if (!form.ok || !items.success) throw new ValidationError(invalid);
+  const itemsOk = items.success && items.data.every((i) => isValidVariant(options, i.id, i.variant));
+  const invalid: (Field | 'items')[] = [...(form.ok ? [] : form.fields), ...(itemsOk ? [] : ['items' as const])];
+  if (!form.ok || !items.success || !itemsOk) throw new ValidationError(invalid);
 
-  const missing = items.data.filter(({ id, qty }) => !catalog[id] || qty > catalog[id][2]).map(({ id }) => id);
+  const byProduct = new Map<string, OrderItem>();
+  for (const { id, qty, variant } of items.data) {
+    const known = byProduct.get(id);
+    const line = known ?? { productId: id, name: catalog[id]?.[0] ?? '', unitPrice: catalog[id]?.[1] ?? 0, quantity: 0 };
+    line.quantity += qty;
+    if (variant) (line.variants ??= []).push({ ...variant, qty });
+    if (!known) byProduct.set(id, line);
+  }
+  const lines = [...byProduct.values()];
+
+  const missing = lines.filter(({ productId, quantity }) => !catalog[productId] || quantity > catalog[productId][2]).map((l) => l.productId);
   if (missing.length) throw new InsufficientStockError(missing);
 
-  const lines: OrderItem[] = items.data.map(({ id, qty }) => ({ productId: id, name: catalog[id][0], unitPrice: catalog[id][1], quantity: qty }));
   const sum = totals(lines.map((i) => ({ id: i.productId, price: i.unitPrice, qty: i.quantity })), cfg);
   // The gateway will not accept a transaction below 1 PLN (e.g. a product priced 0 in the panel).
   if (sum.total < MIN_ORDER_TOTAL) throw new ValidationError(['items']);

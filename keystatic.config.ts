@@ -40,6 +40,7 @@ export default config({
           defaultValue: 'hidden',
         }),
         featured: fields.checkbox({ label: p.featured, defaultValue: false }),
+        fixedOptions: fields.checkbox({ label: p.fixedOptions, description: p.fixedOptionsHint, defaultValue: false }),
         category: fields.relationship({ label: p.category, collection: 'categories' }),
         price: fields.number({ label: p.price, description: p.priceHint, step: 0.01, validation: { min: 0 } }),
         salePrice: fields.number({ label: p.salePrice, description: p.salePriceHint, step: 0.01, validation: { min: 0 } }),
@@ -132,6 +133,16 @@ export default config({
         shippingCourier: fields.number({ label: s.shippingCourier, step: 0.01 }),
         freeShippingFrom: fields.number({ label: s.freeShippingFrom, step: 0.01 }),
         promo2plus1: fields.checkbox({ label: s.promo2plus1, description: s.promo2plus1Hint, defaultValue: false }),
+        colors: fields.array(fields.text({ label: s.color, validation: { isRequired: true, length: { max: 60 } } }), {
+          label: s.colors,
+          description: s.colorsHint,
+          itemLabel: (item) => item.value || s.color,
+        }),
+        scents: fields.array(fields.text({ label: s.scent, validation: { isRequired: true, length: { max: 60 } } }), {
+          label: s.scents,
+          description: s.scentsHint,
+          itemLabel: (item) => item.value || s.scent,
+        }),
         fulfillmentDays: fields.integer({ label: s.fulfillmentDays, description: s.fulfillmentDaysHint, defaultValue: 3 }),
         seller: fields.object(
           {

@@ -127,7 +127,7 @@ test('migration 0002: existing sales go into the counter', async () => {
   db.raw.exec(`INSERT INTO orders (id, number, status, correlation_id, created_at, customer_name, email, phone, delivery_point_id, items_total, discount, delivery_cost, total)
     VALUES ('o1', 'BN-1', 'PAID', 'c', 1, 'A B', 'a@b.pl', '600100200', 'KRA01M', 1, 0, 0, 1),
            ('o2', 'BN-2', 'EXPIRED', 'c', 1, 'A B', 'a@b.pl', '600100200', 'KRA01M', 1, 0, 0, 1);
-    INSERT INTO order_items VALUES ('o1', 'shell', 'Shell', 1, 2), ('o2', 'shell', 'Shell', 1, 7);`);
+    INSERT INTO order_items (order_id, product_id, name, unit_price, quantity) VALUES ('o1', 'shell', 'Shell', 1, 2), ('o2', 'shell', 'Shell', 1, 7);`);
   db.raw.exec((await import('node:fs')).readFileSync(new URL('../../migrations/0002_sales_and_lease.sql', import.meta.url), 'utf8'));
   assert.equal(sold(db), 2);
   assert.equal(await s.markPaid('o1', 'x', NOW), false, 'already paid');

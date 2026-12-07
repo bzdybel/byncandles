@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import CartTotals from '../components/CartTotals.astro';
-import { cart, checkout as t, common } from '../i18n/pl';
+import { cart, checkout as t, common, variants } from '../i18n/pl';
 import { MAX_UNITS_PER_ORDER, type Field } from '../lib/checkout';
 import { fill } from '../lib/i18n';
 import { SITE } from '../lib/site';
@@ -21,7 +21,7 @@ const clientTexts = {
   text: t.text, free: cart.free, submitting: t.submitting, submitPay: t.submitPay, submitError: t.submitError,
   errorRef: t.errorRef, stockError: t.stockError, rateLimited: t.rateLimited, lockerNotFound: t.lockerNotFound,
   pendingLimit: t.pendingLimit, captchaError: t.captchaError, tooManyItems: fill(t.tooManyItems, { max: MAX_UNITS_PER_ORDER }),
-  copied: t.copied, copyFailed: t.copyFailed, lockerSelected: t.lockerSelected, mapFailed: t.mapFailed,
+  copied: t.copied, copyFailed: t.copyFailed, lockerSelected: t.lockerSelected, mapFailed: t.mapFailed, variant: variants.label,
 };
 export type ClientTexts = typeof clientTexts;
 
@@ -105,6 +105,7 @@ const fields = [
         <h2 id="co-sum" class="h3">{t.summary}</h2>
         <ul class="lines" role="list" data-co-lines><li aria-hidden="true">&nbsp;</li></ul>
         <CartTotals shippingLabel={t.lockerShipping} totalLabel={t.due} />
+        <p class="t-small t-muted unique">{variants.unique}</p>
         <button type="button" class="link-btn" data-cart-open>{t.editCart}</button>
       </aside>
     </div>
@@ -154,7 +155,12 @@ const fields = [
     q('[data-co-lines]').replaceChildren(
       ...items.map((i) => {
         const li = document.createElement('li');
-        li.append(cell(`${i.name} × ${i.qty}`), cell(formatMinor(i.price * i.qty)));
+        const name = cell(`${i.name} × ${i.qty}`);
+        if (i.variant) {
+          const v = Object.assign(document.createElement('small'), { className: 'variant', textContent: fill(t.variant, { color: i.variant.color, scent: i.variant.scent }) });
+          name.append(v);
+        }
+        li.append(name, cell(formatMinor(i.price * i.qty)));
         return li;
       }),
     );
@@ -229,7 +235,7 @@ const fields = [
           ...data,
           phone: normalizePhone(data.phone),
           locker: normalizeLocker(data.locker),
-          items: items.map(({ id, qty }) => ({ id, qty })),
+          items: items.map(({ id, qty, variant }) => ({ id, qty, ...(variant && { variant }) })),
           ...(previous && { previous }),
           captcha: new FormData(form).get('cf-turnstile-response') ?? undefined,
         }),
@@ -382,6 +388,8 @@ const fields = [
   .h3 { font-size: var(--fs-xl); }
   .lines { list-style: none; margin: 0 0 var(--sp-4); padding: 0 0 var(--sp-4); display: grid; gap: var(--sp-2); font-size: var(--fs-sm); border-bottom: 1px solid var(--c-border); }
   .lines :global(li) { display: flex; justify-content: space-between; gap: var(--sp-4); }
+  .lines :global(.variant) { display: block; color: var(--c-text-muted); }
+  .unique { margin-block: var(--sp-4) var(--sp-2); }
   .side .link-btn { margin-top: var(--sp-3); }
 
   .fallback { max-width: 44rem; margin-top: var(--sp-6); outline: none; }

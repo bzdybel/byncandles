@@ -1,8 +1,16 @@
 ---
 import CartTotals from './CartTotals.astro';
-import { cart, common } from '../i18n/pl';
+import { cart, common, variants } from '../i18n/pl';
+import { fill } from '../lib/i18n';
 import { shopConfig } from '../lib/shop';
+import { MAX_UNITS_PER_ORDER } from '../lib/variants';
 const cfg = await shopConfig();
+// Texts for the script - only the ones with the order limit filled in at build time.
+const drawerTexts = {
+  variant: variants.label,
+  orderLimit: fill(cart.orderLimit, { max: MAX_UNITS_PER_ORDER }),
+  orderLimitReached: fill(cart.orderLimitReached, { max: MAX_UNITS_PER_ORDER }),
+};
 ---
 <dialog id="cart" class="drawer" aria-labelledby="cart-title">
   <div class="panel">
@@ -41,11 +49,14 @@ const cfg = await shopConfig();
 
 <p class="visually-hidden" aria-live="polite" data-cart-live></p>
 
+<script type="application/json" id="cart-texts" set:html={JSON.stringify(drawerTexts)} />
+
 <template id="cart-item-tpl">
   <li class="item">
     <a class="thumb" data-href tabindex="-1" aria-hidden="true"><img alt="" width="72" height="90" loading="lazy" data-img /></a>
     <div class="info">
       <a class="name" data-href data-name></a>
+      <span class="t-small t-muted" data-variant hidden></span>
       <span class="t-small t-muted" data-price></span>
       <div class="row">
         <div class="stepper" role="group">
@@ -55,7 +66,7 @@ const cfg = await shopConfig();
         </div>
         <button type="button" class="link-btn" data-remove>{cart.remove}</button>
       </div>
-      <span class="t-small t-muted" data-limit hidden>{cart.limit}</span>
+      <span class="t-small t-muted" data-limit hidden></span>
     </div>
     <span class="line" data-line></span>
   </li>
@@ -66,13 +77,15 @@ const cfg = await shopConfig();
   import { fill } from '../lib/i18n';
   import { formatMinor } from '../lib/money';
   import { totals } from '../lib/pricing';
-  import { add, CHANGE_EVENT, onExternalChange, read, readConfig, remove, setQty, sync, UPDATED_EVENT } from '../scripts/cart-store';
+  import { fitVariant, hasChoice, lineKey, MAX_UNITS_PER_ORDER } from '../lib/variants';
+  import { add, CHANGE_EVENT, lineRoom, onExternalChange, productUnits, read, readConfig, remove, setQty, sync, unitCount, UPDATED_EVENT } from '../scripts/cart-store';
   import { announce, renderCount, renderTotals } from '../scripts/cart-ui';
 
   const dialog = document.getElementById('cart') as HTMLDialogElement;
   const tpl = document.getElementById('cart-item-tpl') as HTMLTemplateElement;
   const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = dialog) => root.querySelector<T>(sel)!;
   const cfg = readConfig();
+  const texts = JSON.parse(document.getElementById('cart-texts')?.textContent ?? '{}') as { variant: string; orderLimit: string; orderLimitReached: string };
   let returnFocus: HTMLElement | null = null;
 
   function open(trigger: HTMLElement) {
@@ -90,24 +103,34 @@ const cfg = await shopConfig();
     }, 200);
   }
 
-  function itemNode(i: ReturnType<typeof read>[number]): HTMLElement {
+  function itemNode(i: ReturnType<typeof read>[number], items: ReturnType<typeof read>): HTMLElement {
+    const key = lineKey(i);
     const li = tpl.content.firstElementChild!.cloneNode(true) as HTMLElement;
     li.querySelectorAll<HTMLAnchorElement>('[data-href]').forEach((a) => (a.href = i.url));
     const img = $<HTMLImageElement>('[data-img]', li);
     if (i.img) img.src = i.img;
     else img.remove();
     $('[data-name]', li).textContent = i.name;
+    if (i.variant) {
+      const v = $('[data-variant]', li);
+      v.textContent = fill(texts.variant, { color: i.variant.color, scent: i.variant.scent });
+      v.hidden = false;
+    }
     $('[data-price]', li).textContent = fill(t.perUnit, { price: formatMinor(i.price) });
     $('[data-qty]', li).textContent = String(i.qty);
     $('[data-line]', li).textContent = formatMinor(i.price * i.qty);
     $('.stepper', li).setAttribute('aria-label', fill(t.qtyGroup, { name: i.name }));
     const inc = $<HTMLButtonElement>('[data-inc]', li);
-    inc.disabled = i.qty >= i.max;
-    $('[data-limit]', li).hidden = i.qty < i.max;
-    inc.onclick = () => setQty(i.id, i.qty + 1);
-    $<HTMLButtonElement>('[data-dec]', li).onclick = () => setQty(i.id, i.qty - 1);
+    const atStock = productUnits(items, i.id) >= i.max;
+    const atOrderLimit = unitCount(items) >= MAX_UNITS_PER_ORDER;
+    inc.disabled = i.qty >= lineRoom(items, i);
+    const limit = $('[data-limit]', li);
+    limit.textContent = atStock ? t.limit : atOrderLimit ? texts.orderLimit : '';
+    limit.hidden = !inc.disabled;
+    inc.onclick = () => setQty(key, i.qty + 1);
+    $<HTMLButtonElement>('[data-dec]', li).onclick = () => setQty(key, i.qty - 1);
     $<HTMLButtonElement>('[data-remove]', li).onclick = () => {
-      remove(i.id);
+      remove(key);
       announce(fill(t.removedLive, { name: i.name }));
     };
     return li;
@@ -116,7 +139,7 @@ const cfg = await shopConfig();
   function render() {
     const items = read();
     const sum = totals(items, cfg);
-    $('[data-cart-items]').replaceChildren(...items.map(itemNode));
+    $('[data-cart-items]').replaceChildren(...items.map((i) => itemNode(i, items)));
     $('[data-cart-empty]').hidden = items.length > 0;
     $('[data-cart-summary]').hidden = items.length === 0;
     renderTotals(dialog, sum);
@@ -130,10 +153,16 @@ const cfg = await shopConfig();
   function onAdd(btn: HTMLButtonElement) {
     const d = btn.dataset;
     const label = btn.textContent;
-    const ok = add({ id: d.id!, name: d.name!, price: Number(d.price), max: Number(d.max), img: d.img, url: d.url! });
+    const id = d.id!;
+    // Colour and scent from the product page selects (data-for = product id); missing → defaults from the panel.
+    const chosen = (option: string) => document.querySelector<HTMLSelectElement>(`select[data-option="${option}"][data-for="${CSS.escape(id)}"]`)?.value;
+    const options = cfg.options;
+    const variant = options && hasChoice(options, id) ? fitVariant(options, id, { color: chosen('color'), scent: chosen('scent') }) : undefined;
+    const result = add({ id, name: d.name!, price: Number(d.price), max: Number(d.max), img: d.img, url: d.url!, ...(variant && { variant }) });
+    const ok = result === 'added';
     btn.dataset.state = ok ? 'success' : '';
-    btn.textContent = ok ? t.added : t.maxReached;
-    announce(fill(ok ? t.addedLive : t.maxReachedLive, { name: d.name! }));
+    btn.textContent = ok ? t.added : result === 'orderLimit' ? texts.orderLimitReached : t.maxReached;
+    announce(ok ? fill(t.addedLive, { name: d.name! }) : result === 'orderLimit' ? texts.orderLimit : fill(t.maxReachedLive, { name: d.name! }));
     setTimeout(() => {
       btn.dataset.state = '';
       btn.textContent = label;
