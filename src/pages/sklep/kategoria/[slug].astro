@@ -4,33 +4,43 @@ import Base from '../../../layouts/Base.astro';
 import Breadcrumbs from '../../../components/Breadcrumbs.astro';
 import CategoryNav from '../../../components/CategoryNav.astro';
 import ProductGrid from '../../../components/ProductGrid.astro';
+import EmptyShop from '../../../components/EmptyShop.astro';
 import { nav, shop } from '../../../i18n/pl';
 import { fill } from '../../../lib/i18n';
-import { categoriesWithProducts, publicProducts, categoryUrl } from '../../../lib/shop';
+import { allCategories, BLENDS_CATEGORY, inCategory, publicProducts, categoryUrl } from '../../../lib/shop';
 
 export const getStaticPaths = (async () => {
   const products = await publicProducts();
-  const categories = await categoriesWithProducts(products);
+  const categories = await allCategories();
   return categories.map((k) => ({
     params: { slug: k.id },
-    props: { k, categories, products: products.filter((p) => p.data.category?.id === k.id) },
+    props: { k, categories, products: inCategory(products, k, categories) },
   }));
 }) satisfies GetStaticPaths;
 
 const { k, categories, products } = Astro.props;
+const parent = categories.find((c) => c.id === k.data.parent?.id);
+// Subcategory names read as a continuation of the parent's: „Świece dekoracyjne” + „Z wosku sojowego”.
+const title = parent ? `${parent.data.name} ${k.data.name.charAt(0).toLowerCase()}${k.data.name.slice(1)}` : k.data.name;
+const blends = k.data.blendsNote ? categories.find((c) => c.id === BLENDS_CATEGORY) : undefined;
+const [blendsBefore, blendsAfter] = shop.blendsNote.split('{link}');
 const description = k.data.description?.split('\n')[0].slice(0, 160) ?? fill(shop.categoryFallbackDescription, { name: k.data.name });
 ---
-<Base title={k.data.name} description={description}>
+<Base title={title} description={description} noindex={products.length === 0}>
   <section class="container section--tight">
-    <Breadcrumbs items={[{ label: nav.shop, href: '/sklep/' }, { label: k.data.name, href: categoryUrl(k) }]} />
-    <h1>{k.data.name}</h1>
+    <Breadcrumbs items={[{ label: nav.shop, href: '/sklep/' }, ...(parent ? [{ label: parent.data.name, href: categoryUrl(parent) }] : []), { label: k.data.name, href: categoryUrl(k) }]} />
+    <h1>{title}</h1>
     {k.data.description?.split(/\n{2,}/).map((para) => <p class="t-lead">{para}</p>)}
+    {blends && <p class="t-lead">{blendsBefore}<a href={categoryUrl(blends)}>{shop.blendsNoteLink}</a>{blendsAfter}</p>}
     <div class="spacer"></div>
     <CategoryNav categories={categories} />
-    <ProductGrid products={products} eagerFirst={2} headingLevel={2} />
+    {products.length > 0
+      ? <ProductGrid products={products} eagerFirst={2} headingLevel={2} />
+      : <EmptyShop lead={shop.categoryEmptyLead} text={shop.categoryEmptyText} />}
   </section>
 </Base>
 
 <style>
   .spacer { height: var(--sp-5); }
+  .t-lead a { white-space: nowrap; }
 </style>

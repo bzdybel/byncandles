@@ -55,6 +55,10 @@ const categories = defineCollection({
   schema: z.object({
     name: z.string(),
     description: optText,
+    /** Parent category (one level only) - its page also lists this category's products. */
+    parent: opt(reference('categories')),
+    /** Paragraph after the description pointing to the ready-made scent blends (src/lib/shop.ts → BLENDS_CATEGORY). */
+    blendsNote: z.boolean().nullish().transform((v) => v ?? false),
     order: z.number().int().nullish().transform((v) => v ?? 0),
   }),
 });

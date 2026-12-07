@@ -121,6 +121,8 @@ export default config({
       schema: {
         name: fields.slug({ name: { label: c.name, validation: { isRequired: true } } }),
         description: fields.text({ label: c.description, description: c.descriptionHint, multiline: true }),
+        parent: fields.relationship({ label: c.parent, description: c.parentHint, collection: 'categories' }),
+        blendsNote: fields.checkbox({ label: c.blendsNote, description: c.blendsNoteHint, defaultValue: false }),
         order: fields.integer({ label: c.order, defaultValue: 0 }),
       },
     }),

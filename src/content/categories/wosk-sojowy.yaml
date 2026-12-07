@@ -1,3 +1,5 @@
-name: "Wosk sojowy"
-description: "Świece z naturalnego wosku sojowego - także z dodatkiem wosku pszczelego. Krówki Highland, alpaki, róże, muszle, rzeźby i świece zapachowe w szkle, ręcznie odlewane w małych partiach."
+name: "Z wosku sojowego"
+description: "Dekoracyjne świece z naturalnego wosku sojowego - także z dodatkiem wosku pszczelego. Krówki Highland, alpaki, róże, muszle i rzeźby, ręcznie odlewane w małych partiach."
+parent: swiece-dekoracyjne
+blendsNote: true
 order: 1

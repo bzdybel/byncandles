@@ -1,10 +1,12 @@
 ---
 import { common, shop } from '../i18n/pl';
 import { SITE } from '../lib/site';
+interface Props { lead?: string; text?: string }
+const { lead = shop.emptyLead, text = shop.emptyText } = Astro.props;
 ---
 <div class="empty">
-  <p class="t-lead">{shop.emptyLead}</p>
-  <p>{shop.emptyText}</p>
+  <p class="t-lead">{lead}</p>
+  <p>{text}</p>
   <div class="actions">
     <a class="btn" href={SITE.instagram} rel="noopener" target="_blank">{common.instagramCta}</a>
     <a class="btn btn--ghost" href="/kontakt/">{common.customOrder}</a>

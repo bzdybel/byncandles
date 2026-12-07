@@ -224,6 +224,12 @@ export const shop = {
   categoryFallbackDescription: '{name} - ręcznie robione świece by N.',
   emptyLead: 'Pierwsze świece trafią do sklepu już wkrótce.',
   emptyText: 'Do tego czasu możesz zamówić je przez wiadomość na Instagramie - odpiszę i pomogę wybrać.',
+  /** Last paragraph of the soy candle category descriptions; {link} = link to the ready-made blends category. */
+  blendsNote:
+    'Nie możesz zdecydować się na konkretny zapach? Zajrzyj do zakładki {link}. Znajdziesz tam świece stworzone z wyjątkowych połączeń olejków zapachowych, które razem tworzą harmonijne i niepowtarzalne aromaty. Może właśnie tam czeka na Ciebie Twój ulubiony zapach 🩷',
+  blendsNoteLink: 'GOTOWE KOMPOZYCJE',
+  categoryEmptyLead: 'Świece z tej kategorii pojawią się tu już wkrótce.',
+  categoryEmptyText: 'Jeśli nie chcesz czekać, napisz do mnie na Instagramie albo złóż zamówienie indywidualne - przygotuję coś specjalnie dla Ciebie.',
 } as const;
 
 /** Colour and scent chosen by the customer (product page, cart, order, emails). */
@@ -235,6 +241,7 @@ export const variants = {
 } as const;
 
 export const product = {
+  handmade: 'Każda świeca jest wykonywana przeze mnie ręcznie, dlatego poszczególne egzemplarze mogą delikatnie różnić się od tych przedstawionych na zdjęciach. To właśnie urok i wyjątkowość rękodzieła. 🤍',
   gallery: 'Zdjęcia produktu',
   galleryPrev: 'Poprzednie zdjęcie',
   galleryNext: 'Następne zdjęcie',
@@ -311,8 +318,12 @@ export const cart = {
   addedLive: 'Dodano {name} do koszyka.',
   maxReached: 'Masz już wszystkie dostępne sztuki',
   maxReachedLive: 'Nie można dodać więcej: {name}.',
-  orderLimit: 'Zamówienie może mieć najwyżej {max} świec.',
+  orderLimit: 'Zamówienie przez sklep może mieć najwyżej {max} świec - przy większym napisz do mnie.',
   orderLimitReached: 'Najwyżej {max} świec w zamówieniu',
+  /** Shown in the cart once it holds the maximum number of candles. {contact} = e-mail link. */
+  bulkOrder:
+    'W przypadku zamówień obejmujących więcej niż {max} sztuk proszę o wcześniejszy kontakt mailowy ({contact}) w celu ustalenia szczegółów i indywidualnych warunków zamówienia. Każda świeca wykonywana jest ręcznie, przez co czas realizacji większego zamówienia może być nieco dłuższy niż standardowego.',
+  bulkOrderContact: 'formularz kontaktowy',
   removedLive: 'Usunięto {name} z koszyka.',
   updated: 'Ceny lub dostępność w koszyku zostały zaktualizowane.',
 } as const;
@@ -360,7 +371,7 @@ export const checkout = {
   rateLimited: 'Zbyt wiele prób w krótkim czasie - odczekaj minutę i spróbuj ponownie.',
   pendingLimit: 'Masz już nieopłacone zamówienia - dokończ płatność albo spróbuj ponownie za kilkadziesiąt minut. W razie problemu napisz do mnie.',
   captchaError: 'Nie udało się potwierdzić, że nie jesteś robotem - spróbuj ponownie.',
-  tooManyItems: 'Zamówienie może mieć najwyżej {max} sztuk. Przy większych zamówieniach napisz do mnie.',
+  tooManyItems: 'Zamówienie może mieć najwyżej {max} sztuk. W przypadku większych zamówień proszę o wcześniejszy kontakt mailowy w celu ustalenia szczegółów i indywidualnych warunków.',
   stockError: 'Ktoś właśnie kupił ostatnie sztuki części produktów - zaktualizowałam koszyk. Sprawdź podsumowanie i spróbuj ponownie.',
   summary: 'Podsumowanie',
   due: 'Do zapłaty',
@@ -563,6 +574,10 @@ export const cms = {
     name: 'Nazwa kategorii',
     description: 'Opis kategorii',
     descriptionHint: 'Tekst nad listą produktów - ważny dla SEO (2-4 zdania).',
+    parent: 'Kategoria nadrzędna (opcjonalnie)',
+    blendsNote: 'Dopisz do opisu zachętę do „Gotowych kompozycji”',
+    blendsNoteHint: 'Akapit „Nie możesz zdecydować się na konkretny zapach?” z linkiem do kategorii Gotowe kompozycje.',
+    parentHint: 'Np. „Z wosku sojowego” w „Świece dekoracyjne”. Kategoria nadrzędna pokazuje też produkty swoich podkategorii. Tylko jeden poziom.',
     order: 'Kolejność',
   },
   settings: {

@@ -1,7 +1,10 @@
 name: "Róża"
 status: available
 category: wosk-sojowy
-# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
+colors:
+  - Biały
+  - Jak na zdjęciu
+price: 35
 stock: 5
 shortDescription: "Realistyczna róża z wosku sojowego w pudrowych kolorach - kremowa, różowa, wrzosowa lub szara. Romantyczny akcent we wnętrzu."
 description: |-
@@ -9,6 +12,8 @@ description: |-
 
   Wykonane z wosku sojowego. Kolory: kremowy, pudrowy róż, wrzosowy i szary. Cena dotyczy jednej róży.
 images:
+  - image: ../../assets/products/roza-biala.webp
+    alt: "Biała świeca w kształcie róży z wyraźnie odwzorowanymi płatkami na białej tacy, w tle ryflowany wazon z fioletowymi kwiatami"
   - image: ../../assets/products/roze-pudrowe.webp
     alt: "Trzy świece w kształcie róż - kremowa, różowa i szara - na białej tacy, obok wazonu z drobnymi kwiatami"
   - image: ../../assets/products/roza-wrzosowa.webp

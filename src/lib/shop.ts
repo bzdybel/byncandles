@@ -28,6 +28,9 @@ export function isBeeswax(p: Product): boolean {
 export const productUrl = (p: Product) => `/sklep/${p.id}/`;
 export const categoryUrl = (c: Category) => `/sklep/kategoria/${c.id}/`;
 
+/** Ready-made scent blends - linked from the note at the top of the soy candle categories. */
+export const BLENDS_CATEGORY = 'gotowe-kompozycje';
+
 const ORDER = { available: 0, comingSoon: 1, soldOut: 2, hidden: 3 } as const;
 const byName = (a: string, b: string) => a.localeCompare(b, 'pl');
 
@@ -49,12 +52,17 @@ export async function publicProducts(): Promise<Product[]> {
   return all.sort((a, b) => ORDER[a.data.status] - ORDER[b.data.status] || byName(a.data.name, b.data.name));
 }
 
-/** Categories with at least one visible product (no empty pages). */
-export async function categoriesWithProducts(products: Product[]): Promise<Category[]> {
-  const used = new Set(products.map((p) => p.data.category?.id));
-  const all = await getCollection('categories', ({ id }) => used.has(id));
+/** All categories, empty ones included (an empty category shows a "coming soon" note). */
+export async function allCategories(): Promise<Category[]> {
+  const all = await getCollection('categories');
   return all.sort((a, b) => a.data.order - b.data.order || byName(a.data.name, b.data.name));
 }
+
+/** Products of a category, its subcategories included. */
+export const inCategory = (products: Product[], category: Category, categories: Category[]): Product[] => {
+  const ids = new Set([category.id, ...categories.filter((c) => c.data.parent?.id === category.id).map((c) => c.id)]);
+  return products.filter((p) => p.data.category && ids.has(p.data.category.id));
+};
 
 export async function settings(): Promise<Settings> {
   const e = await getEntry('settings', 'shop');

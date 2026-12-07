@@ -1,7 +1,7 @@
 name: "Moai"
 status: available
 category: wosk-sojowy
-# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
+price: 50
 stock: 5
 shortDescription: "Geometryczna świeca w kształcie głowy Moai z Wyspy Wielkanocnej, o czekoladowym zapachu. Z wosku sojowego i pszczelego."
 description: |-

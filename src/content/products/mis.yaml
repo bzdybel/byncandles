@@ -1,7 +1,10 @@
 name: "Miś"
 status: available
 category: wosk-sojowy
-# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
+colors:
+  - Biały
+  - Jak na zdjęciu
+price: 25
 stock: 5
 shortDescription: "Świeca sojowa w kształcie misia - dekoracja pokoju dziecięcego i upominek dla gości na chrzciny, baby shower czy gender reveal."
 description: |-
@@ -9,6 +12,8 @@ description: |-
 
   Delikatna, minimalistyczna i wykonana z dbałością o każdy szczegół. Dostępna w różu i bieli.
 images:
+  - image: ../../assets/products/mis-bialy.webp
+    alt: "Biała świeca w kształcie siedzącego misia na białej tacy, w tle ryflowany wazon z gipsówką"
   - image: ../../assets/products/misie.webp
     alt: "Dwie świece w kształcie misiów, różowa i biała, na białej tacy obok wazonu"
 details:
