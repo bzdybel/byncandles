@@ -1,0 +1,68 @@
+---
+/**
+ * Christmas decoration, switched on in the panel (settings → seasonal): a bar above the header, a string of lights
+ * under it and light snow behind the logo. Off by itself after `until` - the site is static, so an inline script
+ * in Base.astro removes the `xmas` class after that day even without a rebuild. No motion with "reduce motion".
+ * Slots: "bar" (above the header) and "lights" (under the dark top bar) - see Header.astro.
+ */
+import { seasonal as t } from '../i18n/pl';
+import { fill } from '../lib/i18n';
+
+interface Props { part: 'bar' | 'lights'; lastOrder?: string }
+const { part, lastOrder } = Astro.props;
+
+const day = (iso: string) => new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', timeZone: 'Europe/Warsaw' }).format(new Date(`${iso}T12:00:00Z`));
+/** Warm bulb colours that read on the cream background: honey, berry, orange, sage. */
+const BULBS = ['#e2b043', '#b8453a', '#d9774b', '#7fa86f'];
+const SEGMENTS = 48;
+---
+{part === 'bar' && (
+  <div class="xmas-bar xmas-only" data-last-order={lastOrder}>
+    <span class="star" aria-hidden="true">✦</span>
+    {lastOrder ? <span data-xmas-deadline>{fill(t.lastOrder, { date: day(lastOrder) })}</span> : null}
+    <span data-xmas-greeting hidden={Boolean(lastOrder)}>{t.greeting}</span>
+    <span class="star" aria-hidden="true">✦</span>
+  </div>
+)}
+{part === 'lights' && (
+  <div class="xmas-lights xmas-only" aria-hidden="true">
+    {Array.from({ length: SEGMENTS }, (_, i) => (
+      <svg width="64" height="30" viewBox="0 0 64 30" style={`--bulb:${BULBS[i % BULBS.length]};--delay:${((i * 7) % 11) * -0.37}s`}>
+        <path d="M0 2 Q32 16 64 2" fill="none" stroke="#3d322b" stroke-width="1.2" />
+        <rect x="29.5" y="8" width="5" height="4" rx="1" fill="#5c4a3d" />
+        <ellipse class="bulb" cx="32" cy="17.5" rx="4.6" ry="6.5" />
+      </svg>
+    ))}
+  </div>
+)}
+
+<script>
+  // Past the last order day the bar falls back to the greeting (static site - no rebuild needed).
+  const bar = document.querySelector<HTMLElement>('.xmas-bar[data-last-order]');
+  if (bar && Date.now() > Date.parse(`${bar.dataset.lastOrder}T23:59:59+01:00`)) {
+    bar.querySelector<HTMLElement>('[data-xmas-deadline]')?.remove();
+    bar.querySelector<HTMLElement>('[data-xmas-greeting]')!.hidden = false;
+  }
+</script>
+
+<style>
+  .xmas-only { display: none; }
+  :global(html.xmas) .xmas-only { display: flex; }
+
+  .xmas-bar {
+    justify-content: center; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-4);
+    background: var(--c-accent); color: var(--c-on-ink); font-size: var(--fs-xs); letter-spacing: var(--tracking-overline);
+    text-transform: uppercase; text-align: center;
+  }
+  .xmas-bar .star { color: var(--c-honey); font-size: 0.9em; }
+
+  .xmas-lights {
+    position: absolute; left: 0; right: 0; top: 100%; z-index: 2; height: 30px; overflow: hidden; pointer-events: none;
+    justify-content: center; margin-top: -2px;
+  }
+  .xmas-lights svg { flex: none; }
+  .bulb { fill: var(--bulb); filter: drop-shadow(0 0 3px var(--bulb)) drop-shadow(0 0 7px var(--bulb)); animation: twinkle 3.2s ease-in-out infinite; animation-delay: var(--delay); }
+  @keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+
+  @media (prefers-reduced-motion: reduce) { .bulb { animation: none; } }
+</style>

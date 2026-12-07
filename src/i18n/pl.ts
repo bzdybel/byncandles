@@ -10,6 +10,12 @@
  * - Treści produktów, kategorii i ustawień sklepu pochodzą z panelu Keystatic, nie stąd.
  */
 
+/** Christmas decoration (Seasonal.astro) - switched on in the panel. */
+export const seasonal = {
+  lastOrder: 'Zamów do {date}, a paczka zdąży przed Wigilią',
+  greeting: 'Ciepłych, pachnących Świąt',
+} as const;
+
 export const brand = {
   name: 'by N. candles',
   author: 'Natalia',
@@ -577,6 +583,13 @@ export const cms = {
     scent: 'Zapach',
     fulfillmentDays: 'Czas realizacji (dni robocze)',
     fulfillmentDaysHint: 'Od zaksięgowania płatności do nadania paczki - pokazywany w regulaminie i na stronie dostawy.',
+    seasonal: 'Wystrój świąteczny',
+    seasonalEnabled: 'Włączony',
+    seasonalEnabledHint: 'Lampki, śnieg, gwiazdka przy logo i pasek u góry strony.',
+    seasonalUntil: 'Do kiedy (włącznie)',
+    seasonalUntilHint: 'Po tym dniu wystrój znika sam, nawet bez zmian w panelu. Puste = do wyłączenia ręcznie.',
+    seasonalLastOrder: 'Ostatni dzień zamówień przed Wigilią',
+    seasonalLastOrderHint: 'Pasek pokaże „Zamów do …, a paczka zdąży przed Wigilią”. Po tej dacie albo gdy puste - same życzenia.',
     seller: 'Sprzedawca (regulamin, polityka prywatności, strona kontaktu)',
     sellerName: 'Imię i nazwisko',
     sellerAddress: 'Adres (ulica, kod, miejscowość)',

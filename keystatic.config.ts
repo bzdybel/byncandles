@@ -149,6 +149,14 @@ export default config({
           itemLabel: (item) => item.value || s.scent,
         }),
         fulfillmentDays: fields.integer({ label: s.fulfillmentDays, description: s.fulfillmentDaysHint, defaultValue: 3 }),
+        seasonal: fields.object(
+          {
+            enabled: fields.checkbox({ label: s.seasonalEnabled, description: s.seasonalEnabledHint, defaultValue: false }),
+            until: fields.date({ label: s.seasonalUntil, description: s.seasonalUntilHint }),
+            lastOrder: fields.date({ label: s.seasonalLastOrder, description: s.seasonalLastOrderHint }),
+          },
+          { label: s.seasonal },
+        ),
         seller: fields.object(
           {
             name: fields.text({ label: s.sellerName, validation: { isRequired: true } }),

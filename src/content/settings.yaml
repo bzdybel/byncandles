@@ -15,3 +15,6 @@ manufacturer:
   name: by N. candles - Natalia Gajos
   address: ul. Sekretna 54/2, 05-090 Falenty Nowe
   contact: kontakt@byncandles.pl
+seasonal:
+  enabled: true
+  until: '2026-12-31'
