@@ -27,7 +27,7 @@ import { PlaceOrderService } from './PlaceOrderService.ts';
 import { StockService } from './StockService.ts';
 
 /** Site URL for links in emails - in the cron job there is no request to take it from. */
-export const DEFAULT_SITE_URL = 'https://byncandles.devbz.workers.dev';
+export const DEFAULT_SITE_URL = 'https://byncandles.pl';
 
 export interface Services {
   config: AppConfig;
