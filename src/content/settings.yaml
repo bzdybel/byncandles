@@ -5,7 +5,22 @@ freeShippingFrom: 100
 colors:
   - Jak na zdjęciu
 scents:
-  - Brownie z pomarańczą
+  - Truskawka
+  - Owoce leśne
+  - Dzika wiśnia
+  - Cynamon
+  - Lawenda
+  - Słodka pomarańcza
+  - Czekolada
+  - Malina & Róża
+  - Mango
+  - Wanilia
+  - Christmas Cake
+  - Jabłko & Cynamon
+  - Lawenda & Drewno Palone
+  - Pomarańcza & Przyprawy korzenne
+  - Grzane wino & Żurawina
+  - Brownie & Pomarańcza
   - Bez zapachu
 fulfillmentDays: 3
 seller:
@@ -15,3 +30,6 @@ manufacturer:
   name: by N. candles - Natalia Gajos
   address: ul. Sekretna 54/2, 05-090 Falenty Nowe
   contact: kontakt@byncandles.pl
+seasonal:
+  enabled: true
+  until: '2026-12-31'

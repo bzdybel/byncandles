@@ -1,7 +1,7 @@
 name: "Dawid"
 status: available
 category: wosk-sojowy
-# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
+price: 40
 stock: 5
 shortDescription: "Popiersie Dawida Michała Anioła zamknięte w świecy z wosku sojowego i pszczelego. Subtelny akcent, który od razu przyciąga uwagę."
 description: |-

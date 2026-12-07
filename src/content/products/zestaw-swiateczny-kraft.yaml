@@ -1,0 +1,18 @@
+name: "Zestaw świąteczny - choinki i świeca w szkle"
+status: available
+fixedOptions: true
+category: kolekcja-swiateczna
+price: 90
+stock: 5
+shortDescription: "Dwie świece-choinki w celofanie z bordowymi kokardkami i świeca sojowa w szkle z pokrywką, w pudełku z kraftu wyłożonym siankiem."
+description: |-
+  Świąteczny zestaw w pudełku z kraftu: dwie kremowe świece w kształcie skręconych choinek, zapakowane w celofan z bordowymi kokardkami i zawieszką „Merry Christmas”, oraz świeca sojowa w ryflowanym szkle z pokrywką, udekorowana laską cynamonu.
+
+  Całość ułożona na siance - gotowy prezent, który wystarczy położyć pod choinką.
+
+  Wykonane z wosku sojowego.
+images:
+  - image: ../../assets/products/zestaw-swiateczny-kraft.webp
+    alt: "Pudełko z kraftu z siankiem: dwie kremowe świece-choinki w celofanie z bordowymi kokardkami i zawieszką Merry Christmas oraz świeca w szkle z cynamonem"
+details:
+  wax: soy

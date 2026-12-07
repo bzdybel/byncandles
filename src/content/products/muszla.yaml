@@ -1,7 +1,7 @@
 name: "Muszla"
 status: available
 category: wosk-sojowy
-# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
+price: 50
 stock: 5
 shortDescription: "Biała świeca w kształcie muszli przegrzebka o głębokim zapachu czekolady. Z wosku sojowego z dodatkiem wosku pszczelego."
 description: |-

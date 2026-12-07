@@ -55,9 +55,18 @@ const categories = defineCollection({
   schema: z.object({
     name: z.string(),
     description: optText,
+    /** Parent category (one level only) - its page also lists this category's products. */
+    parent: opt(reference('categories')),
+    /** Paragraph after the description pointing to the ready-made scent blends (src/lib/shop.ts → BLENDS_CATEGORY). */
+    blendsNote: z.boolean().nullish().transform((v) => v ?? false),
     order: z.number().int().nullish().transform((v) => v ?? 0),
   }),
 });
+
+/** YYYY-MM-DD from the panel (a YAML parser may hand over a Date). */
+const isoDay = z
+  .union([z.date().transform((d) => d.toISOString().slice(0, 10)), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)])
+  .nullish();
 
 const settings = defineCollection({
   // Keystatic singleton - a single entry with id "shop".
@@ -77,6 +86,11 @@ const settings = defineCollection({
     scents: z.array(z.string().trim().min(1)).nullish().transform((v) => [...new Set(v ?? [])]),
     /** Working days from payment to dispatch (terms of sale, delivery page). */
     fulfillmentDays: z.number().int().positive().nullish().transform((v) => v ?? 3),
+    /** Christmas decoration; dates as YYYY-MM-DD (Keystatic date field). */
+    seasonal: z
+      .object({ enabled: z.boolean().nullish(), until: isoDay, lastOrder: isoDay })
+      .nullish()
+      .transform((v) => ({ enabled: v?.enabled ?? false, until: v?.until || undefined, lastOrder: v?.lastOrder || undefined })),
     /**
      * Seller (unregistered business): party to the contract in the terms of sale and data controller in the privacy
      * policy. Registering a company means changing both documents.

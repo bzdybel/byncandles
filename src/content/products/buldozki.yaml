@@ -1,7 +1,10 @@
 name: "Buldożki"
 status: available
 category: wosk-sojowy
-# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
+colors:
+  - Biały
+  - Jak na zdjęciu
+price: 40
 stock: 5
 shortDescription: "Biała świeca w kształcie dwóch buldożków francuskich, jeden na drugim. Małe łapki, wielkie serduszka i miłość na dwa pyszczki."
 description: |-

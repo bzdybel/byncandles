@@ -1,5 +1,5 @@
 name: "Cytryna"
-status: available
+status: hidden
 fixedOptions: true
 category: wosk-sojowy
 # price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.

@@ -1,5 +1,5 @@
 name: "Krówka Highland"
-status: available
+status: hidden
 category: wosk-sojowy
 # price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
 stock: 5

@@ -2,9 +2,11 @@
 import CartTotals from './CartTotals.astro';
 import { cart, common, variants } from '../i18n/pl';
 import { fill } from '../lib/i18n';
-import { shopConfig } from '../lib/shop';
+import { settings, shopConfig } from '../lib/shop';
 import { MAX_UNITS_PER_ORDER } from '../lib/variants';
 const cfg = await shopConfig();
+const { email } = await settings();
+const [bulkBefore, bulkAfter] = fill(cart.bulkOrder, { max: MAX_UNITS_PER_ORDER }).split('{contact}');
 // Texts for the script - only the ones with the order limit filled in at build time.
 const drawerTexts = {
   variant: variants.label,
@@ -40,6 +42,9 @@ const drawerTexts = {
           <div class="bar" aria-hidden="true"><span data-cart-free-bar></span></div>
         </div>
       )}
+      <p class="t-small bulk" data-cart-bulk hidden>
+        {bulkBefore}{email ? <a href={`mailto:${email}`}>{email}</a> : <a href="/kontakt/">{cart.bulkOrderContact}</a>}{bulkAfter}
+      </p>
       <CartTotals />
       <a class="btn btn--block btn--lg" href="/zamowienie/">{cart.checkout}</a>
       <button type="button" class="link-btn" data-cart-close>{cart.continue}</button>
@@ -142,6 +147,7 @@ const drawerTexts = {
     $('[data-cart-items]').replaceChildren(...items.map((i) => itemNode(i, items)));
     $('[data-cart-empty]').hidden = items.length > 0;
     $('[data-cart-summary]').hidden = items.length === 0;
+    $('[data-cart-bulk]').hidden = unitCount(items) < MAX_UNITS_PER_ORDER;
     renderTotals(dialog, sum);
     renderCount(sum.count);
     if (sum.freeProgress !== undefined) {
@@ -234,6 +240,7 @@ const drawerTexts = {
 
   .summary { padding: var(--sp-5); border-top: 1px solid var(--c-border); display: grid; gap: var(--sp-3); }
   .free p { margin-bottom: var(--sp-2); }
+  .bulk { margin: 0; max-width: none; padding: var(--sp-3) var(--sp-4); background: var(--c-surface-alt); border-radius: var(--r-sm); }
   .bar { height: var(--sp-1); background: var(--c-border); border-radius: var(--r-pill); overflow: hidden; }
   .bar span { display: block; height: 100%; background: var(--c-accent); transition: width var(--t-slow) var(--ease); }
 </style>

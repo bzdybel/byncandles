@@ -1,13 +1,17 @@
 ---
 /** Header in the style of the inspirations: graphite bar (menu + icons), with the centered handwritten logo below it. */
 import Logo from './Logo.astro';
+import Seasonal from './Seasonal.astro';
 import { brand, cart, common, nav } from '../i18n/pl';
 import { fill } from '../lib/i18n';
 import { NAV, SITE } from '../lib/site';
 const path = Astro.url.pathname;
+const { lastOrder } = Astro.props as { lastOrder?: string };
 ---
+<Seasonal part="bar" lastOrder={lastOrder} />
 <header class="site-header">
   <div class="topbar">
+    <Seasonal part="lights" />
     <div class="container bar">
       <nav aria-label={nav.label}>
         <ul>
@@ -32,12 +36,14 @@ const path = Astro.url.pathname;
     </div>
   </div>
   <div class="brandbar">
-    <a href="/" class="home" aria-label={fill(brand.homeLabel, { name: brand.name })}><Logo /></a>
+    <a href="/" class="home" aria-label={fill(brand.homeLabel, { name: brand.name })}>
+      <Logo />
+    </a>
   </div>
 </header>
 
 <style>
-  .topbar { background: var(--c-ink); color: var(--c-on-ink); }
+  .topbar { position: relative; z-index: 3; background: var(--c-ink); color: var(--c-on-ink); }
   .bar { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: 3rem; }
   ul { display: flex; gap: clamp(var(--sp-1), 2.5vw, var(--sp-6)); list-style: none; margin: 0; padding: 0; }
   nav a {
@@ -55,6 +61,23 @@ const path = Astro.url.pathname;
     background: var(--c-latte); color: var(--c-text); font-size: var(--fs-2xs); line-height: 18px; text-align: center; font-variant-numeric: tabular-nums;
   }
   .brandbar { display: flex; justify-content: center; padding-block: var(--sp-4) var(--sp-3); border-bottom: 1px solid var(--c-border); }
-  .home { text-decoration: none; display: inline-flex; min-height: var(--tap); align-items: center; }
+  .home { position: relative; text-decoration: none; display: inline-flex; min-height: var(--tap); align-items: center; }
+
+  /* Christmas (html.xmas, Seasonal.astro): more room for the lights, snow on the top bar. */
+  :global(html.xmas) .brandbar { padding-top: calc(var(--sp-4) + 20px); }
+  /* Snow on the dark top bar - white flakes only read on a dark background. The animation ends exactly one tile
+     further (200 × 48 px tile → 200 × 192 px) so it loops without a jump; --xmas-clock (Base.astro) keeps it going
+     from page to page instead of starting over. */
+  :global(html.xmas) .topbar::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0.55;
+    background-image:
+      radial-gradient(1.6px 1.6px at 20px 8px, #fff 60%, transparent 61%), radial-gradient(1.2px 1.2px at 90px 30px, #fff 60%, transparent 61%),
+      radial-gradient(2px 2px at 150px 16px, #fff 60%, transparent 61%), radial-gradient(1.2px 1.2px at 60px 42px, #fff 60%, transparent 61%),
+      radial-gradient(1.6px 1.6px at 180px 38px, #fff 60%, transparent 61%), radial-gradient(1px 1px at 120px 2px, #fff 60%, transparent 61%);
+    background-size: 200px 48px; animation: snow 36s linear infinite var(--xmas-clock, 0s);
+  }
+  :global(html.xmas) .topbar > .bar { position: relative; }
+  @keyframes snow { to { background-position: 200px 192px; } }
+  @media (prefers-reduced-motion: reduce) { :global(html.xmas) .topbar::before { animation: none; } }
   @media (max-width: 30rem) { nav a { padding-inline: var(--sp-1); letter-spacing: var(--tracking-button); } }
 </style>

@@ -4,10 +4,10 @@ import CategoryNav from '../../components/CategoryNav.astro';
 import EmptyShop from '../../components/EmptyShop.astro';
 import ProductGrid from '../../components/ProductGrid.astro';
 import { shop } from '../../i18n/pl';
-import { categoriesWithProducts, publicProducts } from '../../lib/shop';
+import { allCategories, publicProducts } from '../../lib/shop';
 
 const products = await publicProducts();
-const categories = await categoriesWithProducts(products);
+const categories = await allCategories();
 ---
 <Base title={shop.metaTitle} description={shop.metaDescription}>
   <section class="container section--tight">

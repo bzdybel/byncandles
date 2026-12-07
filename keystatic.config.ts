@@ -121,6 +121,8 @@ export default config({
       schema: {
         name: fields.slug({ name: { label: c.name, validation: { isRequired: true } } }),
         description: fields.text({ label: c.description, description: c.descriptionHint, multiline: true }),
+        parent: fields.relationship({ label: c.parent, description: c.parentHint, collection: 'categories' }),
+        blendsNote: fields.checkbox({ label: c.blendsNote, description: c.blendsNoteHint, defaultValue: false }),
         order: fields.integer({ label: c.order, defaultValue: 0 }),
       },
     }),
@@ -149,6 +151,14 @@ export default config({
           itemLabel: (item) => item.value || s.scent,
         }),
         fulfillmentDays: fields.integer({ label: s.fulfillmentDays, description: s.fulfillmentDaysHint, defaultValue: 3 }),
+        seasonal: fields.object(
+          {
+            enabled: fields.checkbox({ label: s.seasonalEnabled, description: s.seasonalEnabledHint, defaultValue: false }),
+            until: fields.date({ label: s.seasonalUntil, description: s.seasonalUntilHint }),
+            lastOrder: fields.date({ label: s.seasonalLastOrder, description: s.seasonalLastOrderHint }),
+          },
+          { label: s.seasonal },
+        ),
         seller: fields.object(
           {
             name: fields.text({ label: s.sellerName, validation: { isRequired: true } }),

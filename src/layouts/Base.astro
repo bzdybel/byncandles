@@ -7,14 +7,17 @@ import Footer from '../components/Footer.astro';
 import CartDrawer from '../components/CartDrawer.astro';
 import type { Props as SeoProps } from '../components/Seo.astro';
 import { common } from '../i18n/pl';
-import { shopConfig } from '../lib/shop';
+import { settings, shopConfig } from '../lib/shop';
 import { SITE } from '../lib/site';
 
 export type Props = SeoProps;
 const config = await shopConfig();
+const { seasonal } = await settings();
+/** Christmas decoration: on in the panel and not past `until` at build time (the inline script checks it again on each visit). */
+const xmas = seasonal.enabled && (!seasonal.until || new Date().toISOString().slice(0, 10) <= seasonal.until);
 ---
 <!doctype html>
-<html lang={SITE.lang}>
+<html lang={SITE.lang} class:list={{ xmas }} data-xmas-until={xmas ? seasonal.until : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -23,6 +26,8 @@ const config = await shopConfig();
     <Font cssVariable="--font-script" preload={[{ subset: 'latin' }]} />
     <Font cssVariable="--font-logo" preload={[{ subset: 'latin', style: 'italic' }]} />
     <script is:inline>
+      // Christmas decoration off after its last day (Warsaw time) - the static site is not rebuilt for that.
+      (function (h) { var u = h.dataset.xmasUntil; if (u && Date.now() > Date.parse(u + 'T23:59:59+01:00')) h.classList.remove('xmas'); h.style.setProperty('--xmas-clock', -(Date.now() % 86400000) + 'ms'); })(document.documentElement);
       // Reveal animations - only with JS and without "reduce motion" (otherwise content is visible right away).
       // Home page intro (.js-intro) - only on the first visit in a session, so it does not get tiresome on return visits.
       if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -37,7 +42,7 @@ const config = await shopConfig();
   </head>
   <body>
     <a class="skip-link" href="#main">{common.skipLink}</a>
-    <Header />
+    <Header lastOrder={xmas ? seasonal.lastOrder : undefined} />
     <main id="main">
       <slot />
     </main>
