@@ -4,6 +4,8 @@ export interface EmailMessage {
   to: string;
   subject: string;
   text: string;
+  /** HTML version - clients that show HTML use it, the rest the text. */
+  html?: string;
   replyTo?: string;
 }
 

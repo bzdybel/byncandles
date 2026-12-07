@@ -142,6 +142,17 @@ test('emails: colour and scent listed under the product, for the customer and th
   assert.ok(customer.includes(variants.unique), 'the customer is told that colour and scent always differ a little');
 });
 
+test('emails: HTML confirmation - logo from the shop, variants, customer input escaped', () => {
+  const order = { number: 'BN-TEST22', customerName: '<script>Anna</script> Smith', discount: 0, deliveryPointId: 'KRA01M', deliveryCost: 999, itemsTotal: 8000, total: 8999, gift: true, notes: 'a <img src=x onerror=alert(1)>\nb' } as unknown as Order;
+  const items = [{ productId: 'rose', name: 'Rose', unitPrice: 4000, quantity: 2, variants: [{ ...pinkBrownie, qty: 1 }, { ...whiteNone, qty: 1 }] }];
+  const { html } = customerConfirmation(order, items, 'https://shop.test');
+  assert.ok(html.includes('src="https://shop.test/email/logo.png"'));
+  assert.ok(html.includes('kolor: Pink · zapach: Brownie') && html.includes('kolor: White · zapach: None'));
+  assert.ok(!html.includes('<script>') && !html.includes('<img src=x'), 'no markup from the customer');
+  assert.ok(html.includes('&lt;img src=x onerror=alert(1)&gt;<br>b'));
+  assert.ok(html.includes(variants.unique.split(' - ')[0]));
+});
+
 test('domain: order number BN- + 6 characters without ambiguous ones', () => {
   assert.match(orderNumber(new Uint8Array([0, 1, 2, 3, 4, 255])), /^BN-[2-9A-HJKMNP-Z]{6}$/);
 });
