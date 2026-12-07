@@ -40,7 +40,12 @@
   "vars": {
     "SANDBOX": "1",
     "SHIPX_PARCEL": "small",
-    "SHIPX_SENDING_METHOD": "parcel_locker"
+    "SHIPX_SENDING_METHOD": "parcel_locker",
+    // Admin panel behind Cloudflare Access (Zero Trust → Access controls → Applications → "byncandles admin").
+    // ADMIN_EMAILS is a Worker secret, so the owners' addresses stay out of this public repo.
+    "ADMIN_AUTH_MODE": "access",
+    "ACCESS_TEAM_DOMAIN": "https://broad-star-6881.cloudflareaccess.com",
+    "ACCESS_AUD": "0d4ebf7072b91db13bd4bfa0c2c5f42f5f85021886c5e6f61dab296e118c7d0f"
   },
   // Production domain (zone byncandles.pl in this Cloudflare account). Cloudflare creates the DNS record
   // and the certificate itself. www → apex is a Redirect Rule in the dashboard, not a second domain (duplicate content).
