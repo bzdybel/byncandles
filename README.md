@@ -6,7 +6,7 @@ Instagram: [@by_n.candles](https://www.instagram.com/by_n.candles/)
 ## Stack
 
 - [Astro](https://astro.build) - statyczny HTML, minimum JS (priorytet: SEO i szybkość)
-- Hosting: Cloudflare Workers - statyczne assets (darmowe, adres tymczasowy `byncandles.devbz.workers.dev`)
+- Hosting: Cloudflare Workers - statyczne assets (darmowe), domena `byncandles.pl` (custom domain w `wrangler.jsonc`)
 - Keystatic (CMS na plikach w repo)
 - Worker (`worker/`) - API zamówień: Cloudflare D1, HotPay, InPost ShipX, Resend
 - Sprzedawca: Natalia, działalność nierejestrowana (bez NIP i VAT) - dane w Ustawieniach sklepu
@@ -252,6 +252,8 @@ dostaje własny link podglądu. Konfiguracja: `wrangler.jsonc` (statyczna strona
 
 - Build command: `npm run build` · Deploy command: `npx wrangler deploy`
 - Wersja Node z `.nvmrc`
-- Adres strony (canonical, sitemap, Open Graph): zmienna `SITE_URL` w ustawieniach buildu
-  (Settings → Build → Variables) - do czasu zakupu własnej domeny adres `*.workers.dev`.
+- Adres strony (canonical, sitemap, Open Graph): domyślnie `https://byncandles.pl` (`src/lib/site.ts`);
+  inny adres - zmienna `SITE_URL` w ustawieniach buildu (Settings → Build → Variables).
+- Domena: `routes` w `wrangler.jsonc` (custom domain). Strefa `byncandles.pl` musi być aktywna w tym samym
+  koncie Cloudflare - inaczej `wrangler deploy` się nie powiedzie. `www` → przekierowanie (Redirect Rule) na domenę główną.
 - Ręcznie: `npm run deploy` (wymaga `npx wrangler login`).

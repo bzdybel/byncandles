@@ -1,11 +1,11 @@
 /**
  * Site configuration (not texts - those live in src/i18n/pl.ts).
- * Temporary domain - after buying our own, set the SITE_URL build variable in Cloudflare.
+ * Production domain. Override with the SITE_URL build variable in Cloudflare (e.g. for a different domain).
  */
 import { nav } from '../i18n/pl.ts';
 
 export const SITE_URL: string =
-  (typeof process !== 'undefined' && process.env.SITE_URL) || 'https://byncandles.devbz.workers.dev';
+  (typeof process !== 'undefined' && process.env.SITE_URL) || 'https://byncandles.pl';
 
 export const SITE = {
   lang: 'pl',
