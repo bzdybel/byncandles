@@ -1,4 +1,5 @@
 ---
+import Seasonal from '../components/Seasonal.astro';
 import { getImage } from 'astro:assets';
 import Img from '../components/Img.astro';
 import Base from '../layouts/Base.astro';
@@ -30,7 +31,8 @@ const jsonLd = [
 ---
 <Base title={home.metaTitle} description={home.metaDescription} image={ogImage} jsonLd={jsonLd}>
   <!-- Hero: latte band, text + photo in an arch -->
-  <section class="band--latte">
+  <section class="band--latte hero-band">
+    <Seasonal part="hero" />
     <div class="container split hero" style="--split: 1.1fr 1fr">
       <div class="hero-text">
         <h1 class="t-display">{home.heroTitle}</h1>
@@ -129,7 +131,8 @@ const jsonLd = [
 
 <style>
   /* Hero */
-  .hero { padding-block: var(--sp-7) var(--sp-8); }
+  .hero-band { position: relative; }
+  .hero { position: relative; padding-block: var(--sp-7) var(--sp-8); }
   @media (min-width: 56rem) { .hero { padding-block: var(--sp-8) var(--sp-9); } }
   .hero h1 { margin-bottom: var(--sp-5); }
   .hero-quote { margin: 0 0 var(--sp-6); }

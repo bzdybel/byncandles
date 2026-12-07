@@ -8,13 +8,20 @@
 import { seasonal as t } from '../i18n/pl';
 import { fill } from '../lib/i18n';
 
-interface Props { part: 'bar' | 'lights'; lastOrder?: string }
+interface Props { part: 'bar' | 'lights' | 'hero'; lastOrder?: string }
 const { part, lastOrder } = Astro.props;
 
 const day = (iso: string) => new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', timeZone: 'Europe/Warsaw' }).format(new Date(`${iso}T12:00:00Z`));
 /** Warm bulb colours that read on the cream background: honey, berry, orange, sage. */
 const BULBS = ['#e2b043', '#b8453a', '#d9774b', '#7fa86f'];
 const SEGMENTS = 48;
+/** Snowflakes in the home hero: [left %, top %, size px, white | honey, rotation°] - kept mostly off the headline. */
+const FLAKES: [number, number, number, 'w' | 'h', number][] = [
+  [3, 12, 34, 'w', 10], [12, 78, 22, 'h', 25], [24, 6, 18, 'w', 40], [36, 88, 30, 'w', 5],
+  [47, 18, 16, 'h', 30], [52, 64, 24, 'w', 15], [58, 4, 40, 'w', 20], [66, 90, 18, 'h', 0],
+  [88, 8, 26, 'h', 35], [94, 38, 44, 'w', 12], [86, 72, 20, 'w', 28], [97, 88, 28, 'h', 8],
+  [72, 30, 14, 'w', 45], [8, 46, 16, 'h', 18],
+];
 ---
 {part === 'bar' && (
   <div class="xmas-bar xmas-only" data-last-order={lastOrder}>
@@ -31,6 +38,29 @@ const SEGMENTS = 48;
         <path d="M0 2 Q32 16 64 2" fill="none" stroke="#3d322b" stroke-width="1.2" />
         <rect x="29.5" y="8" width="5" height="4" rx="1" fill="#5c4a3d" />
         <ellipse class="bulb" cx="32" cy="17.5" rx="4.6" ry="6.5" />
+      </svg>
+    ))}
+  </div>
+)}
+
+{part === 'hero' && (
+  <div class="xmas-hero xmas-only" aria-hidden="true">
+    <svg width="0" height="0" style="position:absolute">
+      <symbol id="xmas-flake" viewBox="0 0 48 48">
+        <g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          {[0, 60, 120, 180, 240, 300].map((a) => (
+            <g transform={`rotate(${a} 24 24)`}>
+              <path d="M24 24V3" /><path d="M24 9l-5-5M24 9l5-5" /><path d="M24 16l-7-4M24 16l7-4" />
+            </g>
+          ))}
+        </g>
+        <circle cx="24" cy="24" r="2.6" fill="currentColor" />
+      </symbol>
+    </svg>
+    {FLAKES.map(([x, y, size, tone, rot], i) => (
+      <svg class:list={['flake', tone === 'h' ? 'honey' : 'white', { mid: x > 10 && x < 85 }]} width={size} height={size}
+        style={`left:${x}%;top:${y}%;--rot:${rot}deg;--dur:${7 + (i % 5) * 1.6}s;--delay:${(i * -1.3).toFixed(1)}s`}>
+        <use href="#xmas-flake" />
       </svg>
     ))}
   </div>
@@ -64,5 +94,17 @@ const SEGMENTS = 48;
   .bulb { fill: var(--bulb); filter: drop-shadow(0 0 3px var(--bulb)) drop-shadow(0 0 7px var(--bulb)); animation: twinkle 3.2s ease-in-out infinite; animation-delay: var(--delay); }
   @keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 
-  @media (prefers-reduced-motion: reduce) { .bulb { animation: none; } }
+  /* Hero snowflakes: behind the content (the section sets position: relative and lifts its content). */
+  :global(html.xmas) .xmas-hero { display: block; position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .xmas-hero .flake { position: absolute; transform: translate(-50%, -50%) rotate(var(--rot)); animation: drift var(--dur) ease-in-out infinite; animation-delay: var(--delay); }
+  .xmas-hero .white { color: #fff; filter: drop-shadow(0 1px 2px rgb(61 50 43 / 0.28)); }
+  .xmas-hero .honey { color: var(--c-honey); opacity: 0.85; }
+  /* One column on phones: the text spans the width, so only the flakes at the edges stay. */
+  @media (max-width: 56rem) { .xmas-hero .mid { display: none; } }
+  @keyframes drift {
+    0%, 100% { transform: translate(-50%, -50%) rotate(var(--rot)); }
+    50% { transform: translate(-50%, calc(-50% + 10px)) rotate(calc(var(--rot) + 25deg)); }
+  }
+
+  @media (prefers-reduced-motion: reduce) { .bulb, .xmas-hero .flake { animation: none; } }
 </style>
