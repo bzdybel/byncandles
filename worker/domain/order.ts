@@ -144,11 +144,15 @@ export const OrderProblem = {
 } as const;
 export type OrderProblemType = (typeof OrderProblem)[keyof typeof OrderProblem];
 
-/** What in a paid order needs human attention (admin panel; labels: `admin.problems` in src/i18n/pl.ts). */
-export function orderProblems(o: Order): OrderProblemType[] {
+/**
+ * What in a paid order needs human attention (admin panel; labels: `admin.problems` in src/i18n/pl.ts).
+ * `automaticShipments: false` (no ShipX) - parcels are created by hand in the InPost app, so a missing
+ * shipment ID is the normal state, not a problem.
+ */
+export function orderProblems(o: Order, { automaticShipments }: { automaticShipments: boolean }): OrderProblemType[] {
   if (o.status !== OrderStatus.PAID) return [];
   return [
-    !o.shipmentId && OrderProblem.MISSING_SHIPMENT,
+    automaticShipments && !o.shipmentId && OrderProblem.MISSING_SHIPMENT,
     !o.emailSentAt && OrderProblem.MISSING_CUSTOMER_EMAIL,
     !o.shopNotifiedAt && OrderProblem.SHOP_NOT_NOTIFIED,
   ].filter((p): p is OrderProblemType => Boolean(p));

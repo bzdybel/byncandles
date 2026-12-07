@@ -17,7 +17,11 @@ import { AppError, NotFoundError } from '../errors/AppError.ts';
 import { admin as t } from '../../src/i18n/pl.ts';
 import { json } from '../utils/http.ts';
 import { isUuid } from '../utils/ports.ts';
+import type { Services } from '../services/init.ts';
 import type { Handler, HandlerContext } from './types.ts';
+
+/** Without ShipX (kind 'disabled') parcels are created by hand; 'noop' (sandbox mock) behaves like ShipX. */
+const problemOptions = (s: Services) => ({ automaticShipments: s.config.shipping.kind !== 'disabled' });
 
 const iso = (ms: number | null) => (ms ? new Date(ms).toISOString() : null);
 
@@ -47,7 +51,7 @@ export const AdminListOrdersHandler: Handler = async ({ url, services: s }) => {
       total: o.total,
       customer: o.customerName,
       shipmentId: o.shipmentId,
-      problems: orderProblems(o).map((p) => t.problems[p]),
+      problems: orderProblems(o, problemOptions(s)).map((p) => t.problems[p]),
     })),
   );
 };
@@ -65,7 +69,7 @@ export const AdminOrderHandler: Handler = async (ctx) => {
       emailSentAt: iso(order.emailSentAt),
       shopNotifiedAt: iso(order.shopNotifiedAt),
     },
-    problems: orderProblems(order).map((p) => t.problems[p]),
+    problems: orderProblems(order, problemOptions(s)).map((p) => t.problems[p]),
     items,
     // Newest entries (OrderStorage → ADMIN_HISTORY_LIMIT); `*Truncated` = older ones omitted - full history: wrangler d1 execute.
     events: events.items.map((e) => ({ ...e, createdAt: iso(e.createdAt) })),
