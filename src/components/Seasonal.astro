@@ -12,9 +12,8 @@ interface Props { part: 'bar' | 'lights' | 'hero'; lastOrder?: string }
 const { part, lastOrder } = Astro.props;
 
 const day = (iso: string) => new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', timeZone: 'Europe/Warsaw' }).format(new Date(`${iso}T12:00:00Z`));
-/** Micro LEDs on a copper wire: 4 per 64 px sag, on the curve y = 2 + 28·t(1−t) (the path below). */
+/** Warm white globe bulbs, one per 64 px sag of the wire. */
 const SEGMENTS = 48;
-const LEDS = [8, 24, 40, 56].map((x) => ({ x, y: 2 + 28 * (x / 64) * (1 - x / 64) + 1.2 }));
 /** Snowflakes in the home hero: [left %, top %, size px, white | honey, rotation°] - kept mostly off the headline. */
 const FLAKES: [number, number, number, 'w' | 'h', number][] = [
   [2, 14, 96, 'w', 10], [6, 84, 64, 'h', 25], [30, 6, 48, 'w', 40], [40, 92, 80, 'w', 5],
@@ -33,9 +32,10 @@ const FLAKES: [number, number, number, 'w' | 'h', number][] = [
 {part === 'lights' && (
   <div class="xmas-lights xmas-only" aria-hidden="true">
     {Array.from({ length: SEGMENTS }, (_, i) => (
-      <svg width="64" height="32" viewBox="0 0 64 32">
-        <path d="M0 2 Q32 16 64 2" fill="none" stroke="#b07a4a" stroke-width="0.9" />
-        {LEDS.map((l, j) => <circle class="led" cx={l.x} cy={l.y.toFixed(2)} r="2.4" style={`--delay:${(((i * 4 + j) * 7) % 13) * -0.29}s`} />)}
+      <svg width="64" height="36" viewBox="0 0 64 36" style={`--delay:${((i * 7) % 11) * -0.37}s`}>
+        <path d="M0 2 Q32 16 64 2" fill="none" stroke="#3d322b" stroke-width="1.2" />
+        <rect x="30" y="8" width="4" height="4.5" rx="1" fill="#5c4a3d" />
+        <circle class="bulb" cx="32" cy="17.5" r="5.5" />
       </svg>
     ))}
   </div>
@@ -85,12 +85,12 @@ const FLAKES: [number, number, number, 'w' | 'h', number][] = [
   .xmas-bar .flake { flex: none; color: var(--c-honey); }
 
   .xmas-lights {
-    position: absolute; left: 0; right: 0; top: 100%; z-index: 2; height: 32px; overflow: hidden; pointer-events: none;
+    position: absolute; left: 0; right: 0; top: 100%; z-index: 2; height: 36px; overflow: hidden; pointer-events: none;
     justify-content: center; margin-top: -2px;
   }
   .xmas-lights svg { flex: none; }
-  .led { fill: #ffd25e; filter: drop-shadow(0 0 2px #f2a422) drop-shadow(0 0 6px #f2a422) drop-shadow(0 0 10px #ffc04a); animation: twinkle 3.6s ease-in-out infinite; animation-delay: var(--delay); }
-  @keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+  .bulb { fill: #ffd98a; filter: drop-shadow(0 0 2px #f2a422) drop-shadow(0 0 6px #f5b13a) drop-shadow(0 0 11px #ffc85a); animation: twinkle 3.6s ease-in-out infinite; animation-delay: var(--delay); }
+  @keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
 
   /* Hero snowflakes: behind the content (the section sets position: relative and lifts its content). */
   :global(html.xmas) .xmas-hero { display: block; position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -104,5 +104,5 @@ const FLAKES: [number, number, number, 'w' | 'h', number][] = [
     50% { transform: translate(-50%, calc(-50% + 10px)) rotate(calc(var(--rot) + 25deg)); }
   }
 
-  @media (prefers-reduced-motion: reduce) { .led, .xmas-hero .flake { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .bulb, .xmas-hero .flake { animation: none; } }
 </style>

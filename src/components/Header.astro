@@ -75,7 +75,7 @@ const { lastOrder } = Astro.props as { lastOrder?: string };
   .xmas-bauble { display: none; position: absolute; top: -22px; right: -26px; transform-origin: 10px 0; }
   :global(html.xmas) .xmas-bauble { display: block; animation: swing 5s ease-in-out infinite; }
   @keyframes swing { 0%, 100% { transform: rotate(5deg); } 50% { transform: rotate(-5deg); } }
-  :global(html.xmas) .brandbar { padding-top: calc(var(--sp-4) + 12px); }
+  :global(html.xmas) .brandbar { padding-top: calc(var(--sp-4) + 20px); }
   /* Snow on the dark top bar - white flakes only read on a dark background. */
   :global(html.xmas) .topbar::before {
     content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0.55;
