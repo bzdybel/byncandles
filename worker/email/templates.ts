@@ -3,6 +3,7 @@ import { cart, emails as t, variants } from '../../src/i18n/pl.ts';
 import { fill } from '../../src/lib/i18n.ts';
 import { formatMinor } from '../../src/lib/money.ts';
 import type { Order, OrderItem } from '../domain/order.ts';
+import { customerConfirmationHtml } from './html.ts';
 
 /** Shared part: items, discount, shipping, total, gift, notes. */
 function summary(order: Order, items: OrderItem[]): string[] {
@@ -42,6 +43,7 @@ export function customerConfirmation(order: Order, items: OrderItem[], origin: s
       fill(t.withdrawal, { url: `${origin}/dostawa-i-zwroty/#zwroty` }),
       fill(t.legal, { url: `${origin}/regulamin/` }),
     ].join('\n'),
+    html: customerConfirmationHtml(order, items, origin),
   };
 }
 

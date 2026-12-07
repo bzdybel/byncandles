@@ -398,6 +398,29 @@ export const orderResult = {
 } as const;
 
 /** E-maile wysyłane przez API zamówień (worker/email/templates.ts). Zwykły tekst - czytelny w każdym programie pocztowym. */
+/** HTML version of the order confirmation (worker/email/html.ts) - the remaining texts come from `emails`. */
+export const emailHtml = {
+  preheader: 'Płatność przyjęta - przygotowuję zamówienie {number}.',
+  eyebrow: 'Dziękuję za zamówienie',
+  order: 'Zamówienie {number}',
+  qty: '{qty} szt.',
+  variant: 'kolor: {color} · zapach: {scent}',
+  subtotal: 'Produkty',
+  discount: 'Promocja 2+1',
+  shipping: 'Dostawa - Paczkomat {locker}',
+  total: 'Razem zapłacono',
+  gift: 'Pakowanie na prezent',
+  giftYes: 'tak',
+  notes: 'Uwagi',
+  nextTitle: 'Co dalej?',
+  returnsTitle: '14 dni na zwrot',
+  returns: 'Możesz zwrócić świecę bez podawania przyczyny - wystarczy odpisać na tę wiadomość.',
+  returnsLink: 'Zasady i formularz zwrotu',
+  terms: 'Regulamin',
+  shop: 'Sklep',
+  instagram: 'Instagram',
+} as const;
+
 export const emails = {
   customerSubject: 'Dziękuję za zamówienie {number} - by N. candles',
   customerGreeting: 'Cześć {name},',

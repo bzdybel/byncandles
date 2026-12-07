@@ -22,7 +22,7 @@ export class ResendProvider implements EmailProvider {
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.cfg.apiKey}` },
-        body: JSON.stringify({ from: this.cfg.from, to: [m.to], subject: m.subject, text: m.text, ...(m.replyTo && { reply_to: m.replyTo }) }),
+        body: JSON.stringify({ from: this.cfg.from, to: [m.to], subject: m.subject, text: m.text, ...(m.html && { html: m.html }), ...(m.replyTo && { reply_to: m.replyTo }) }),
       },
       this.fetchFn,
     );
