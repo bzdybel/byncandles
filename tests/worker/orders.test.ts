@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseOrderRequest } from '../../worker/services/OrderFactory.ts';
 import { InsufficientStockError, ValidationError } from '../../worker/errors/AppError.ts';
-import { emails } from '../../src/i18n/pl.ts';
+import { emails, variants } from '../../src/i18n/pl.ts';
 import { fill } from '../../src/lib/i18n.ts';
 import { applyReserved } from '../../worker/services/StockService.ts';
 import { holdsStock, isPaidLate, orderNumber, orderProblems, OrderStatus, publicStatus, RESERVATION_MS, type Order } from '../../worker/domain/order.ts';
@@ -132,6 +132,7 @@ test('emails: colour and scent listed under the product, for the customer and th
   const customer = customerConfirmation(order, items, 'https://shop.test').text;
   const shop = shopNotification(order, items, { shipment: { kind: 'disabled' }, paidLate: false, customerEmailSent: true, adminUrl: 'https://shop.test/a' }).text;
   for (const text of [customer, shop]) for (const line of lines) assert.ok(text.includes(line), line);
+  assert.ok(customer.includes(variants.unique), 'the customer is told that colour and scent always differ a little');
 });
 
 test('domain: order number BN- + 6 characters without ambiguous ones', () => {

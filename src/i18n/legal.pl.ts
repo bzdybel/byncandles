@@ -14,7 +14,7 @@ export const termsOfSale = {
     'Sprzedawcą jest {sellerName} (działalność nierejestrowana). Kontakt: {email}.',
     'Płacisz online przez HotPay. Umowa zostaje zawarta po zaksięgowaniu płatności - potwierdzenie dostaniesz e-mailem.',
     'Paczkę nadaję do Paczkomatu InPost w ciągu {days} od zaksięgowania płatności.',
-    'Jako konsument masz 14 dni na zwrot bez podawania przyczyny (nie dotyczy świec robionych na indywidualne zamówienie).',
+    'Jako konsument masz 14 dni na zwrot bez podawania przyczyny - także świecy w wybranym kolorze i zapachu (nie dotyczy świec z personalizacją, np. napisem).',
     'Za wady odpowiadam przez 2 lata od dostarczenia. Na reklamację odpowiem w ciągu 14 dni.',
   ],
   sections: [
@@ -72,6 +72,7 @@ export const termsOfSale = {
       html: `
         <ol>
           <li>Produkty są nowe, wykonywane ręcznie w małych partiach. Każdy egzemplarz może nieznacznie różnić się od zdjęcia odcieniem, fakturą czy kształtem detali - zdjęcia przedstawiają przykładowy egzemplarz. Naturalne cechy wosku sojowego i pszczelego, takie jak delikatny biały nalot (tzw. frosting lub bloom), opisane są przy produktach.</li>
+          <li>Przy części produktów Klient wybiera kolor i zapach z listy dostępnej w Sklepie. Każda świeca jest barwiona i aromatyzowana ręcznie, dlatego kolor - każdy, w tym jego odcień i nasycenie - oraz zapach i jego intensywność zawsze będą się nieco różnić od zdjęć, nazwy koloru, opisu i innych egzemplarzy. Nie da się uzyskać dwóch identycznych świec. Takie różnice są naturalną cechą ręcznie wykonanej świecy, a nie wadą.</li>
           <li>Ceny podawane są w złotych polskich i są cenami końcowymi. Sprzedawca nie jest czynnym podatnikiem VAT (zwolnienie podmiotowe - art. 113 ust. 1 ustawy o podatku od towarów i usług), więc ceny nie zawierają podatku VAT. Cena nie obejmuje kosztów dostawy, które są wskazane w koszyku i w formularzu zamówienia przed jego złożeniem.</li>
           <li>Przy obniżce ceny Sklep podaje także najniższą cenę produktu z 30 dni przed wprowadzeniem obniżki.</li>
           <li>Zasady promocji (np. „2+1”) są opisane w Sklepie przy promocji i w koszyku. Promocje nie łączą się, chyba że ich opis stanowi inaczej.</li>
@@ -91,7 +92,7 @@ export const termsOfSale = {
           <li>Umowa sprzedaży zostaje zawarta z chwilą wysłania Klientowi e-maila potwierdzającego przyjęcie zamówienia do realizacji, który Sprzedawca wysyła po zaksięgowaniu płatności. E-mail zawiera treść zamówienia, a wraz z niniejszym Regulaminem - dostępnym pod wskazanym w nim adresem - stanowi potwierdzenie zawarcia umowy.</li>
           <li>Jeżeli płatność nie zostanie dokonana w ciągu 45 minut od złożenia zamówienia, zamówienie wygasa, a rezerwacja produktów zostaje zwolniona. Klient może złożyć zamówienie ponownie.</li>
           <li>Jeżeli płatność wpłynie po wygaśnięciu zamówienia, a produkt nie jest już dostępny, Sprzedawca niezwłocznie poinformuje o tym Klienta i zwróci całą wpłaconą kwotę - nie później niż w ciągu 14 dni. Umowa w takim przypadku nie zostaje zawarta.</li>
-          <li>Zamówienia indywidualne (np. wybrany kolor, zapach lub zestaw) ustalane są indywidualnie przez kontakt ze Sprzedawcą; Regulamin stosuje się do nich odpowiednio, z uwzględnieniem § 8 ust. 9.</li>
+          <li>Zamówienia indywidualne (np. kolor lub zapach spoza listy w Sklepie, personalizacja, zestaw) ustalane są indywidualnie przez kontakt ze Sprzedawcą; Regulamin stosuje się do nich odpowiednio, z uwzględnieniem § 8 ust. 9.</li>
         </ol>
       `,
     },
@@ -136,7 +137,7 @@ export const termsOfSale = {
           <li>Konsument ponosi bezpośredni koszt odesłania produktu.</li>
           <li>Konsument odpowiada za zmniejszenie wartości produktu wynikające z korzystania z niego w sposób wykraczający poza konieczny do stwierdzenia jego charakteru, cech i funkcjonowania. W przypadku świecy oznacza to w szczególności jej zapalenie.</li>
           <li>Produkt należy zapakować tak, aby nie uległ uszkodzeniu w transporcie - świece są delikatne, a wosk wrażliwy na wysoką temperaturę.</li>
-          <li>Prawo odstąpienia od umowy nie przysługuje w odniesieniu do produktów nieprefabrykowanych, wyprodukowanych według specyfikacji Konsumenta lub służących zaspokojeniu jego zindywidualizowanych potrzeb (art. 38 ust. 1 pkt 3 ustawy o prawach konsumenta), np. świec wykonanych na indywidualne zamówienie w wybranym kolorze, zapachu lub z personalizacją. Produkty z oferty Sklepu zamawiane bez zmian nie są objęte tym wyjątkiem.</li>
+          <li>Prawo odstąpienia od umowy nie przysługuje w odniesieniu do produktów nieprefabrykowanych, wyprodukowanych według specyfikacji Konsumenta lub służących zaspokojeniu jego zindywidualizowanych potrzeb (art. 38 ust. 1 pkt 3 ustawy o prawach konsumenta), np. świec z personalizacją (np. napisem) wykonanych na indywidualne zamówienie. Wybór koloru lub zapachu - z listy w Sklepie albo ustalony ze Sprzedawcą - nie wyłącza prawa odstąpienia od umowy.</li>
         </ol>
       `,
     },

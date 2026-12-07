@@ -171,7 +171,7 @@ export const delivery = {
   returnForm: 'Wzór formularza odstąpienia',
   returnCost: 'Koszt odesłania świecy pokrywasz Ty. Zwracana świeca nie powinna być zapalona - używanie jej ponad zwykłe obejrzenie może obniżyć kwotę zwrotu.',
   returnException:
-    'Wyjątek: świece wykonane na indywidualne zamówienie według Twojej specyfikacji (wybrany kolor, zapach, personalizacja) - w ich przypadku prawo odstąpienia od umowy nie przysługuje.',
+    'Wybrany kolor i zapach nie wpływają na zwrot - możesz zwrócić każdą świecę. Wyjątek: świece z personalizacją (np. napisem) wykonane na indywidualne zamówienie - w ich przypadku prawo odstąpienia od umowy nie przysługuje.',
   complaintTitle: 'Reklamacje',
   complaintText: [
     'Odpowiadam za niezgodność świecy z umową przez 2 lata od jej dostarczenia. Jeśli paczka dotrze uszkodzona albo świeca ma wadę, napisz na {email} - najlepiej z numerem zamówienia i zdjęciem.',
@@ -225,7 +225,7 @@ export const variants = {
   color: 'Kolor',
   scent: 'Zapach',
   label: 'kolor: {color}, zapach: {scent}',
-  unique: 'Każda świeca jest ręcznie odlewana, dlatego kolor i zapach mogą się nieco różnić od zdjęć i opisu - każda jest unikalna.',
+  unique: 'Każda świeca jest barwiona i aromatyzowana ręcznie, dlatego jej kolor (odcień i nasycenie) i zapach zawsze będą się nieco różnić od zdjęć, opisu i innych sztuk - każda jest unikalna.',
 } as const;
 
 export const product = {

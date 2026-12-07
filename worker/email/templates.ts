@@ -1,5 +1,5 @@
 /** Email content - pure functions (texts from src/i18n/pl.ts → `emails`). */
-import { cart, emails as t } from '../../src/i18n/pl.ts';
+import { cart, emails as t, variants } from '../../src/i18n/pl.ts';
 import { fill } from '../../src/lib/i18n.ts';
 import { formatMinor } from '../../src/lib/money.ts';
 import type { Order, OrderItem } from '../domain/order.ts';
@@ -31,6 +31,8 @@ export function customerConfirmation(order: Order, items: OrderItem[], origin: s
       t.customerIntro,
       '',
       ...summary(order, items),
+      '',
+      variants.unique,
       '',
       t.customerShipping,
       t.customerQuestions,

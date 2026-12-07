@@ -31,4 +31,4 @@ export const NOINDEX_PATHS: readonly string[] = [
  * Date from which the current version of the terms of sale and privacy policy applies.
  * If you change a document's text, change the date (orders placed earlier are governed by the previous version).
  */
-export const LEGAL_EFFECTIVE = '2026-11-24';
+export const LEGAL_EFFECTIVE = '2026-12-07';
