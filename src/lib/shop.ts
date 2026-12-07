@@ -45,11 +45,14 @@ function withPrice(entry: ProductEntry, defaultPrice: number | undefined): Produ
   return { ...entry, data: { ...entry.data, price } };
 }
 
-/** Publicly visible products: available → coming soon → sold out, then by name. The only way into the catalog. */
+/** Publicly visible products: beeswax ones last, then available → coming soon → sold out, then by name. The only way into the catalog. */
 export async function publicProducts(): Promise<Product[]> {
   const [entries, s] = await Promise.all([getCollection('products', ({ data }) => data.status !== 'hidden'), settings()]);
   const all = entries.map((e) => withPrice(e, s.defaultPrice));
-  return all.sort((a, b) => ORDER[a.data.status] - ORDER[b.data.status] || byName(a.data.name, b.data.name));
+  const beeswaxLast = (p: Product) => (isBeeswax(p) ? 1 : 0);
+  return all.sort(
+    (a, b) => beeswaxLast(a) - beeswaxLast(b) || ORDER[a.data.status] - ORDER[b.data.status] || byName(a.data.name, b.data.name),
+  );
 }
 
 /** All categories, empty ones included (an empty category shows a "coming soon" note). */
