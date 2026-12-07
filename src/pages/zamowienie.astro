@@ -7,10 +7,9 @@ import { fill } from '../lib/i18n';
 import { SITE } from '../lib/site';
 import { STORAGE_KEY } from '../scripts/cart-store';
 
-// Geowidget token from the InPost Parcel Manager (build variable). Without a token - a plain field for the parcel locker code.
-// A sandbox token (sandbox-manager.paczkomaty.pl) only works with the script from the sandbox host: PUBLIC_INPOST_GEOWIDGET_SANDBOX=1.
-const geoToken = import.meta.env.PUBLIC_INPOST_GEOWIDGET_TOKEN ?? '';
-const geoHost = import.meta.env.PUBLIC_INPOST_GEOWIDGET_SANDBOX === '1' ? 'https://sandbox-easy-geowidget-sdk.easypack24.net' : 'https://geowidget.inpost.pl';
+// InPost Geowidget v4 (legacy, no token) - the shop has no InPost contract, and v5 needs a token from Parcel Manager.
+// InPost no longer develops v4: if it stops loading, the customer still types the locker code by hand.
+const GEO_HOST = 'https://geowidget.easypack24.net';
 // Orders and payments API (Worker, usually `/api/orders`). Without it - an order summary to send via Instagram.
 const endpoint = import.meta.env.PUBLIC_CHECKOUT_ENDPOINT ?? '';
 // Cloudflare Turnstile ("I am not a robot") - site key from the Cloudflare dashboard; secret: TURNSTILE_SECRET in the Worker.
@@ -22,7 +21,7 @@ const clientTexts = {
   text: t.text, free: cart.free, submitting: t.submitting, submitPay: t.submitPay, submitError: t.submitError,
   errorRef: t.errorRef, stockError: t.stockError, rateLimited: t.rateLimited, lockerNotFound: t.lockerNotFound,
   pendingLimit: t.pendingLimit, captchaError: t.captchaError, tooManyItems: fill(t.tooManyItems, { max: MAX_UNITS_PER_ORDER }),
-  copied: t.copied, copyFailed: t.copyFailed, lockerSelected: t.lockerSelected,
+  copied: t.copied, copyFailed: t.copyFailed, lockerSelected: t.lockerSelected, mapFailed: t.mapFailed,
 };
 export type ClientTexts = typeof clientTexts;
 
@@ -71,12 +70,12 @@ const fields = [
 
         <fieldset>
           <legend><span class="step">2</span> {t.stepDelivery}</legend>
-          {geoToken && <button type="button" class="btn btn--ghost" data-geo-open>{t.mapOpen}</button>}
+          <button type="button" class="btn btn--ghost" data-geo-open>{t.mapOpen}</button>
           <div class="field">
             <label for="co-locker">{t.locker}</label>
             <input id="co-locker" name="locker" required autocapitalize="characters" spellcheck="false" placeholder={t.lockerPlaceholder} aria-describedby="co-locker-err co-locker-hint" />
             <p class="hint" id="co-locker-hint" data-locker-hint>
-              {geoToken ? t.lockerHintMap : <>{t.lockerHintBefore}<a href="https://inpost.pl/znajdz-paczkomat" target="_blank" rel="noopener">{t.lockerHintLink}</a>.</>}
+              {t.lockerHintMap}
             </p>
             <p class="err" id="co-locker-err" data-msg={ERRORS.locker}></p>
           </div>
@@ -125,12 +124,10 @@ const fields = [
   <script type="application/json" id="checkout-texts" set:html={JSON.stringify(clientTexts)} />
   {turnstileKey && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
 
-  {geoToken && (
-    <dialog class="geo" data-geo aria-label={t.mapLabel}>
-      <button type="button" class="icon-btn geo-close" data-geo-close aria-label={t.mapClose}>×</button>
-      <div class="geo-map" data-geo-map data-token={geoToken} data-host={geoHost}></div>
-    </dialog>
-  )}
+  <dialog class="geo" data-geo aria-label={t.mapLabel}>
+    <button type="button" class="icon-btn geo-close" data-geo-close aria-label={t.mapClose}>×</button>
+    <div class="geo-map" id="geo-map" data-host={GEO_HOST}></div>
+  </dialog>
 </Base>
 
 <script>
@@ -295,50 +292,57 @@ const fields = [
     }
   });
 
-  // InPost Geowidget v5 - loaded only on click (the ~1 MB script does not weigh the page down until the customer needs it).
-  // Docs: https://dokumentacja-inpost.atlassian.net/wiki/spaces/PL/pages/50069505/Geowidget+v5+PL+Market
+  // InPost Geowidget v4 - loaded only on click (the ~0.5 MB script does not weigh the page down until the customer needs it).
+  // Map tiles and address search come from InPost (osm.inpost.pl), points from api-pl-points.easypack24.net.
   interface GeoPoint { name?: string; address?: { line1?: string; line2?: string } }
-  const POINT_CALLBACK = 'bynPointSelected';
-  const geo = document.querySelector<HTMLDialogElement>('[data-geo]');
+  interface EasyPack {
+    init(config: Record<string, unknown>): void;
+    mapWidget(elementId: string, onPoint: (point: GeoPoint) => void): void;
+  }
+  const geo = q<HTMLDialogElement>('[data-geo]');
+  const lockerHint = q('[data-locker-hint]');
 
   function onPointSelected(point: GeoPoint | undefined) {
     const name = normalizeLocker(point?.name ?? '');
-    if (!name || !geo) return;
+    if (!name) return;
     const input = q<HTMLInputElement>('#co-locker');
     input.value = name;
     const address = [point?.address?.line1, point?.address?.line2].filter(Boolean).join(', ');
-    q('[data-locker-hint]').textContent = fill(t.lockerSelected, { name: address ? `${name} - ${address}` : name });
+    lockerHint.textContent = fill(t.lockerSelected, { name: address ? `${name} - ${address}` : name });
     check('locker');
     geo.close();
     input.focus();
   }
 
-  if (geo) {
-    const map = q('[data-geo-map]');
-    let loaded = false;
-    q('[data-geo-open]').addEventListener('click', () => {
-      if (!loaded) {
-        loaded = true;
-        // The docs show two `onpoint` variants: a global function (point as the argument) or a DOM event
-        // (point in `detail` or `details` - the examples are inconsistent). We handle both; a double call does no harm.
-        (window as unknown as Record<string, unknown>)[POINT_CALLBACK] = onPointSelected;
-        document.addEventListener(POINT_CALLBACK, (ev) => {
-          const e = ev as CustomEvent<GeoPoint> & { details?: GeoPoint };
-          onPointSelected(e.detail ?? e.details);
-        });
-        const el = document.createElement('inpost-geowidget');
-        Object.entries({ token: map.dataset.token ?? '', language: 'pl', config: 'parcelCollect', onpoint: POINT_CALLBACK }).forEach(([k, v]) => el.setAttribute(k, v));
-        map.append(el);
-        const host = map.dataset.host;
-        document.head.append(
-          Object.assign(document.createElement('link'), { rel: 'stylesheet', href: `${host}/inpost-geowidget.css` }),
-          Object.assign(document.createElement('script'), { src: `${host}/inpost-geowidget.js`, defer: true }),
-        );
-      }
-      geo.showModal();
-    });
-    q('[data-geo-close]').addEventListener('click', () => geo.close());
+  function onMapFailed() {
+    geo.close();
+    q('[data-geo-open]').hidden = true;
+    lockerHint.textContent = t.mapFailed;
   }
+
+  let geoLoaded = false;
+  q('[data-geo-open]').addEventListener('click', () => {
+    geo.showModal();
+    if (geoLoaded) return;
+    geoLoaded = true;
+    const host = q('#geo-map').dataset.host;
+    const script = Object.assign(document.createElement('script'), { src: `${host}/js/sdk-for-javascript.js`, async: true });
+    script.addEventListener('load', () => {
+      const easyPack = (window as unknown as { easyPack?: EasyPack }).easyPack;
+      if (!easyPack) return onMapFailed();
+      easyPack.init({
+        defaultLocale: 'pl',
+        mapType: 'osm',
+        searchType: 'osm',
+        points: { types: ['parcel_locker'], functions: ['parcel_collect'] },
+        map: { initialTypes: ['parcel_locker'] },
+      });
+      easyPack.mapWidget('geo-map', onPointSelected);
+    });
+    script.addEventListener('error', onMapFailed);
+    document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: `${host}/css/easypack.css` }), script);
+  });
+  q('[data-geo-close]').addEventListener('click', () => geo.close());
 
   document.addEventListener(CHANGE_EVENT, render);
   render();

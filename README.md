@@ -100,10 +100,9 @@ Logowanie przez GitHub dla Natalii (edycja bez lokalnego środowiska) - kolejny 
   Zmienne buildu (Cloudflare → Settings → Build → Variables):
   - `PUBLIC_CHECKOUT_ENDPOINT=/api/orders` - włącza płatności online. Bez niego formularz tworzy
     podsumowanie do wysłania na Instagramie (wyłącznik awaryjny: usuń zmienną i przebuduj).
-  - `PUBLIC_INPOST_GEOWIDGET_TOKEN` - token Geowidgetu (mapa paczkomatów): Manager Paczek → Moje konto → API → Geowidget → Generuj
-    (wymaga uzupełnionych danych firmy w zakładce „Dane”). Bez niego klient wpisuje kod paczkomatu ręcznie.
-  - `PUBLIC_INPOST_GEOWIDGET_SANDBOX=1` - token z sandboxa (sandbox-manager.paczkomaty.pl) i skrypt z hosta sandboxa.
-    Do testów na localhost: token z sandboxa wygenerowany **bez wpisanej domeny**.
+  - Mapa paczkomatów: stary InPost Geowidget v4 (`geowidget.easypack24.net`), bez tokenu i bez umowy z InPost.
+    InPost już go nie rozwija - gdy przestanie się wczytywać, klient wpisuje kod paczkomatu ręcznie (komunikat na stronie).
+    Następca (v5) wymaga tokenu z Managera Paczek, czyli konta firmowego.
 
 ## API zamówień (worker/)
 
