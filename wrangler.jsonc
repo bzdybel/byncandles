@@ -38,7 +38,7 @@
   "observability": { "enabled": true, "head_sampling_rate": 1 },
   // Plain, non-secret settings. Secrets: `npx wrangler secret put NAME` (list in README).
   "vars": {
-    "SANDBOX": "1",
+    "SANDBOX": "0",
     "SHIPX_PARCEL": "small",
     "SHIPX_SENDING_METHOD": "parcel_locker",
     // Admin panel behind Cloudflare Access (Zero Trust → Access controls → Applications → "byncandles admin").
