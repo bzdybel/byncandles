@@ -219,7 +219,7 @@ Typy zdarzeń: `worker/domain/events.ts` (`OrderEvent`), klucze metadanych w log
    Polityka: tylko e-mail właścicielki, dostawca tożsamości **z MFA** (np. Google z weryfikacją dwuetapową; jednorazowy kod
    e-mail to jeden składnik - tylko na start). Krótka sesja (np. 8 h). Potem zmienne:
    `ADMIN_AUTH_MODE=access`, `ACCESS_TEAM_DOMAIN=https://<zespol>.cloudflareaccess.com`, `ACCESS_AUD` („Application
-   Audience (AUD) Tag” aplikacji), `ADMIN_EMAILS` (e-maile; skrypty: Client ID tokenu usługi Access).
+   Audience (AUD) Tag” aplikacji), `ADMIN_EMAILS` (e-maile; skrypty: Client ID tokenu usługi Access) - jako **sekret** (`wrangler secret put`), bo repozytorium jest publiczne; trzy pierwsze są w `wrangler.jsonc` → `vars`.
    Panel otwiera się w przeglądarce po zalogowaniu; `curl` - z tokenem usługi (`CF-Access-Client-Id` / `-Secret`).
    Tryb awaryjny bez Access: `ADMIN_AUTH_MODE=password` i `ADMIN_PASSWORD` z `openssl rand -base64 32`.
    Gdy panel jest niedostępny (np. awaria Access): dane zamówień są w D1 - `npx wrangler d1 execute byncandles --remote --command "..."`.
