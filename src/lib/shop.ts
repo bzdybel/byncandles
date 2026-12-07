@@ -58,11 +58,20 @@ export async function settings(): Promise<Settings> {
   return e.data;
 }
 
-/** Colour and scent lists and the products that offer them (none when either list is empty). */
+/**
+ * Colour and scent lists and the products that offer them. A product needs at least one colour (its own list or
+ * the shop-wide one) and the scent list must not be empty.
+ */
 export async function variantOptions(): Promise<VariantOptions> {
   const [s, products] = await Promise.all([settings(), publicProducts()]);
-  const enabled = s.colors.length > 0 && s.scents.length > 0;
-  return { colors: s.colors, scents: s.scents, products: enabled ? products.filter(hasVariants).map((p) => p.id) : [] };
+  const withChoice = s.scents.length > 0 ? products.filter((p) => hasVariants(p) && (p.data.colors.length > 0 || s.colors.length > 0)) : [];
+  const own = withChoice.filter((p) => p.data.colors.length > 0);
+  return {
+    colors: s.colors,
+    scents: s.scents,
+    products: withChoice.map((p) => p.id),
+    ...(own.length > 0 && { productColors: Object.fromEntries(own.map((p) => [p.id, p.data.colors])) }),
+  };
 }
 
 /** Cart configuration in minor units (grosze) - the only conversion point for shop settings. */

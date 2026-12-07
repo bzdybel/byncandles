@@ -72,6 +72,10 @@ test('cart: colour and scent - lines fitted to the lists, merged, stock shared b
     ['shell', undefined, undefined, 6],
   ]);
   assert.equal(reconcile(items, catalog, options).changed, false);
+
+  const own = { ...options, productColors: { rose: ['Heather', 'Cream'] } };
+  const fitted = reconcile(items, catalog, own).items.filter((i) => i.id === 'rose');
+  assert.deepEqual(fitted.map((i) => [i.variant?.color, i.variant?.scent, i.qty]), [['Heather', 'Brownie', 3], ['Heather', 'None', 1]], 'own list: unknown colour → its first colour');
 });
 
 test('cart reconciled with the catalog (price change, stock change, sold out)', async () => {

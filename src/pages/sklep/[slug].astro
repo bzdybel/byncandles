@@ -11,6 +11,7 @@ import { nav, product as t, status, variants, wax } from '../../i18n/pl';
 import { fill } from '../../lib/i18n';
 import { SHARE, THUMB } from '../../lib/media';
 import { formatPln, toMinor } from '../../lib/money';
+import { colorsFor } from '../../lib/variants';
 import { productJsonLd } from '../../lib/schema';
 import { currentPrice, isInStock, publicProducts, categoryUrl, productUrl, settings, variantOptions } from '../../lib/shop';
 import { SITE_URL } from '../../lib/site';
@@ -27,7 +28,7 @@ const canBuy = isInStock(p);
 const options = await variantOptions();
 // Colour and scent choice - read by the cart when adding (CartDrawer.astro → onAdd, matched by data-for).
 const choices = canBuy && options.products.includes(product.id)
-  ? ([['color', variants.color, options.colors], ['scent', variants.scent, options.scents]] as const)
+  ? ([['color', variants.color, colorsFor(options, product.id)], ['scent', variants.scent, options.scents]] as const)
   : [];
 const paras = (text?: string) => text?.split(/\n{2,}/) ?? [];
 

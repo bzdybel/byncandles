@@ -41,6 +41,11 @@ export default config({
         }),
         featured: fields.checkbox({ label: p.featured, defaultValue: false }),
         fixedOptions: fields.checkbox({ label: p.fixedOptions, description: p.fixedOptionsHint, defaultValue: false }),
+        colors: fields.array(fields.text({ label: p.color, validation: { isRequired: true, length: { max: 60 } } }), {
+          label: p.colors,
+          description: p.colorsHint,
+          itemLabel: (item) => item.value || p.color,
+        }),
         category: fields.relationship({ label: p.category, collection: 'categories' }),
         price: fields.number({ label: p.price, description: p.priceHint, step: 0.01, validation: { min: 0 } }),
         salePrice: fields.number({ label: p.salePrice, description: p.salePriceHint, step: 0.01, validation: { min: 0 } }),

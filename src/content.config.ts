@@ -18,6 +18,8 @@ const products = defineCollection({
         featured: z.boolean().default(false),
         /** No colour and scent choice (e.g. a lemon has to be yellow). Beeswax candles never have one - src/lib/shop.ts. */
         fixedOptions: z.boolean().nullish().transform((v) => v ?? false),
+        /** This candle's colours (first = default); empty = the shop-wide list from the settings. */
+        colors: z.array(z.string().trim().min(1)).nullish().transform((v) => [...new Set(v ?? [])]),
         category: opt(reference('categories')),
         /** Empty = shop default price (src/content/settings.yaml → defaultPrice). */
         price: opt(z.number().nonnegative()),

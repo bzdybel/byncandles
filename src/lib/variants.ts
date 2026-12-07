@@ -11,10 +11,13 @@ export interface Variant {
 }
 
 export interface VariantOptions {
+  /** Shop-wide colours - for products without their own list. */
   colors: string[];
   scents: string[];
   /** IDs of products with a colour and scent choice. */
   products: string[];
+  /** Products with their own colour list (set per product in the panel). */
+  productColors?: Record<string, string[]>;
 }
 
 export const NO_VARIANTS: VariantOptions = { colors: [], scents: [], products: [] };
@@ -29,17 +32,21 @@ export const lineKey = (l: { id: string; variant?: Variant }): string => (l.vari
 
 export const hasChoice = (o: VariantOptions, id: string): boolean => o.products.includes(id);
 
+/** Colours offered for the product: its own list, otherwise the shop-wide one. */
+export const colorsFor = (o: VariantOptions, id: string): string[] => o.productColors?.[id] ?? o.colors;
+
 /** Whether the variant fits the product: a product with a choice needs values from the lists, any other product none. */
 export function isValidVariant(o: VariantOptions, id: string, v: Variant | undefined): boolean {
   if (!hasChoice(o, id)) return v === undefined;
-  return v !== undefined && o.colors.includes(v.color) && o.scents.includes(v.scent);
+  return v !== undefined && colorsFor(o, id).includes(v.color) && o.scents.includes(v.scent);
 }
 
 /** Fits a variant to the current lists (an older cart, a value removed in the panel): unknown values → defaults. */
 export function fitVariant(o: VariantOptions, id: string, v: Partial<Variant> | undefined): Variant | undefined {
   if (!hasChoice(o, id)) return undefined;
+  const colors = colorsFor(o, id);
   return {
-    color: v?.color && o.colors.includes(v.color) ? v.color : o.colors[0],
+    color: v?.color && colors.includes(v.color) ? v.color : colors[0],
     scent: v?.scent && o.scents.includes(v.scent) ? v.scent : o.scents[0],
   };
 }

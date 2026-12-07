@@ -114,6 +114,13 @@ test('order: colour and scent only from the lists and only for products with a c
   assert.deepEqual(invalidFields({ ...ORDER_BODY, items: [{ id: 'rose', qty: 1, variant: pinkBrownie }] }), ['items'], 'no lists in the settings = no choice');
 });
 
+test('order: a product with its own colour list accepts only those colours', () => {
+  const own = { ...WITH_OPTIONS, options: { ...OPTIONS, productColors: { rose: ['Heather', 'Cream'] } } };
+  const p = parseOrderRequest({ ...ORDER_BODY, items: [{ id: 'rose', qty: 1, variant: { color: 'Heather', scent: 'None' } }] }, CATALOG, own);
+  assert.deepEqual(p.items[0].variants, [{ color: 'Heather', scent: 'None', qty: 1 }]);
+  assert.throws(() => parseOrderRequest({ ...ORDER_BODY, items: [{ id: 'rose', qty: 1, variant: pinkBrownie }] }, CATALOG, own), ValidationError, 'shop-wide colour not offered for this candle');
+});
+
 test('order: variants of one product share its stock', () => {
   const items = [{ id: 'rose', qty: 2, variant: pinkBrownie }, { id: 'rose', qty: 1, variant: whiteNone }];
   assert.throws(() => parseOrderRequest({ ...ORDER_BODY, items }, CATALOG, WITH_OPTIONS), InsufficientStockError);
