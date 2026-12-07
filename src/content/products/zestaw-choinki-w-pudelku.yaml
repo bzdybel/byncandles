@@ -1,0 +1,20 @@
+name: "Zestaw świąteczny - dwie choinki w pudełku"
+status: available
+fixedOptions: true
+category: kolekcja-swiateczna
+price: 55
+stock: 5
+shortDescription: "Dwie świece sojowe w kształcie choinek, zapakowane w celofan z kokardkami, w białym pudełku w złote gwiazdki. Gotowy prezent na święta."
+description: |-
+  Świąteczny zestaw z dwiema świecami w kształcie choinek - kremową i szałwiowo-zieloną. Każda zapakowana w celofan i przewiązana satynową kokardką, ułożona na sianku w białym pudełku w złote gwiazdki i śnieżynki.
+
+  Pudełko zamykane wieczkiem z kraftu, przewiązane wstążką i ozdobione zawieszką z dziadkiem do orzechów - gotowe do włożenia pod choinkę.
+
+  Wykonane z wosku sojowego.
+images:
+  - image: ../../assets/products/zestaw-choinki-pudelko.webp
+    alt: "Dwie świece w kształcie choinek, kremowa i szałwiowo-zielona, w celofanie z zieloną i bordową kokardką, w białym pudełku w złote gwiazdki"
+  - image: ../../assets/products/zestaw-choinki-pudelko-zamkniete.webp
+    alt: "Zamknięte pudełko prezentowe z wieczkiem z kraftu w złote gwiazdki, przewiązane kremową wstążką, z zawieszką w kształcie dziadka do orzechów"
+details:
+  wax: soy

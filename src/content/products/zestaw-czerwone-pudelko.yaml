@@ -1,0 +1,18 @@
+name: "Zestaw świąteczny - czerwone pudełko"
+status: available
+fixedOptions: true
+category: kolekcja-swiateczna
+price: 55
+stock: 5
+shortDescription: "Świeca-choinka w celofanie z zieloną kokardką i świeca sojowa w szkle z suszoną pomarańczą, w czerwonym pudełku ze złotymi zdobieniami."
+description: |-
+  Świąteczny zestaw w czerwonym pudełku ze złotymi zdobieniami: kremowa świeca w kształcie choinki, zapakowana w celofan z zieloną satynową kokardką, oraz świeca sojowa w ryflowanym szkle z pokrywką, udekorowana suszoną pomarańczą, cynamonem i goździkami.
+
+  Ułożone na siance - gotowy prezent na święta.
+
+  Wykonane z wosku sojowego.
+images:
+  - image: ../../assets/products/zestaw-czerwone-pudelko.webp
+    alt: "Czerwone pudełko ze złotymi wzorami, w nim kremowa świeca-choinka w celofanie z zieloną kokardką i świeca w szkle z suszoną pomarańczą"
+details:
+  wax: soy
