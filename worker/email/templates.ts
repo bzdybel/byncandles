@@ -22,7 +22,8 @@ function summary(order: Order, items: OrderItem[]): string[] {
   ];
 }
 
-export function customerConfirmation(order: Order, items: OrderItem[], origin: string) {
+/** `uniqueNote: false` - only beeswax candles (natural colour and scent), no "every candle differs" note. */
+export function customerConfirmation(order: Order, items: OrderItem[], origin: string, { uniqueNote = true }: { uniqueNote?: boolean } = {}) {
   const firstName = order.customerName.split(/\s+/)[0];
   return {
     subject: fill(t.customerSubject, { number: order.number }),
@@ -33,8 +34,7 @@ export function customerConfirmation(order: Order, items: OrderItem[], origin: s
       '',
       ...summary(order, items),
       '',
-      variants.unique,
-      '',
+      ...(uniqueNote ? [variants.unique, ''] : []),
       t.customerShipping,
       t.customerQuestions,
       '',
@@ -43,7 +43,7 @@ export function customerConfirmation(order: Order, items: OrderItem[], origin: s
       fill(t.withdrawal, { url: `${origin}/dostawa-i-zwroty/#zwroty` }),
       fill(t.legal, { url: `${origin}/regulamin/` }),
     ].join('\n'),
-    html: customerConfirmationHtml(order, items, origin),
+    html: customerConfirmationHtml(order, items, origin, { uniqueNote }),
   };
 }
 

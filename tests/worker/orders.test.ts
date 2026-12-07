@@ -7,7 +7,7 @@ import { fill } from '../../src/lib/i18n.ts';
 import { applyReserved } from '../../worker/services/StockService.ts';
 import { holdsStock, isPaidLate, orderNumber, orderProblems, OrderStatus, publicStatus, RESERVATION_MS, type Order } from '../../worker/domain/order.ts';
 import { customerConfirmation, shopNotification } from '../../worker/email/templates.ts';
-import { withinOrderLimits } from '../../src/lib/variants.ts';
+import { needsUniqueNote, NO_VARIANTS, withinOrderLimits } from '../../src/lib/variants.ts';
 import { CATALOG, CONFIG, ORDER_BODY } from './helpers.ts';
 
 /** Rose has a colour and scent choice, shell does not (like the lemon or beeswax candles). */
@@ -140,6 +140,18 @@ test('emails: colour and scent listed under the product, for the customer and th
   const shop = shopNotification(order, items, { shipment: { kind: 'disabled' }, paidLate: false, customerEmailSent: true, adminUrl: 'https://shop.test/a' }).text;
   for (const text of [customer, shop]) for (const line of lines) assert.ok(text.includes(line), line);
   assert.ok(customer.includes(variants.unique), 'the customer is told that colour and scent always differ a little');
+});
+
+test('beeswax candles: no "every candle differs" note when the order has only beeswax ones', () => {
+  const o = { ...NO_VARIANTS, natural: ['budda-wax'] };
+  assert.equal(needsUniqueNote(o, ['budda-wax']), false);
+  assert.equal(needsUniqueNote(o, ['budda-wax', 'rose']), true);
+  assert.equal(needsUniqueNote(NO_VARIANTS, ['budda-wax']), true, 'no list (older config) - the note stays');
+  const order = { number: 'BN-WAX222', customerName: 'Anna', discount: 0, deliveryPointId: 'KRA01M', deliveryCost: 999, itemsTotal: 4000, total: 4999, gift: false, notes: null } as unknown as Order;
+  const items = [{ productId: 'budda-wax', name: 'Budda', unitPrice: 4000, quantity: 1 }];
+  const mail = customerConfirmation(order, items, 'https://shop.test', { uniqueNote: false });
+  assert.ok(!mail.text.includes(variants.unique) && !mail.html.includes('aromatyzowana'));
+  assert.ok(customerConfirmation(order, items, 'https://shop.test').text.includes(variants.unique));
 });
 
 test('emails: HTML confirmation - logo from the shop, variants, customer input escaped', () => {

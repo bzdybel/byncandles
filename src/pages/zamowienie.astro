@@ -105,7 +105,7 @@ const fields = [
         <h2 id="co-sum" class="h3">{t.summary}</h2>
         <ul class="lines" role="list" data-co-lines><li aria-hidden="true">&nbsp;</li></ul>
         <CartTotals shippingLabel={t.lockerShipping} totalLabel={t.due} />
-        <p class="t-small t-muted unique">{variants.unique}</p>
+        <p class="t-small t-muted unique" data-co-unique hidden>{variants.unique}</p>
         <button type="button" class="link-btn" data-cart-open>{t.editCart}</button>
       </aside>
     </div>
@@ -132,6 +132,7 @@ const fields = [
 </Base>
 
 <script>
+  import { needsUniqueNote, NO_VARIANTS } from '../lib/variants';
   import { FIELDS, normalizeLocker, normalizePhone, summaryText, validate, withinOrderLimits, type Field, type OrderForm } from '../lib/checkout';
   import { fill } from '../lib/i18n';
   import { formatMinor } from '../lib/money';
@@ -165,6 +166,7 @@ const fields = [
       }),
     );
     renderTotals(document, sum);
+    q('[data-co-unique]').hidden = !needsUniqueNote(cfg.options ?? NO_VARIANTS, items.map((i) => i.id));
     return { items, sum };
   }
 

@@ -10,6 +10,8 @@
 import { LogKey } from '../constants/logKeys.ts';
 import { OrderEvent, type OrderEventType } from '../domain/events.ts';
 import { holdEnd, MAX_ATTEMPTS, type Order, type OrderItem } from '../domain/order.ts';
+import { needsUniqueNote, NO_VARIANTS } from '../../src/lib/variants.ts';
+import type { CatalogService } from './CatalogService.ts';
 import type { EmailProvider } from '../email/EmailProvider.ts';
 import { customerConfirmation, shopNotification, type ShipmentOutcome } from '../email/templates.ts';
 import { PROVIDER_TIMEOUT_MS } from '../utils/providerHttp.ts';
@@ -32,6 +34,8 @@ export interface FulfillmentDeps {
   email: EmailProvider | null;
   shopEmail?: string;
   siteUrl: string;
+  /** Shop configuration from the build - which candles are beeswax ones (no "every candle differs" note). */
+  catalog?: Pick<CatalogService, 'config'>;
 }
 
 /** Step result: done | disabled | out of attempts | waiting for another step | to be retried. */
@@ -148,7 +152,7 @@ export class FulfillmentService {
   }
 
   private customerEmailStep(): StepDefinition {
-    const { email, clock, siteUrl, shopEmail } = this.d;
+    const { email, clock, siteUrl, shopEmail, catalog } = this.d;
     return {
       step: 'customerEmail',
       events: { ok: OrderEvent.EMAIL_SENT, failed: OrderEvent.EMAIL_FAILED },
@@ -157,7 +161,10 @@ export class FulfillmentService {
       isDone: (o) => Boolean(o.emailSentAt),
       attempts: (o) => o.emailAttempts,
       run: async ({ order, items }) => {
-        const { messageId } = await email!.send({ to: order.email, ...customerConfirmation(order, items, siteUrl), replyTo: shopEmail });
+        // Configuration unavailable → the note stays: better one sentence too many than a missing one.
+        const natural = (await catalog?.config().catch(() => null))?.options?.natural ?? [];
+        const uniqueNote = needsUniqueNote({ ...NO_VARIANTS, natural }, items.map((i) => i.productId));
+        const { messageId } = await email!.send({ to: order.email, ...customerConfirmation(order, items, siteUrl, { uniqueNote }), replyTo: shopEmail });
         order.emailSentAt = clock.now();
         return { done: order.emailSentAt, data: { [LogKey.MESSAGE_ID]: messageId } };
       },

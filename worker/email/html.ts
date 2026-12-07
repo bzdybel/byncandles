@@ -60,7 +60,7 @@ function itemRows(items: OrderItem[]): string {
     .join('');
 }
 
-export function customerConfirmationHtml(order: Order, items: OrderItem[], origin: string): string {
+export function customerConfirmationHtml(order: Order, items: OrderItem[], origin: string, { uniqueNote = true }: { uniqueNote?: boolean } = {}): string {
   const firstName = order.customerName.split(/\s+/)[0];
   const link = (href: string, label: string, color: string = C.accent) =>
     `<a href="${esc(href)}" style="color:${color};text-decoration:underline;">${esc(label)}</a>`;
@@ -112,9 +112,10 @@ export function customerConfirmationHtml(order: Order, items: OrderItem[], origi
       ${order.notes ? `<tr><td colspan="2" style="padding:6px 0;font:400 14px/1.6 ${SANS};color:${C.muted};">${esc(h.notes)}: <span style="color:${C.text};">${escLines(order.notes)}</span></td></tr>` : ''}
     </table>` : ''}
 
+    ${uniqueNote ? `
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:28px;">
       <tr><td style="background:${C.latte};border-radius:10px;padding:18px 20px;font:italic 400 17px/1.5 ${SERIF};color:${C.text};">${esc(variants.unique)}</td></tr>
-    </table>
+    </table>` : ''}
 
     <h2 style="margin:32px 0 10px;font:500 24px/1.2 ${SERIF};color:${C.text};">${esc(h.nextTitle)}</h2>
     <p style="margin:0 0 8px;font:400 15px/1.65 ${SANS};color:${C.text};">${esc(t.customerShipping)}</p>
