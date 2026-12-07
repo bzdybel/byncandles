@@ -18,8 +18,12 @@ export const isOnSale = (p: ProductData): boolean => p.salePrice !== undefined;
 export const isInStock = (p: ProductData): boolean => p.status === 'available' && p.stock > 0;
 
 /** Colour and scent choice: every candle except beeswax ones (natural honey colour and scent) and those marked in the panel. */
-export const hasVariants = (p: Product): boolean =>
-  !p.data.fixedOptions && p.data.details?.wax !== 'beeswax' && p.data.category?.id !== 'wosk-pszczeli';
+export const hasVariants = (p: Product): boolean => !p.data.fixedOptions && !isBeeswax(p);
+
+/** Beeswax candle: natural honey colour and scent, always the same (no choice, no "every candle differs" note). */
+export function isBeeswax(p: Product): boolean {
+  return p.data.details?.wax === 'beeswax' || p.data.category?.id === 'wosk-pszczeli';
+}
 
 export const productUrl = (p: Product) => `/sklep/${p.id}/`;
 export const categoryUrl = (c: Category) => `/sklep/kategoria/${c.id}/`;
@@ -70,6 +74,7 @@ export async function variantOptions(): Promise<VariantOptions> {
     colors: s.colors,
     scents: s.scents,
     products: withChoice.map((p) => p.id),
+    natural: products.filter(isBeeswax).map((p) => p.id),
     ...(own.length > 0 && { productColors: Object.fromEntries(own.map((p) => [p.id, p.data.colors])) }),
   };
 }

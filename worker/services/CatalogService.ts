@@ -21,7 +21,7 @@ export const shopConfigSchema = z.object({
   shipping: grosze,
   freeFrom: z.optional(grosze),
   promo2plus1: z.boolean(),
-  options: z.optional(z.object({ colors: names, scents: names, products: names, productColors: z.optional(z.record(z.string(), names)) })),
+  options: z.optional(z.object({ colors: names, scents: names, products: names, productColors: z.optional(z.record(z.string(), names)), natural: z.optional(names) })),
 });
 
 export class CatalogService {

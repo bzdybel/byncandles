@@ -70,6 +70,7 @@ export function createServices(env: Env, logger: LoggerPort, origin?: string): S
     shipping: shippingProvider(config),
     email: emailProvider(config, logger),
     shopEmail: config.shopEmail,
+    catalog,
   });
 
   return {

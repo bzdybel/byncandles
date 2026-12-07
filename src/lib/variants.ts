@@ -18,6 +18,8 @@ export interface VariantOptions {
   products: string[];
   /** Products with their own colour list (set per product in the panel). */
   productColors?: Record<string, string[]>;
+  /** Beeswax candles: natural colour and scent, always the same - no "every candle differs" note. */
+  natural?: string[];
 }
 
 export const NO_VARIANTS: VariantOptions = { colors: [], scents: [], products: [] };
@@ -50,6 +52,9 @@ export function fitVariant(o: VariantOptions, id: string, v: Partial<Variant> | 
     scent: v?.scent && o.scents.includes(v.scent) ? v.scent : o.scents[0],
   };
 }
+
+/** Whether to show the "colour and scent always differ a little" note: true when any candle is not a beeswax one. */
+export const needsUniqueNote = (o: VariantOptions, ids: readonly string[]): boolean => ids.some((id) => !o.natural?.includes(id));
 
 export const sameVariant = (a: Variant | undefined, b: Variant | undefined): boolean =>
   a === b || (a !== undefined && b !== undefined && a.color === b.color && a.scent === b.scent);

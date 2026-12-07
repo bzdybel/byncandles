@@ -13,7 +13,7 @@ import { SHARE, THUMB } from '../../lib/media';
 import { formatPln, toMinor } from '../../lib/money';
 import { colorsFor } from '../../lib/variants';
 import { productJsonLd } from '../../lib/schema';
-import { currentPrice, isInStock, publicProducts, categoryUrl, productUrl, settings, variantOptions } from '../../lib/shop';
+import { currentPrice, isBeeswax, isInStock, publicProducts, categoryUrl, productUrl, settings, variantOptions } from '../../lib/shop';
 import { SITE_URL } from '../../lib/site';
 
 export const getStaticPaths = (async () =>
@@ -113,7 +113,7 @@ const crumbs = [
           {canBuy ? t.addToCart : status[p.status]}
         </button>
         <p class="note center">{shippingSummary}</p>
-        <p class="note center">{variants.unique}</p>
+        {!isBeeswax(product) && <p class="note center">{variants.unique}</p>}
         {/* Stock in the panel = units listed in total; only /catalog.json (Worker + D1) knows what is left after sales. */}
         {canBuy && <p class="note center" data-low-stock={t.lowStock} hidden></p>}
 
