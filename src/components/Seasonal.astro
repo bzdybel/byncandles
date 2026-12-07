@@ -12,14 +12,20 @@ interface Props { part: 'bar' | 'lights' | 'hero'; lastOrder?: string }
 const { part, lastOrder } = Astro.props;
 
 const day = (iso: string) => new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', timeZone: 'Europe/Warsaw' }).format(new Date(`${iso}T12:00:00Z`));
-/** Warm white globe bulbs, one per 64 px sag of the wire. */
+/** Fir garland: baubles and little trees taking turns, one per 64 px sag of the cord. */
 const SEGMENTS = 48;
-/** Snowflakes in the home hero: [left %, top %, size px, white | honey, rotation°] - kept mostly off the headline. */
+const BAUBLES = ['#e2b043', '#b8453a', '#d9774b'];
+/**
+ * Snowflakes in the home hero: [left %, starting height %, size px, white | honey, rotation°]. They fall slowly through
+ * the hero and come back in from the top; the starting height only sets where each one is when the page opens.
+ */
 const FLAKES: [number, number, number, 'w' | 'h', number][] = [
   [2, 14, 96, 'w', 10], [6, 84, 64, 'h', 25], [30, 6, 48, 'w', 40], [40, 92, 80, 'w', 5],
   [50, 30, 44, 'h', 30], [55, 70, 70, 'w', 15], [57, 8, 110, 'w', 20], [70, 94, 52, 'h', 0],
   [90, 6, 72, 'h', 35], [97, 40, 120, 'w', 12], [88, 78, 60, 'w', 28], [99, 92, 84, 'h', 8],
 ];
+/** Seconds to cross the hero - big flakes fall slower, like they are closer. */
+const fall = (i: number, size: number) => Math.round(30 + size / 6 + (i % 3) * 4);
 ---
 {part === 'bar' && (
   <div class="xmas-bar xmas-only" data-last-order={lastOrder}>
@@ -32,10 +38,22 @@ const FLAKES: [number, number, number, 'w' | 'h', number][] = [
 {part === 'lights' && (
   <div class="xmas-lights xmas-only" aria-hidden="true">
     {Array.from({ length: SEGMENTS }, (_, i) => (
-      <svg width="64" height="36" viewBox="0 0 64 36" style={`--delay:${((i * 7) % 11) * -0.37}s`}>
-        <path d="M0 2 Q32 16 64 2" fill="none" stroke="#3d322b" stroke-width="1.2" />
-        <rect x="30" y="8" width="4" height="4.5" rx="1" fill="#5c4a3d" />
-        <circle class="bulb" cx="32" cy="17.5" r="5.5" />
+      <svg width="64" height="36" viewBox="0 0 64 36">
+        <path d="M0 2 Q32 16 64 2" fill="none" stroke="#3f5a3b" stroke-width="3.4" />
+        <path d="M0 2 Q32 16 64 2" fill="none" stroke="#6f9265" stroke-width="3.4" stroke-dasharray="1.6 2.2" />
+        {i % 2 === 0 ? (
+          <g class="swing" style={`--delay:${((i * 5) % 9) * -0.6}s`}>
+            <path d="M32 9v4" stroke="#8f7e6d" stroke-width="1" />
+            <rect x="30" y="12" width="4" height="3" rx="1" fill="#a8874a" />
+            <circle cx="32" cy="21" r="6.2" fill={BAUBLES[(i / 2) % BAUBLES.length]} />
+            <ellipse cx="29.6" cy="18.6" rx="1.7" ry="1.1" fill="#fff" opacity="0.5" />
+          </g>
+        ) : (
+          <g>
+            <path d="M32 9 L28 15 L30.5 15 L26.5 21 L29.5 21 L25.5 27 L38.5 27 L34.5 21 L37.5 21 L33.5 15 L36 15Z" fill="#4f6b4a" />
+            <path d="M31 27h2v3h-2z" fill="#6b4f3a" />
+          </g>
+        )}
       </svg>
     ))}
   </div>
@@ -57,7 +75,7 @@ const FLAKES: [number, number, number, 'w' | 'h', number][] = [
     </svg>
     {FLAKES.map(([x, y, size, tone, rot], i) => (
       <svg class:list={['flake', tone === 'h' ? 'honey' : 'white', { mid: x > 8 && x < 85 }]} width={size} height={size}
-        style={`left:${x}%;top:${y}%;--rot:${rot}deg;--dur:${7 + (i % 5) * 1.6}s;--delay:${(i * -1.3).toFixed(1)}s`}>
+        style={`left:${x}%;--y:${y}%;--rot:${rot}deg;--fall:${fall(i, size)}s;--start:${(-(y / 100) * fall(i, size)).toFixed(1)}s;--dur:${7 + (i % 5) * 1.6}s`}>
         <use href="#xmas-flake" />
       </svg>
     ))}
@@ -89,20 +107,34 @@ const FLAKES: [number, number, number, 'w' | 'h', number][] = [
     justify-content: center; margin-top: -2px;
   }
   .xmas-lights svg { flex: none; }
-  .bulb { fill: #ffd98a; filter: drop-shadow(0 0 2px #f2a422) drop-shadow(0 0 6px #f5b13a) drop-shadow(0 0 11px #ffc85a); animation: twinkle 3.6s ease-in-out infinite; animation-delay: var(--delay); }
-  @keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+  .swing { transform-origin: 32px 9px; transform-box: view-box; animation: sway 4.5s ease-in-out infinite; animation-delay: var(--delay); }
+  @keyframes sway { 0%, 100% { transform: rotate(6deg); } 50% { transform: rotate(-6deg); } }
 
   /* Hero snowflakes: behind the content (the section sets position: relative and lifts its content). */
-  :global(html.xmas) .xmas-hero { display: block; position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-  .xmas-hero .flake { position: absolute; transform: translate(-50%, -50%) rotate(var(--rot)); animation: drift var(--dur) ease-in-out infinite; animation-delay: var(--delay); }
+  :global(html.xmas) .xmas-hero { display: block; position: absolute; inset: 0; overflow: hidden; pointer-events: none; container-type: size; }
+  /* Fall (transform) from just above the hero to just below it, sway and turn (translate / rotate) on the way. */
+  .xmas-hero .flake {
+    position: absolute; top: 0; translate: -50% -100%; rotate: var(--rot);
+    animation:
+      fall var(--fall) linear infinite calc(var(--start) + var(--xmas-clock, 0s)),
+      drift var(--dur) ease-in-out infinite alternate;
+  }
   .xmas-hero .white { color: #fff; filter: drop-shadow(0 1px 2px rgb(61 50 43 / 0.28)); }
-  .xmas-hero .honey { color: var(--c-honey); opacity: 0.85; }
+  .xmas-hero .honey { color: color-mix(in srgb, var(--c-honey) 85%, transparent); }
   /* One column on phones: the text spans the width, so only the flakes at the edges stay. */
   @media (max-width: 56rem) { .xmas-hero .mid { display: none; } .xmas-hero .flake { zoom: 0.6; } }
+  @keyframes fall {
+    from { transform: translateY(0); opacity: 0; }
+    6%, 94% { opacity: 1; }
+    to { transform: translateY(calc(100cqh + 100%)); opacity: 0; }
+  }
   @keyframes drift {
-    0%, 100% { transform: translate(-50%, -50%) rotate(var(--rot)); }
-    50% { transform: translate(-50%, calc(-50% + 10px)) rotate(calc(var(--rot) + 25deg)); }
+    from { translate: calc(-50% - 14px) -100%; rotate: calc(var(--rot) - 20deg); }
+    to { translate: calc(-50% + 14px) -100%; rotate: calc(var(--rot) + 20deg); }
   }
 
-  @media (prefers-reduced-motion: reduce) { .bulb, .xmas-hero .flake { animation: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .swing, .xmas-hero .flake { animation: none; }
+    .xmas-hero .flake { top: var(--y); translate: -50% -50%; }
+  }
 </style>

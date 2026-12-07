@@ -27,7 +27,7 @@ const xmas = seasonal.enabled && (!seasonal.until || new Date().toISOString().sl
     <Font cssVariable="--font-logo" preload={[{ subset: 'latin', style: 'italic' }]} />
     <script is:inline>
       // Christmas decoration off after its last day (Warsaw time) - the static site is not rebuilt for that.
-      (function (h) { var u = h.dataset.xmasUntil; if (u && Date.now() > Date.parse(u + 'T23:59:59+01:00')) h.classList.remove('xmas'); })(document.documentElement);
+      (function (h) { var u = h.dataset.xmasUntil; if (u && Date.now() > Date.parse(u + 'T23:59:59+01:00')) h.classList.remove('xmas'); h.style.setProperty('--xmas-clock', -(Date.now() % 86400000) + 'ms'); })(document.documentElement);
       // Reveal animations - only with JS and without "reduce motion" (otherwise content is visible right away).
       // Home page intro (.js-intro) - only on the first visit in a session, so it does not get tiresome on return visits.
       if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
