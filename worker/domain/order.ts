@@ -50,13 +50,14 @@ export const MIN_ORDER_TOTAL = 100;
 // ── Limits against blocking the shop (an unpaid reservation takes items away from others for RESERVATION_MS) ──
 
 /** Items per product / in total / distinct products - shared with the form (src/lib/checkout.ts). */
-export { MAX_LINES_PER_ORDER, MAX_QTY_PER_LINE, MAX_UNITS_PER_ORDER } from '../../src/lib/checkout.ts';
+import { MAX_UNITS_PER_ORDER } from '../../src/lib/variants.ts';
+export { MAX_LINES_PER_ORDER, MAX_QTY_PER_LINE, MAX_UNITS_PER_ORDER } from '../../src/lib/variants.ts';
 /**
  * Concurrent unpaid reservations per client (IPv4 / IPv6 /64) - a retry releases the previous one, so 1 is enough
  * for a customer. Plus an item limit: a second order does not double what a client can block.
  */
 export const MAX_PENDING_PER_CLIENT = 2;
-export const MAX_PENDING_UNITS_PER_CLIENT = 20;
+export const MAX_PENDING_UNITS_PER_CLIENT = MAX_UNITS_PER_ORDER;
 
 // ── Types ──────────────────────────────────────────────────────
 
@@ -94,11 +95,21 @@ export interface Order {
   holdUntil: number | null;
 }
 
+/** Units of one colour and scent within an order item. */
+export interface VariantLine {
+  color: string;
+  scent: string;
+  qty: number;
+}
+
+/** One row per product (stock is reserved per product); `quantity` = all its variants together. */
 export interface OrderItem {
   productId: string;
   name: string;
   unitPrice: number;
   quantity: number;
+  /** Products with a colour and scent choice; quantities add up to `quantity`. */
+  variants?: VariantLine[];
 }
 
 export type NewOrder = Pick<

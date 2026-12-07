@@ -7,12 +7,13 @@ import Accordion from '../../components/Accordion.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import Price from '../../components/Price.astro';
 import ProductGallery from '../../components/ProductGallery.astro';
-import { nav, product as t, status, wax } from '../../i18n/pl';
+import { nav, product as t, status, variants, wax } from '../../i18n/pl';
 import { fill } from '../../lib/i18n';
 import { SHARE, THUMB } from '../../lib/media';
 import { formatPln, toMinor } from '../../lib/money';
+import { colorsFor } from '../../lib/variants';
 import { productJsonLd } from '../../lib/schema';
-import { currentPrice, isInStock, publicProducts, categoryUrl, productUrl, settings } from '../../lib/shop';
+import { currentPrice, isInStock, publicProducts, categoryUrl, productUrl, settings, variantOptions } from '../../lib/shop';
 import { SITE_URL } from '../../lib/site';
 
 export const getStaticPaths = (async () =>
@@ -24,6 +25,11 @@ const category = p.category ? await getEntry(p.category) : undefined;
 const shopSettings = await settings();
 const { shippingLocker, freeShippingFrom, manufacturer } = shopSettings;
 const canBuy = isInStock(p);
+const options = await variantOptions();
+// Colour and scent choice - read by the cart when adding (CartDrawer.astro → onAdd, matched by data-for).
+const choices = canBuy && options.products.includes(product.id)
+  ? ([['color', variants.color, colorsFor(options, product.id)], ['scent', variants.scent, options.scents]] as const)
+  : [];
 const paras = (text?: string) => text?.split(/\n{2,}/) ?? [];
 
 const shippingSummary = [
@@ -78,6 +84,19 @@ const crumbs = [
         <p class="t-lead">{p.shortDescription}</p>
         {d?.dimensions && <p class="dims"><span class="t-muted">{t.dimensions}:</span> {d.dimensions}</p>}
 
+        {choices.length > 0 && (
+          <div class="choices">
+            {choices.map(([key, label, list]) => (
+              <div class="choice">
+                <label for={`opt-${key}`}>{label}</label>
+                <select id={`opt-${key}`} data-option={key} data-for={product.id}>
+                  {list.map((value) => <option value={value}>{value}</option>)}
+                </select>
+              </div>
+            ))}
+          </div>
+        )}
+
         <button
           class="btn btn--block btn--lg"
           type="button"
@@ -94,6 +113,7 @@ const crumbs = [
           {canBuy ? t.addToCart : status[p.status]}
         </button>
         <p class="note center">{shippingSummary}</p>
+        <p class="note center">{variants.unique}</p>
         {/* Stock in the panel = units listed in total; only /catalog.json (Worker + D1) knows what is left after sales. */}
         {canBuy && <p class="note center" data-low-stock={t.lowStock} hidden></p>}
 
@@ -162,6 +182,15 @@ const crumbs = [
   .t-lead { margin-block: var(--sp-4); }
   .dims { margin-bottom: var(--sp-5); }
   .btn + .note { margin-top: var(--sp-3); }
+  .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--sp-3); margin-bottom: var(--sp-4); }
+  .choice { display: grid; gap: var(--sp-1); }
+  .choice label { font-size: var(--fs-sm); }
+  .choice select {
+    font: inherit; min-height: var(--tap); padding: var(--sp-2) var(--sp-4); border: 1px solid var(--c-border-strong); border-radius: var(--r-sm);
+    background: var(--c-surface); color: var(--c-text);
+  }
+  .choice select:hover { border-color: var(--c-text); }
+  .choice select:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 1px; border-color: var(--c-accent); }
   .desc { margin-top: var(--sp-6); }
   .specs { display: grid; margin: var(--sp-6) 0; border-top: 1px solid var(--c-border); }
   .specs div { display: grid; grid-template-columns: 9rem 1fr; gap: var(--sp-4); padding-block: var(--sp-3); border-bottom: 1px solid var(--c-border); font-size: var(--fs-sm); }

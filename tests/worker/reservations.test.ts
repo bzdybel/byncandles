@@ -29,7 +29,7 @@ function seedHold(env: TestEnv, o: { product?: string; qty: number; holdUntil: n
     .prepare(`INSERT INTO orders (id, number, status, correlation_id, created_at, client_hash, customer_name, email, phone, delivery_point_id,
       items_total, discount, delivery_cost, total, hold_until) VALUES (?, ?, ?, 'seed', ?, ?, 'X', 'x@example.com', '+48600100200', 'KRA01M', 0, 0, 0, 0, ?)`)
     .run(id, `BN-S${id.slice(0, 5).toUpperCase()}`, o.status ?? OrderStatus.PAYMENT_PENDING, o.holdUntil - RESERVATION_MS, o.hash ?? `seed-${id}`, o.holdUntil);
-  env.DB.raw.prepare(`INSERT INTO order_items VALUES (?, ?, 'X', 100, ?)`).run(id, o.product ?? 'rose', o.qty);
+  env.DB.raw.prepare(`INSERT INTO order_items (order_id, product_id, name, unit_price, quantity) VALUES (?, ?, 'X', 100, ?)`).run(id, o.product ?? 'rose', o.qty);
   return id;
 }
 
@@ -78,13 +78,13 @@ test('R2b: pressure computed from remaining units (stock − sold), not from the
 test('R3: unit limit per client - IPv6 counted per /64, IPv4 per address, mapped IPv4 not merged', async () => {
   const env = testEnv({ ASSETS: assets(BIG as never) });
   const order = (qty: number, ip: string, email: string) => post(env, { ...ORDER_BODY, email, items: units(qty) }, ip);
-  assert.equal(MAX_PENDING_UNITS_PER_CLIENT, 20);
-  assert.equal((await order(15, '2001:db8:1:2::1', 'a@example.com')).status, 201);
-  const blocked = await order(6, '2001:DB8:1:2:0:0:0:ffff', 'b@example.com');
+  assert.equal(MAX_PENDING_UNITS_PER_CLIENT, 10);
+  assert.equal((await order(7, '2001:db8:1:2::1', 'a@example.com')).status, 201);
+  const blocked = await order(4, '2001:DB8:1:2:0:0:0:ffff', 'b@example.com');
   assert.deepEqual([blocked.status, (await blocked.json()).error], [429, 'pending_limit'], 'same /64, different address notation');
-  assert.equal((await order(5, '2001:db8:1:2::77', 'c@example.com')).status, 201, '15 + 5 = 20 fits');
-  assert.equal((await order(6, '2001:db8:1:3::1', 'd@example.com')).status, 201, 'another /64');
-  assert.equal((await order(20, '203.0.113.40', 'e@example.com')).status, 201);
+  assert.equal((await order(3, '2001:db8:1:2::77', 'c@example.com')).status, 201, '7 + 3 = 10 fits');
+  assert.equal((await order(4, '2001:db8:1:3::1', 'd@example.com')).status, 201, 'another /64');
+  assert.equal((await order(10, '203.0.113.40', 'e@example.com')).status, 201);
   assert.equal((await order(1, '203.0.113.40', 'f@example.com')).status, 429);
   assert.equal((await order(1, '203.0.113.41', 'g@example.com')).status, 201, 'another IPv4');
   assert.equal((await order(1, '::ffff:203.0.113.42', 'h@example.com')).status, 201);
@@ -93,17 +93,17 @@ test('R3: unit limit per client - IPv6 counted per /64, IPv4 per address, mapped
 
 test('R3b: a client retry with `previous` does not use up the unit limit (behaviour unchanged)', async () => {
   const env = testEnv({ ASSETS: assets(BIG as never) });
-  const first = await (await post(env, { ...ORDER_BODY, items: units(18) }, '203.0.113.50')).json();
-  const retry = await post(env, { ...ORDER_BODY, items: units(18), previous: first.orderId }, '203.0.113.50');
-  assert.equal(retry.status, 201, '18 + 18 > 20, but the previous one is released in the same batch');
+  const first = await (await post(env, { ...ORDER_BODY, items: units(9) }, '203.0.113.50')).json();
+  const retry = await post(env, { ...ORDER_BODY, items: units(9), previous: first.orderId }, '203.0.113.50');
+  assert.equal(retry.status, 201, '9 + 9 > 10, but the previous one is released in the same batch');
   assert.equal(one<{ s: string }>(env, 'SELECT status AS s FROM orders WHERE id = ?', first.orderId).s, OrderStatus.CANCELED);
 });
 
 test('R3c: an expired client reservation does not count towards their limits', async () => {
   const env = testEnv({ ASSETS: assets(BIG as never) });
-  await post(env, { ...ORDER_BODY, items: units(20) }, '203.0.113.51');
+  await post(env, { ...ORDER_BODY, items: units(10) }, '203.0.113.51');
   env.DB.raw.prepare('UPDATE orders SET hold_until = ?').run(Date.now() - 1);
-  assert.equal((await post(env, { ...ORDER_BODY, email: 'z@example.com', items: units(20) }, '203.0.113.51')).status, 201);
+  assert.equal((await post(env, { ...ORDER_BODY, email: 'z@example.com', items: units(10) }, '203.0.113.51')).status, 201);
 });
 
 // ── Turnstile ──────────────────────────────────────────────────
@@ -166,12 +166,12 @@ test('R6: transient siteverify failure - one retry with the same idempotency_key
 
 test('R7: the panel shows pressure and clients holding units; releasing by client hash returns the stock', async () => {
   const env = testEnv({ ASSETS: assets(BIG as never) });
-  for (const email of ['a@example.com', 'b@example.com']) await post(env, { ...ORDER_BODY, email, items: units(10) }, '203.0.113.90');
+  for (const email of ['a@example.com', 'b@example.com']) await post(env, { ...ORDER_BODY, email, items: units(5) }, '203.0.113.90');
   await post(env, { ...ORDER_BODY, email: 'c@example.com', items: units(1) }, '203.0.113.91');
   const holds = await (await call(env, '/api/admin/holds', { headers: adminAuth })).json();
-  assert.equal(holds.heldUnits, 21);
+  assert.equal(holds.heldUnits, 11);
   assert.equal(holds.remainingUnits, 100);
-  assert.deepEqual(holds.topClients.map((c: { orders: number; units: number }) => [c.orders, c.units]), [[2, 20], [1, 1]]);
+  assert.deepEqual(holds.topClients.map((c: { orders: number; units: number }) => [c.orders, c.units]), [[2, 10], [1, 1]]);
   const hash = holds.topClients[0].clientHash;
 
   assert.equal((await call(env, '/api/admin/holds/release?client=bad', { method: 'POST', headers: adminAuth })).status, 400);

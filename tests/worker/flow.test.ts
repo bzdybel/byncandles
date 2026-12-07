@@ -13,7 +13,7 @@ import { MAX_ATTEMPTS } from '../../worker/domain/order.ts';
 import { RETURN_PATH } from '../../worker/services/PlaceOrderService.ts';
 import { HotPayProvider } from '../../worker/payments/HotPayProvider.ts';
 import { admin as adminTexts, emails } from '../../src/i18n/pl.ts';
-import { adminAuth, captureConsole, HOTPAY_ENV, hotpayFetch, hotpayNotification, ORDER_BODY, rateLimiter, routeFetch, testEnv } from './helpers.ts';
+import { adminAuth, assets, CATALOG, CONFIG, captureConsole, HOTPAY_ENV, hotpayFetch, hotpayNotification, ORDER_BODY, rateLimiter, routeFetch, testEnv } from './helpers.ts';
 
 const ORIGIN = 'https://shop.test';
 /** Background tasks (waitUntil) - `settle()` waits for them to finish, like the Workers runtime after the response. */
@@ -69,6 +69,20 @@ test('local (noop): order → payment → paid, shipment, emails and full event 
   assert.equal(detail.webhooks[0].outcome, 'ACCEPTED');
   assert.ok(con.logs.some((l) => l.correlationId === correlationId && (l.metadata as Record<string, unknown>)?.orderNumber === number));
   assert.ok(!JSON.stringify(con.logs).includes(ORDER_BODY.email), 'customer email address does not end up in the logs');
+});
+
+test('colour and scent: stored with the order item and shown in the admin panel', async () => {
+  const options = { colors: ['Pink', 'White'], scents: ['Brownie', 'None'], products: ['rose'] };
+  const env = testEnv({ ASSETS: assets(CATALOG, { ...CONFIG, options }) });
+  const items = [{ id: 'rose', qty: 1, variant: { color: 'Pink', scent: 'Brownie' } }, { id: 'rose', qty: 1, variant: { color: 'White', scent: 'None' } }];
+  const res = await post(env, '/api/orders', { ...ORDER_BODY, items });
+  assert.equal(res.status, 201);
+  const detail = await admin(env, (await res.json()).number);
+  assert.deepEqual(detail.items, [
+    { productId: 'rose', name: 'Rose', unitPrice: 4000, quantity: 2, variants: [{ color: 'Pink', scent: 'Brownie', qty: 1 }, { color: 'White', scent: 'None', qty: 1 }] },
+  ]);
+  const sold = await post(env, '/api/orders', { ...ORDER_BODY, email: 'b@example.com', items: [{ id: 'rose', qty: 1, variant: { color: 'Pink', scent: 'None' } }] });
+  assert.equal(sold.status, 409, 'both units of rose are reserved, whatever the colour');
 });
 
 test('catalog: sold and reserved units disappear from /catalog.json, ETag → 304', async () => {

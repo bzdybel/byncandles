@@ -171,7 +171,7 @@ export const delivery = {
   returnForm: 'Wzór formularza odstąpienia',
   returnCost: 'Koszt odesłania świecy pokrywasz Ty. Zwracana świeca nie powinna być zapalona - używanie jej ponad zwykłe obejrzenie może obniżyć kwotę zwrotu.',
   returnException:
-    'Wyjątek: świece wykonane na indywidualne zamówienie według Twojej specyfikacji (wybrany kolor, zapach, personalizacja) - w ich przypadku prawo odstąpienia od umowy nie przysługuje.',
+    'Wybrany kolor i zapach nie wpływają na zwrot - możesz zwrócić każdą świecę. Wyjątek: świece z personalizacją (np. napisem) wykonane na indywidualne zamówienie - w ich przypadku prawo odstąpienia od umowy nie przysługuje.',
   complaintTitle: 'Reklamacje',
   complaintText: [
     'Odpowiadam za niezgodność świecy z umową przez 2 lata od jej dostarczenia. Jeśli paczka dotrze uszkodzona albo świeca ma wadę, napisz na {email} - najlepiej z numerem zamówienia i zdjęciem.',
@@ -218,6 +218,14 @@ export const shop = {
   categoryFallbackDescription: '{name} - ręcznie robione świece by N.',
   emptyLead: 'Pierwsze świece trafią do sklepu już wkrótce.',
   emptyText: 'Do tego czasu możesz zamówić je przez wiadomość na Instagramie - odpiszę i pomogę wybrać.',
+} as const;
+
+/** Colour and scent chosen by the customer (product page, cart, order, emails). */
+export const variants = {
+  color: 'Kolor',
+  scent: 'Zapach',
+  label: 'kolor: {color}, zapach: {scent}',
+  unique: 'Każda świeca jest barwiona i aromatyzowana ręcznie, dlatego jej kolor (odcień i nasycenie) i zapach zawsze będą się nieco różnić od zdjęć, opisu i innych sztuk - każda jest unikalna.',
 } as const;
 
 export const product = {
@@ -297,6 +305,8 @@ export const cart = {
   addedLive: 'Dodano {name} do koszyka.',
   maxReached: 'Masz już wszystkie dostępne sztuki',
   maxReachedLive: 'Nie można dodać więcej: {name}.',
+  orderLimit: 'Zamówienie może mieć najwyżej {max} świec.',
+  orderLimitReached: 'Najwyżej {max} świec w zamówieniu',
   removedLive: 'Usunięto {name} z koszyka.',
   updated: 'Ceny lub dostępność w koszyku zostały zaktualizowane.',
 } as const;
@@ -397,6 +407,7 @@ export const emails = {
   customerSignature: 'Natalia\nby N. candles',
   number: 'Numer zamówienia: {number}',
   line: '• {name} × {qty} - {price}',
+  variant: '   – {qty} szt.: kolor {color}, zapach {scent}',
   discount: 'Promocja 2+1: −{price}',
   shipping: 'Dostawa - Paczkomat InPost {locker}: {price}',
   total: 'Razem zapłacono: {price}',
@@ -473,6 +484,11 @@ export const cms = {
     status: 'Status',
     statuses: { available: 'Dostępny', comingSoon: 'Wkrótce', soldOut: 'Wyprzedany', hidden: 'Ukryty (niewidoczny na stronie)' },
     featured: 'Pokaż na stronie głównej',
+    fixedOptions: 'Bez wyboru koloru i zapachu',
+    fixedOptionsHint: 'Zaznacz, gdy świeca ma jeden kolor i zapach (np. cytryna). Świece z wosku pszczelego nigdy nie mają wyboru.',
+    colors: 'Kolory tej świecy',
+    colorsHint: 'Pierwszy na liście jest wybrany domyślnie. Pusta lista = kolory z Ustawień sklepu. Zapachy są wspólne dla wszystkich świec (Ustawienia sklepu).',
+    color: 'Kolor',
     category: 'Kategoria',
     price: 'Cena (zł)',
     priceHint: 'Zostaw puste, żeby użyć ceny domyślnej z Ustawień sklepu.',
@@ -530,6 +546,12 @@ export const cms = {
     freeShippingFrom: 'Darmowa wysyłka od (zł, puste = brak)',
     promo2plus1: 'Promocja 2+1',
     promo2plus1Hint: 'Przy 3 sztukach w koszyku najtańsza gratis (co trzecia sztuka).',
+    colors: 'Kolory do wyboru (wspólne)',
+    colorsHint: 'Dla świec bez własnej listy kolorów (ustawianej przy produkcie). Pierwszy na liście jest wybrany domyślnie. Nie dotyczy wosku pszczelego i świec z zaznaczonym „Bez wyboru koloru i zapachu”.',
+    color: 'Kolor',
+    scents: 'Zapachy do wyboru',
+    scentsHint: 'Pierwszy na liście jest wybrany domyślnie. Pusta lista kolorów lub zapachów = brak wyboru w całym sklepie.',
+    scent: 'Zapach',
     fulfillmentDays: 'Czas realizacji (dni robocze)',
     fulfillmentDaysHint: 'Od zaksięgowania płatności do nadania paczki - pokazywany w regulaminie i na stronie dostawy.',
     seller: 'Sprzedawca (regulamin, polityka prywatności, strona kontaktu)',

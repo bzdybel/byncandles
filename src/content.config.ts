@@ -16,6 +16,10 @@ const products = defineCollection({
         name: z.string(),
         status: z.enum(PRODUCT_STATUSES).default('hidden'),
         featured: z.boolean().default(false),
+        /** No colour and scent choice (e.g. a lemon has to be yellow). Beeswax candles never have one - src/lib/shop.ts. */
+        fixedOptions: z.boolean().nullish().transform((v) => v ?? false),
+        /** This candle's colours (first = default); empty = the shop-wide list from the settings. */
+        colors: z.array(z.string().trim().min(1)).nullish().transform((v) => [...new Set(v ?? [])]),
         category: opt(reference('categories')),
         /** Empty = shop default price (src/content/settings.yaml → defaultPrice). */
         price: opt(z.number().nonnegative()),
@@ -68,6 +72,9 @@ const settings = defineCollection({
     shippingCourier: opt(z.number().nonnegative()),
     freeShippingFrom: opt(z.number().nonnegative()),
     promo2plus1: z.boolean().nullish().transform((v) => v ?? false),
+    /** Colours and scents the customer can choose from - the first one is preselected. Empty list = no choice. */
+    colors: z.array(z.string().trim().min(1)).nullish().transform((v) => [...new Set(v ?? [])]),
+    scents: z.array(z.string().trim().min(1)).nullish().transform((v) => [...new Set(v ?? [])]),
     /** Working days from payment to dispatch (terms of sale, delivery page). */
     fulfillmentDays: z.number().int().positive().nullish().transform((v) => v ?? 3),
     /**

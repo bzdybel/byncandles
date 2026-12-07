@@ -6,7 +6,7 @@
  * forces this order in SQLite - so they read only orders awaiting payment, not the whole history.
  */
 import type { OrderEventType, WebhookOutcomeType } from '../domain/events.ts';
-import { AWAITING_PAYMENT, MAX_PENDING_PER_CLIENT, MAX_PENDING_UNITS_PER_CLIENT, OrderStatus, type NewOrder, type Order, type OrderItem, type OrderStatusType, type ReleasedStatus } from '../domain/order.ts';
+import { AWAITING_PAYMENT, MAX_PENDING_PER_CLIENT, MAX_PENDING_UNITS_PER_CLIENT, OrderStatus, type NewOrder, type Order, type OrderItem, type OrderStatusType, type VariantLine, type ReleasedStatus } from '../domain/order.ts';
 import { InsufficientStockError, TooManyPendingOrdersError } from '../errors/AppError.ts';
 import type { D1Database, D1PreparedStatement } from './d1.ts';
 
@@ -193,13 +193,16 @@ export class OrderStorage {
       statements.push(
         this.db
           .prepare(
-            `INSERT INTO order_items (order_id, product_id, name, unit_price, quantity)
+            `INSERT INTO order_items (order_id, product_id, name, unit_price, quantity, variants)
              SELECT ?1, ?2, ?3, ?4, CASE WHEN ?6
                - COALESCE((SELECT sold FROM product_sales WHERE product_id = ?2), 0)
                - COALESCE((SELECT SUM(i.quantity) ${ACTIVE_HOLDS('?7')} AND o.id != ?1 AND i.product_id = ?2), 0)
-               >= ?5 THEN ?5 END`,
+               >= ?5 THEN ?5 END, ?8`,
           )
-          .bind(order.id, item.productId, item.name, item.unitPrice, item.quantity, stock[item.productId] ?? 0, now),
+          .bind(
+            order.id, item.productId, item.name, item.unitPrice, item.quantity, stock[item.productId] ?? 0, now,
+            item.variants ? JSON.stringify(item.variants) : null,
+          ),
       );
     }
     try {
@@ -224,11 +227,12 @@ export class OrderStorage {
   }
 
   async getItems(orderId: string): Promise<OrderItem[]> {
+    type Row = Omit<OrderItem, 'variants'> & { variants: string | null };
     const { results } = await this.db
-      .prepare(`SELECT product_id AS productId, name, unit_price AS unitPrice, quantity FROM order_items WHERE order_id = ? ORDER BY name`)
+      .prepare(`SELECT product_id AS productId, name, unit_price AS unitPrice, quantity, variants FROM order_items WHERE order_id = ? ORDER BY name`)
       .bind(orderId)
-      .all<OrderItem>();
-    return results;
+      .all<Row>();
+    return results.map(({ variants, ...item }) => (variants ? { ...item, variants: JSON.parse(variants) as VariantLine[] } : item));
   }
 
   async listRecent(limit: number, status?: OrderStatusType): Promise<Order[]> {

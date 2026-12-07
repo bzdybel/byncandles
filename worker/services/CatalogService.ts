@@ -16,7 +16,13 @@ const grosze = z.int().check(z.gte(0));
 
 /** [name, price in grosze, stock from the panel, url, thumbnail] - see CatalogRow in src/scripts/cart-store.ts */
 export const catalogSchema = z.record(z.string(), z.tuple([z.string(), grosze, z.int().check(z.gte(0)), z.string(), z.optional(z.string())]));
-export const shopConfigSchema = z.object({ shipping: grosze, freeFrom: z.optional(grosze), promo2plus1: z.boolean() });
+const names = z.array(z.string());
+export const shopConfigSchema = z.object({
+  shipping: grosze,
+  freeFrom: z.optional(grosze),
+  promo2plus1: z.boolean(),
+  options: z.optional(z.object({ colors: names, scents: names, products: names, productColors: z.optional(z.record(z.string(), names)) })),
+});
 
 export class CatalogService {
   private readonly assets: Fetcher;

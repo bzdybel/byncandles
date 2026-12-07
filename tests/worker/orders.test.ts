@@ -2,9 +2,19 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseOrderRequest } from '../../worker/services/OrderFactory.ts';
 import { InsufficientStockError, ValidationError } from '../../worker/errors/AppError.ts';
+import { emails, variants } from '../../src/i18n/pl.ts';
+import { fill } from '../../src/lib/i18n.ts';
 import { applyReserved } from '../../worker/services/StockService.ts';
 import { holdsStock, isPaidLate, orderNumber, orderProblems, OrderStatus, publicStatus, RESERVATION_MS, type Order } from '../../worker/domain/order.ts';
+import { customerConfirmation, shopNotification } from '../../worker/email/templates.ts';
+import { withinOrderLimits } from '../../src/lib/variants.ts';
 import { CATALOG, CONFIG, ORDER_BODY } from './helpers.ts';
+
+/** Rose has a colour and scent choice, shell does not (like the lemon or beeswax candles). */
+const OPTIONS = { colors: ['Pink', 'White'], scents: ['Brownie', 'None'], products: ['rose'] };
+const WITH_OPTIONS = { ...CONFIG, options: OPTIONS };
+const pinkBrownie = { color: 'Pink', scent: 'Brownie' };
+const whiteNone = { color: 'White', scent: 'None' };
 
 const invalidFields = (body: unknown) => {
   try {
@@ -67,6 +77,69 @@ test('order: control characters removed, newlines in notes kept, length limits',
 test('order: more than in stock or a product outside the catalog → InsufficientStockError', () => {
   assert.throws(() => parseOrderRequest({ ...ORDER_BODY, items: [{ id: 'shell', qty: 2 }] }, CATALOG, CONFIG), InsufficientStockError);
   assert.throws(() => parseOrderRequest({ ...ORDER_BODY, items: [{ id: 'missing', qty: 1 }] }, CATALOG, CONFIG), InsufficientStockError);
+});
+
+test('order: colour and scent - one item per product, quantities per variant', () => {
+  const p = parseOrderRequest(
+    { ...ORDER_BODY, items: [{ id: 'rose', qty: 1, variant: pinkBrownie }, { id: 'shell', qty: 1 }, { id: 'rose', qty: 1, variant: whiteNone }] },
+    CATALOG,
+    WITH_OPTIONS,
+  );
+  assert.deepEqual(p.items, [
+    { productId: 'rose', name: 'Rose', unitPrice: 4000, quantity: 2, variants: [{ ...pinkBrownie, qty: 1 }, { ...whiteNone, qty: 1 }] },
+    { productId: 'shell', name: 'Shell', unitPrice: 3000, quantity: 1 },
+  ]);
+  assert.equal(p.fields.itemsTotal, 11000);
+});
+
+test('order: colour and scent only from the lists and only for products with a choice', () => {
+  const fields = (items: unknown) => {
+    try {
+      parseOrderRequest({ ...ORDER_BODY, items }, CATALOG, WITH_OPTIONS);
+    } catch (e) {
+      if (e instanceof ValidationError) return e.fields;
+      throw e;
+    }
+    return [];
+  };
+  for (const items of [
+    [{ id: 'rose', qty: 1 }], // a product with a choice needs a variant
+    [{ id: 'shell', qty: 1, variant: pinkBrownie }], // no choice for this product
+    [{ id: 'rose', qty: 1, variant: { color: 'Green', scent: 'Brownie' } }],
+    [{ id: 'rose', qty: 1, variant: { color: 'Pink', scent: '' } }],
+    [{ id: 'rose', qty: 1, variant: pinkBrownie }, { id: 'rose', qty: 1, variant: pinkBrownie }], // the same line twice
+  ]) {
+    assert.deepEqual(fields(items), ['items'], JSON.stringify(items));
+  }
+  assert.deepEqual(invalidFields({ ...ORDER_BODY, items: [{ id: 'rose', qty: 1, variant: pinkBrownie }] }), ['items'], 'no lists in the settings = no choice');
+});
+
+test('order: a product with its own colour list accepts only those colours', () => {
+  const own = { ...WITH_OPTIONS, options: { ...OPTIONS, productColors: { rose: ['Heather', 'Cream'] } } };
+  const p = parseOrderRequest({ ...ORDER_BODY, items: [{ id: 'rose', qty: 1, variant: { color: 'Heather', scent: 'None' } }] }, CATALOG, own);
+  assert.deepEqual(p.items[0].variants, [{ color: 'Heather', scent: 'None', qty: 1 }]);
+  assert.throws(() => parseOrderRequest({ ...ORDER_BODY, items: [{ id: 'rose', qty: 1, variant: pinkBrownie }] }, CATALOG, own), ValidationError, 'shop-wide colour not offered for this candle');
+});
+
+test('order: variants of one product share its stock', () => {
+  const items = [{ id: 'rose', qty: 2, variant: pinkBrownie }, { id: 'rose', qty: 1, variant: whiteNone }];
+  assert.throws(() => parseOrderRequest({ ...ORDER_BODY, items }, CATALOG, WITH_OPTIONS), InsufficientStockError);
+});
+
+test('order limits: at most 10 candles in total and per product across its variants', () => {
+  assert.equal(withinOrderLimits([{ id: 'a', qty: 6 }, { id: 'b', qty: 4 }]), true);
+  assert.equal(withinOrderLimits([{ id: 'a', qty: 6 }, { id: 'b', qty: 5 }]), false);
+  assert.equal(withinOrderLimits([{ id: 'a', qty: 6 }, { id: 'a', qty: 5 }]), false);
+});
+
+test('emails: colour and scent listed under the product, for the customer and the shop', () => {
+  const order = { number: 'BN-TEST22', customerName: 'Anna Smith', discount: 0, deliveryPointId: 'KRA01M', deliveryCost: 999, total: 8999, gift: false, notes: null } as unknown as Order;
+  const items = [{ productId: 'rose', name: 'Rose', unitPrice: 4000, quantity: 2, variants: [{ ...pinkBrownie, qty: 1 }, { ...whiteNone, qty: 1 }] }];
+  const lines = [fill(emails.variant, { qty: 1, ...pinkBrownie }), fill(emails.variant, { qty: 1, ...whiteNone })];
+  const customer = customerConfirmation(order, items, 'https://shop.test').text;
+  const shop = shopNotification(order, items, { shipment: { kind: 'disabled' }, paidLate: false, customerEmailSent: true, adminUrl: 'https://shop.test/a' }).text;
+  for (const text of [customer, shop]) for (const line of lines) assert.ok(text.includes(line), line);
+  assert.ok(customer.includes(variants.unique), 'the customer is told that colour and scent always differ a little');
 });
 
 test('domain: order number BN- + 6 characters without ambiguous ones', () => {

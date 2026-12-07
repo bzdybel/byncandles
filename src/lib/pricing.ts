@@ -4,6 +4,7 @@
  * because many customers may be buying the last unit at the same time. Here we compute a preview for the customer.
  */
 import type { Minor } from './money.ts';
+import type { VariantOptions } from './variants.ts';
 
 export interface CartLine {
   id: string;
@@ -15,6 +16,8 @@ export interface ShopConfig {
   shipping: Minor; // InPost parcel locker
   freeFrom?: Minor; // free delivery from (after discounts)
   promo2plus1: boolean;
+  /** Colour and scent choice (lists + products); missing = no product has a choice. */
+  options?: VariantOptions;
 }
 
 export interface Totals {

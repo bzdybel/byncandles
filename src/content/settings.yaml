@@ -1,6 +1,12 @@
 email: kontakt@byncandles.pl
 defaultPrice: 40
-shippingLocker: 0
+shippingLocker: 9.99
+freeShippingFrom: 100
+colors:
+  - Jak na zdjęciu
+scents:
+  - Brownie z pomarańczą
+  - Bez zapachu
 fulfillmentDays: 3
 seller:
   name: Natalia Gajos
