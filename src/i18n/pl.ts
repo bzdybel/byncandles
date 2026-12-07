@@ -409,7 +409,7 @@ export const emails = {
   shopCustomer: 'Klient: {name} · {email} · {phone}',
   shopShipmentOk: 'Przesyłka założona w Managerze Paczek (ID {id}) - wydrukuj etykietę.',
   shopShipmentFailed: 'UWAGA: przesyłki nie udało się założyć automatycznie ({error}). Załóż ją ręcznie w Managerze Paczek.',
-  shopShipmentDisabled: 'Automatyczne przesyłki są wyłączone - załóż przesyłkę w Managerze Paczek.',
+  shopShipmentDisabled: 'Załóż przesyłkę w aplikacji InPost (paczkomat i dane klienta poniżej) - InPost wyśle klientowi SMS i e-mail z numerem.',
   shopLate: 'UWAGA: płatność przyszła po czasie rezerwacji - sprawdź, czy wszystkie sztuki są na stanie.',
   shopCustomerEmailFailed: 'UWAGA: klient nie dostał e-maila z potwierdzeniem - wyślij je ręcznie (wymóg prawny).',
   shopDetails: 'Szczegóły i historia zamówienia: {url}',

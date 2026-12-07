@@ -89,8 +89,10 @@ test('domain: reservation, public status and late payment', () => {
 
 test('domain: problems only for paid orders', () => {
   const base = { status: OrderStatus.PAID, shipmentId: null, emailSentAt: 1, shopNotifiedAt: null } as unknown as Order;
-  assert.deepEqual(orderProblems(base), ['missing_shipment', 'shop_not_notified']);
-  assert.deepEqual(orderProblems({ ...base, status: OrderStatus.PAYMENT_PENDING }), []);
+  const auto = { automaticShipments: true };
+  assert.deepEqual(orderProblems(base, auto), ['missing_shipment', 'shop_not_notified']);
+  assert.deepEqual(orderProblems({ ...base, status: OrderStatus.PAYMENT_PENDING }, auto), []);
+  assert.deepEqual(orderProblems(base, { automaticShipments: false }), ['shop_not_notified'], 'manual shipping: no shipment ID is normal');
 });
 
 test('catalog: subtracts taken units, sold-out products disappear', () => {
