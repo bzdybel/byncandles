@@ -209,6 +209,10 @@ Typy zdarzeń: `worker/domain/events.ts` (`OrderEvent`), klucze metadanych w log
    `SHIPX_TOKEN`, `SHIPX_ORG_ID`, `RESEND_API_KEY`, `MAIL_FROM`, `SHOP_EMAIL`,
    `TURNSTILE_SECRET` (**wymagany** poza sandboxem - bez niego zamówienia 503; widżet musi być w buildzie przez
    `PUBLIC_TURNSTILE_SITE_KEY`, inaczej każde zamówienie dostanie błąd „captcha”), `CLIENT_HASH_SALT` (losowy ciąg)
+   `PROMO_CODES` (opcjonalny) - kody rabatowe jako JSON, np. `{"ZIMA10": {"percent": 10}, "TEST": {"total": 100}}`
+   (`percent`: % od produktów po 2+1, bez dostawy; `total`: całe zamówienie kosztuje najwyżej tyle groszy, min. 1 zł).
+   Kody tylko w sekrecie, nie w repozytorium (jest publiczne); wielkość liter nie ma znaczenia. Zmiana kodów = nowa wartość
+   sekretu (bez buildu). Pusty sekret = pole „Kod rabatowy” zawsze odpowiada „ten kod nie działa”. Migracja `0007_promo_code.sql`;
    oraz dostęp do panelu (punkt 2a). Migracje `0004_hold_until.sql` i `0005_webhook_dedupe.sql` (`npm run db:migrate`) przed wdrożeniem tego kodu. Zmienna buildu: `PUBLIC_TURNSTILE_SITE_KEY`
    (Cloudflare → Turnstile → dodaj witrynę, tryb „Managed”).
    Brak HotPay = API odpowiada 503 (zamówienia nie przechodzą bez płatności); brak ShipX/Resend = ostrzeżenie w logach.

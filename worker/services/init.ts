@@ -86,6 +86,7 @@ export function createServices(env: Env, logger: LoggerPort, origin?: string): S
     placeOrder: new PlaceOrderService({
       storage, journal, logger, clock, catalog, stock, payments,
       ids: CryptoIdProvider,
+      promoCodes: config.promoCodes,
       points: config.validatePoints ? new InPostPoints() : PointsNoop,
     }),
   };

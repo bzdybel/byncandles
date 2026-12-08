@@ -15,7 +15,7 @@ const endpoint = import.meta.env.PUBLIC_CHECKOUT_ENDPOINT ?? '';
 // Cloudflare Turnstile ("I am not a robot") - site key from the Cloudflare dashboard; secret: TURNSTILE_SECRET in the Worker.
 const turnstileKey = endpoint ? (import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '') : '';
 
-const ERRORS: Record<Field, string> = { name: t.nameError, email: t.emailError, phone: t.phoneError, locker: t.lockerError, terms: t.termsError };
+const ERRORS: Record<Field, string> = { name: t.nameError, email: t.emailError, phone: t.phoneError, locker: t.lockerError, promo: t.promoError, terms: t.termsError };
 // Texts needed by the page script - embedded here rather than imported in JS (smaller shared bundle).
 const clientTexts = {
   text: t.text, free: cart.free, submitting: t.submitting, submitPay: t.submitPay, submitError: t.submitError,
@@ -87,6 +87,12 @@ const fields = [
           <div class="field">
             <label for="co-notes">{t.notes} <span class="t-muted">{t.optional}</span></label>
             <textarea id="co-notes" name="notes" rows="3"></textarea>
+          </div>
+          <div class="field">
+            <label for="co-promo">{t.promo} <span class="t-muted">{t.optional}</span></label>
+            <input id="co-promo" name="promo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" aria-describedby="co-promo-err co-promo-hint" />
+            <p class="hint" id="co-promo-hint">{t.promoHint}</p>
+            <p class="err" id="co-promo-err" data-msg={ERRORS.promo}></p>
           </div>
         </fieldset>
 
@@ -173,7 +179,7 @@ const fields = [
   function readForm(): OrderForm {
     const d = new FormData(form);
     const str = (k: string) => String(d.get(k) ?? '');
-    return { name: str('name'), email: str('email'), phone: str('phone'), locker: str('locker'), notes: str('notes'), gift: d.has('gift'), terms: d.has('terms') };
+    return { name: str('name'), email: str('email'), phone: str('phone'), locker: str('locker'), notes: str('notes'), promo: str('promo'), gift: d.has('gift'), terms: d.has('terms') };
   }
 
   function showError(field: Field, invalid: boolean, message?: string) {

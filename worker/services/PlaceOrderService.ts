@@ -10,6 +10,7 @@ import { OrderEvent } from '../domain/events.ts';
 import { orderNumber, OrderStatus, RESERVATION_MS, type NewOrder, type OrderItem } from '../domain/order.ts';
 import { InsufficientStockError, TooManyPendingOrdersError, ValidationError } from '../errors/AppError.ts';
 import type { PaymentProvider } from '../payments/PaymentProvider.ts';
+import type { PromoCodes } from '../domain/promo.ts';
 import type { PointsDirectory } from '../shipping/PointsDirectory.ts';
 import { DuplicateOrderNumberError, type OrderStorage } from '../storage/OrderStorage.ts';
 import type { LoggerPort } from '../utils/logger.ts';
@@ -33,6 +34,7 @@ export interface PlaceOrderDeps {
   stock: StockService;
   payments: PaymentProvider;
   points: PointsDirectory;
+  promoCodes: PromoCodes;
 }
 
 export interface PlacedOrder {
@@ -55,7 +57,7 @@ export class PlaceOrderService {
     const { catalog, stock } = this.d;
     const [base, cfg] = await Promise.all([catalog.catalog(), catalog.config()]);
     const previous = (body as { previous?: unknown } | null)?.previous;
-    const parsed = parseOrderRequest(body, await stock.available(base, isUuid(previous) ? previous : undefined), cfg);
+    const parsed = parseOrderRequest(body, await stock.available(base, isUuid(previous) ? previous : undefined), cfg, this.d.promoCodes);
     await this.assertDeliveryPoint(parsed.fields.deliveryPointId);
 
     const order = await this.save(parsed, base, ctx.clientHash);
@@ -93,6 +95,7 @@ export class PlaceOrderService {
           holdMinutes: pressure.holdMs / 60_000,
           itemsTotal: order.itemsTotal,
           discount: order.discount,
+          ...(order.promoCode && { promoCode: order.promoCode }),
           deliveryCost: order.deliveryCost,
           deliveryPointId: order.deliveryPointId,
           ...(canceledPrevious && { canceledPreviousOrderId: parsed.previousOrderId }),

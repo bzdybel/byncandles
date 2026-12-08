@@ -356,6 +356,9 @@ export const checkout = {
   giftHint: '(różowe pudełko lub celofan ze sznurkiem)',
   notes: 'Uwagi do zamówienia',
   optional: '(opcjonalnie)',
+  promo: 'Kod rabatowy',
+  promoHint: 'Rabat naliczę po kliknięciu „Zamawiam” - nowa kwota pojawi się na stronie płatności.',
+  promoError: 'Ten kod rabatowy nie działa - sprawdź pisownię albo usuń go, żeby zamówić bez rabatu.',
   termsBefore: 'Akceptuję ',
   termsLink: 'regulamin',
   termsMiddle: ' sklepu. Informacje o przetwarzaniu danych znajdziesz w ',
@@ -391,6 +394,7 @@ export const checkout = {
     total: 'Razem: {price}',
     gift: 'Pakowanie na prezent: tak',
     notes: 'Uwagi: {notes}',
+    promo: 'Kod rabatowy: {code}',
   },
 } as const;
 
@@ -424,6 +428,7 @@ export const emailHtml = {
   variant: 'kolor: {color} · zapach: {scent}',
   subtotal: 'Produkty',
   discount: 'Promocja 2+1',
+  discountCode: 'Rabat (kod {code})',
   shipping: 'Dostawa - Paczkomat {locker}',
   total: 'Razem zapłacono',
   gift: 'Pakowanie na prezent',
@@ -449,6 +454,7 @@ export const emails = {
   line: '• {name} × {qty} - {price}',
   variant: '   – {qty} szt.: kolor {color}, zapach {scent}',
   discount: 'Promocja 2+1: −{price}',
+  discountCode: 'Rabat (kod {code}): −{price}',
   shipping: 'Dostawa - Paczkomat InPost {locker}: {price}',
   total: 'Razem zapłacono: {price}',
   gift: 'Pakowanie na prezent: tak',

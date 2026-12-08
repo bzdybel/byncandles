@@ -14,7 +14,7 @@ function summary(order: Order, items: OrderItem[]): string[] {
       fill(t.line, { name: i.name, qty: i.quantity, price: formatMinor(i.unitPrice * i.quantity) }),
       ...(i.variants ?? []).map((v) => fill(t.variant, { qty: v.qty, color: v.color, scent: v.scent })),
     ]),
-    ...(order.discount ? [fill(t.discount, { price: formatMinor(order.discount) })] : []),
+    ...(order.discount ? [fill(order.promoCode ? t.discountCode : t.discount, { price: formatMinor(order.discount), code: order.promoCode ?? '' })] : []),
     fill(t.shipping, { locker: order.deliveryPointId, price: order.deliveryCost ? formatMinor(order.deliveryCost) : cart.free }),
     fill(t.total, { price: formatMinor(order.total) }),
     ...(order.gift ? [t.gift] : []),

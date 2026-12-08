@@ -6,6 +6,7 @@
  * `issues` - prerequisites will show it in the logs, and missing HotPay keys will stop accepting orders.
  */
 import * as z from 'zod/mini';
+import { parsePromoCodes, type PromoCodes } from '../domain/promo.ts';
 import type { HotPayConfig } from '../payments/HotPayProvider.ts';
 import type { ShipXConfig } from '../shipping/ShipXProvider.ts';
 import type { Env } from './env.ts';
@@ -47,6 +48,7 @@ export const envSchema = z.object({
   ADMIN_EMAILS: text,
   TURNSTILE_SECRET: text,
   CLIENT_HASH_SALT: text,
+  PROMO_CODES: text,
 });
 type ParsedEnv = z.infer<typeof envSchema>;
 
@@ -77,6 +79,8 @@ export interface AppConfig {
   admin: AdminAuthConfig;
   turnstileSecret?: string;
   clientHashSalt: string;
+  /** Promo codes (normalized code → rule); empty = the code field always answers "unknown code". */
+  promoCodes: PromoCodes;
   /** Invalid variable values (ignored), e.g. "SHIPX_PARCEL: Invalid option". */
   issues: string[];
 }
@@ -158,6 +162,17 @@ function enforceSandbox(e: ParsedEnv, issues: string[]): ParsedEnv {
   return { ...e, MOCK_PAYMENTS: false, MOCK_INPOST: false, MOCK_EMAIL: false };
 }
 
+/** Invalid PROMO_CODES = no codes (reported in issues) - orders keep working, only the codes do not. */
+function promoCodes(e: ParsedEnv, issues: string[]): PromoCodes {
+  if (!e.PROMO_CODES) return new Map();
+  try {
+    return parsePromoCodes(e.PROMO_CODES);
+  } catch (err) {
+    issues.push(`PROMO_CODES: ${(err as Error).message} - ignored`);
+    return new Map();
+  }
+}
+
 export function loadConfig(env: Env): AppConfig {
   const parsed = parseEnv(env);
   const issues = parsed.issues;
@@ -173,6 +188,7 @@ export function loadConfig(env: Env): AppConfig {
     admin: adminAuth(e),
     turnstileSecret: e.TURNSTILE_SECRET,
     clientHashSalt: e.CLIENT_HASH_SALT ?? DEFAULT_SALT,
+    promoCodes: promoCodes(e, issues),
     issues,
   };
 }

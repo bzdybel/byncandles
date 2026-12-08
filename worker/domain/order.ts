@@ -78,7 +78,10 @@ export interface Order {
   gift: boolean;
   notes: string | null;
   itemsTotal: number;
+  /** 2+1 promotion and promo code together. */
   discount: number;
+  /** Promo code used (normalized), null = none. */
+  promoCode: string | null;
   deliveryCost: number;
   total: number;
   shipmentId: string | null;
@@ -114,7 +117,7 @@ export interface OrderItem {
 
 export type NewOrder = Pick<
   Order,
-  'id' | 'number' | 'correlationId' | 'createdAt' | 'clientHash' | 'customerName' | 'email' | 'phone' | 'deliveryPointId' | 'gift' | 'notes' | 'itemsTotal' | 'discount' | 'deliveryCost' | 'total'
+  'id' | 'number' | 'correlationId' | 'createdAt' | 'clientHash' | 'customerName' | 'email' | 'phone' | 'deliveryPointId' | 'gift' | 'notes' | 'itemsTotal' | 'discount' | 'promoCode' | 'deliveryCost' | 'total'
 > & { holdUntil: number };
 
 /** Fields needed by the reservation rules. */
