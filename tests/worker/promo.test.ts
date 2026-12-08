@@ -58,3 +58,15 @@ test('promo: emails name the code next to the discount', () => {
   assert.match(mail.html, /Rabat \(kod TEST1\)/);
   assert.match(shopNotification(o, items, { shipment: { kind: 'disabled' }, paidLate: false, customerEmailSent: true, adminUrl: 'https://byncandles.pl/api/admin' }).text, /kod TEST1/);
 });
+
+test('promo: the cart preview (pricing.totals) gives the same amount as the order API', async () => {
+  const { totals } = await import('../../src/lib/pricing.ts');
+  const lines = [{ id: 'rose', price: 4000, qty: 2 }, { id: 'shell', price: 3000, qty: 1 }];
+  for (const [code, rule] of CODES) {
+    const preview = totals(lines, CONFIG, rule);
+    const f = order({ promo: code, items: [{ id: 'rose', qty: 2 }, { id: 'shell', qty: 1 }] });
+    assert.equal(preview.total, f.total, code);
+    assert.equal(preview.discount + preview.codeDiscount, f.discount, code);
+  }
+  assert.equal(totals([], CONFIG, { total: 100 }).total, 0, 'empty cart stays 0');
+});

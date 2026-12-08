@@ -44,8 +44,7 @@ export const holdDuration = (heldUnits: number, remainingUnits: number) =>
   remainingUnits > 0 && heldUnits / remainingUnits >= HOLD_PRESSURE_RATIO ? PRESSURE_HOLD_MS : RESERVATION_MS;
 /** After this many attempts a fulfillment step (shipment, email) waits for a human. */
 export const MAX_ATTEMPTS = 3;
-/** Minimum order total (grosze) - gateways do not accept transactions of a few grosze. */
-export const MIN_ORDER_TOTAL = 100;
+export { MIN_ORDER_TOTAL } from '../../src/lib/promo.ts';
 
 // ── Limits against blocking the shop (an unpaid reservation takes items away from others for RESERVATION_MS) ──
 

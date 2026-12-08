@@ -369,3 +369,16 @@ test('promo code: API stores the code and charges the reduced amount; unknown co
   assert.equal(bad.status, 400);
   assert.deepEqual((await bad.json()).fields, ['promo']);
 });
+
+test('promo check: known code → its rule (case-insensitive), unknown or missing → field error', async () => {
+  const env = testEnv({ PROMO_CODES: '{"TEST1": {"total": 100}}' });
+  const ok = await post(env, '/api/promo', { code: ' test1 ' });
+  assert.equal(ok.status, 200);
+  assert.deepEqual(await ok.json(), { code: 'TEST1', rule: { total: 100 } });
+  for (const body of [{ code: 'NOPE' }, { code: 5 }, {}, { code: 'x'.repeat(41) }]) {
+    const bad = await post(env, '/api/promo', body);
+    assert.equal(bad.status, 400, JSON.stringify(body));
+    assert.deepEqual((await bad.json()).fields, ['promo']);
+  }
+  assert.equal((await post(testEnv(), '/api/promo', { code: 'TEST1' })).status, 400, 'no PROMO_CODES = no codes');
+});

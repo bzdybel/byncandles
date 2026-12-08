@@ -15,7 +15,8 @@ import { totals, type ShopConfig } from '../../src/lib/pricing.ts';
 import { isValidVariant, lineKey, NO_VARIANTS } from '../../src/lib/variants.ts';
 import type { Catalog } from '../../src/scripts/cart-store.ts';
 import { MAX_LINES_PER_ORDER, MAX_QTY_PER_LINE, MIN_ORDER_TOTAL, type NewOrder, type OrderItem } from '../domain/order.ts';
-import { MAX_PROMO_CODE_LENGTH, normalizePromoCode, promoCodeDiscount, type PromoCodes } from '../domain/promo.ts';
+import type { PromoCodes } from '../domain/promo.ts';
+import { MAX_PROMO_CODE_LENGTH, normalizePromoCode } from '../../src/lib/promo.ts';
 import { InsufficientStockError, ValidationError } from '../errors/AppError.ts';
 import { uuidSchema } from '../utils/ports.ts';
 
@@ -103,10 +104,9 @@ export function parseOrderRequest(body: unknown, catalog: Catalog, cfg: ShopConf
   const missing = lines.filter(({ productId, quantity }) => !catalog[productId] || quantity > catalog[productId][2]).map((l) => l.productId);
   if (missing.length) throw new InsufficientStockError(missing);
 
-  const sum = totals(lines.map((i) => ({ id: i.productId, price: i.unitPrice, qty: i.quantity })), cfg);
+  const sum = totals(lines.map((i) => ({ id: i.productId, price: i.unitPrice, qty: i.quantity })), cfg, promoRule);
   // The gateway will not accept a transaction below 1 PLN (e.g. a product priced 0 in the panel).
   if (sum.total < MIN_ORDER_TOTAL) throw new ValidationError(['items']);
-  const codeDiscount = promoRule ? promoCodeDiscount(promoRule, sum) : 0;
 
   const f = form.data;
   return {
@@ -118,10 +118,10 @@ export function parseOrderRequest(body: unknown, catalog: Catalog, cfg: ShopConf
       gift: f.gift === true,
       notes: f.notes || null,
       itemsTotal: sum.subtotal,
-      discount: sum.discount + codeDiscount,
+      discount: sum.discount + sum.codeDiscount,
       promoCode,
       deliveryCost: sum.shipping,
-      total: sum.total - codeDiscount,
+      total: sum.total,
     },
     items: lines,
     previousOrderId: req.previous,
