@@ -7,19 +7,30 @@ import Accordion from '../../components/Accordion.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import Price from '../../components/Price.astro';
 import ProductGallery from '../../components/ProductGallery.astro';
+import ProductGrid from '../../components/ProductGrid.astro';
 import { nav, product as t, status, variants, wax } from '../../i18n/pl';
 import { fill } from '../../lib/i18n';
 import { SHARE, THUMB } from '../../lib/media';
 import { formatPln, toMinor } from '../../lib/money';
 import { colorsFor } from '../../lib/variants';
 import { productJsonLd } from '../../lib/schema';
-import { currentPrice, isInStock, publicProducts, categoryUrl, productTitle, productUrl, settings, variantOptions } from '../../lib/shop';
+import { currentPrice, inCategory, isInStock, publicProducts, allCategories, categoryUrl, productTitle, productUrl, settings, variantOptions } from '../../lib/shop';
 import { SITE_URL } from '../../lib/site';
 
-export const getStaticPaths = (async () =>
-  (await publicProducts()).map((product) => ({ params: { slug: product.id }, props: { product } }))) satisfies GetStaticPaths;
+export const getStaticPaths = (async () => {
+  const [products, categories] = await Promise.all([publicProducts(), allCategories()]);
+  return products.map((product) => {
+    // "See also" (up to 4): the same category first, then the rest of the parent category (siblings).
+    // getStaticPaths runs in isolation - no module-level constants here.
+    const own = categories.find((c) => c.id === product.data.category?.id);
+    const parent = categories.find((c) => c.id === own?.data.parent?.id);
+    const pool = [...(own ? inCategory(products, own, categories) : []), ...(parent ? inCategory(products, parent, categories) : [])];
+    const related = [...new Set(pool)].filter((x) => x.id !== product.id).slice(0, 4);
+    return { params: { slug: product.id }, props: { product, related } };
+  });
+}) satisfies GetStaticPaths;
 
-const { product } = Astro.props;
+const { product, related } = Astro.props;
 const p = product.data;
 const category = p.category ? await getEntry(p.category) : undefined;
 const parentCategory = category?.data.parent ? await getEntry(category.data.parent) : undefined;
@@ -87,7 +98,7 @@ const crumbs = [
         {d?.dimensions && <p class="dims"><span class="t-muted">{t.dimensions}:</span> {d.dimensions}</p>}
 
         {choices.length > 0 && (
-          <div class="choices">
+          <div class="choices" id="choices">
             {choices.map(([key, label, list]) => (
               <div class="choice">
                 <label for={`opt-${key}`}>{label}</label>
@@ -102,6 +113,7 @@ const crumbs = [
         <button
           class="btn btn--block btn--lg"
           type="button"
+          id="buy"
           data-add-to-cart
           data-id={product.id}
           data-name={p.name}
@@ -146,7 +158,23 @@ const crumbs = [
         </div>
       </div>
     </div>
+
+    {related.length > 0 && (
+      <section class="related" aria-labelledby="related-title">
+        <h2 id="related-title">{t.related}</h2>
+        <ProductGrid products={related} headingLevel={3} />
+      </section>
+    )}
   </div>
+
+  {canBuy && (
+    <div class="buybar" data-buybar role="region" aria-label={t.buyBar} hidden>
+      <p class="buybar-info"><span class="buybar-name">{p.name}</span> <strong>{formatPln(currentPrice(p))}</strong></p>
+      {choices.length > 0
+        ? <a class="btn" href="#choices" data-buybar-choose>{t.chooseOptions}</a>
+        : <button class="btn" type="button" data-buybar-add>{t.addToCart}</button>}
+    </div>
+  )}
 </Base>
 
 <script>
@@ -174,6 +202,22 @@ const crumbs = [
       })
       .catch(() => { /* offline - the cart and the server enforce stock anyway */ });
   }
+
+  // Phones: the gallery fills the first screen, so a bar with the price and the button stays at the bottom
+  // whenever the main button is out of view. It only forwards to the main button (stock, variants, cart logic stay there).
+  const bar = document.querySelector<HTMLElement>('[data-buybar]');
+  if (btn && bar) {
+    new IntersectionObserver(([entry]) => {
+      bar.hidden = entry.isIntersecting || btn.disabled;
+    }).observe(btn);
+    bar.querySelector('[data-buybar-add]')?.addEventListener('click', () => btn.click());
+    bar.querySelector('[data-buybar-choose]')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      const smooth = matchMedia('(prefers-reduced-motion: no-preference)').matches;
+      document.getElementById('choices')?.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' });
+      document.querySelector<HTMLSelectElement>('#choices select')?.focus({ preventScroll: true });
+    });
+  }
 </script>
 
 <style>
@@ -199,4 +243,22 @@ const crumbs = [
   dt { color: var(--c-text-muted); }
   dd { margin: 0; }
   .accs { margin-top: var(--sp-6); }
+  .related { margin-top: var(--sp-9); }
+  .related h2 { margin-bottom: var(--sp-5); }
+
+  .buybar {
+    position: fixed; inset: auto 0 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3);
+    padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom));
+    background: var(--c-surface); border-top: 1px solid var(--c-border); box-shadow: var(--e-2);
+  }
+  .buybar[hidden] { display: none; }
+  .buybar-info { margin: 0; min-width: 0; display: grid; font-size: var(--fs-sm); }
+  .buybar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--c-text-muted); }
+  .buybar .btn { flex-shrink: 0; }
+  /* Room for the bar so it never covers the end of the page (footer). */
+  :global(body:has([data-buybar]:not([hidden]))) { padding-bottom: 5rem; }
+  @media (min-width: 56rem) {
+    .buybar, .buybar[hidden] { display: none; }
+    :global(body:has([data-buybar])) { padding-bottom: 0; }
+  }
 </style>

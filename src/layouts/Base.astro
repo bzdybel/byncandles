@@ -23,7 +23,7 @@ const xmas = seasonal.enabled && (!seasonal.until || new Date().toISOString().sl
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <Font cssVariable="--font-display" preload={[{ subset: 'latin', weight: '400', style: 'normal' }]} />
     <Font cssVariable="--font-body" preload={[{ subset: 'latin' }]} />
-    <Font cssVariable="--font-script" preload={[{ subset: 'latin' }]} />
+    <Font cssVariable="--font-script" />
     <Font cssVariable="--font-logo" preload={[{ subset: 'latin', style: 'italic' }]} />
     <script is:inline>
       // Christmas decoration off after its last day (Warsaw time) - the static site is not rebuilt for that.
