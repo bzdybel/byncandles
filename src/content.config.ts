@@ -60,6 +60,8 @@ const categories = defineCollection({
     /** Paragraph after the description pointing to the ready-made scent blends (src/lib/shop.ts → BLENDS_CATEGORY). */
     blendsNote: z.boolean().nullish().transform((v) => v ?? false),
     order: z.number().int().nullish().transform((v) => v ?? 0),
+    /** Google title and description - empty = the page heading and the first paragraph of the description. */
+    seo: opt(z.object({ title: optText, description: optText })),
   }),
 });
 
