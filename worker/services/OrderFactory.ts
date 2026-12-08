@@ -7,6 +7,7 @@
  * 3. Prices and names only from the build-time catalog - the client sends only id + qty (+ colour and scent).
  * 4. Colour and scent only from the lists in the shop settings; lines of one product are merged into one order item
  *    (stock is reserved per product).
+ * 5. Promo code only from the Worker configuration (domain/promo.ts); an unknown code = field error, not a silent full price.
  */
 import * as z from 'zod/mini';
 import { parseOrderForm, withinOrderLimits, type Field } from '../../src/lib/checkout.ts';
@@ -14,6 +15,8 @@ import { totals, type ShopConfig } from '../../src/lib/pricing.ts';
 import { isValidVariant, lineKey, NO_VARIANTS } from '../../src/lib/variants.ts';
 import type { Catalog } from '../../src/scripts/cart-store.ts';
 import { MAX_LINES_PER_ORDER, MAX_QTY_PER_LINE, MIN_ORDER_TOTAL, type NewOrder, type OrderItem } from '../domain/order.ts';
+import type { PromoCodes } from '../domain/promo.ts';
+import { MAX_PROMO_CODE_LENGTH, normalizePromoCode } from '../../src/lib/promo.ts';
 import { InsufficientStockError, ValidationError } from '../errors/AppError.ts';
 import { uuidSchema } from '../utils/ports.ts';
 
@@ -57,6 +60,7 @@ export const requestSchema = z.pipe(
     phone: text(30),
     locker: text(20),
     notes: text(500, true),
+    promo: text(MAX_PROMO_CODE_LENGTH),
     gift: flag,
     terms: flag,
     items: z.optional(z.unknown()),
@@ -65,23 +69,27 @@ export const requestSchema = z.pipe(
 );
 
 export interface ParsedOrder {
-  fields: Pick<NewOrder, 'customerName' | 'email' | 'phone' | 'deliveryPointId' | 'gift' | 'notes' | 'itemsTotal' | 'discount' | 'deliveryCost' | 'total'>;
+  fields: Pick<NewOrder, 'customerName' | 'email' | 'phone' | 'deliveryPointId' | 'gift' | 'notes' | 'itemsTotal' | 'discount' | 'promoCode' | 'deliveryCost' | 'total'>;
   items: OrderItem[];
   previousOrderId?: string;
 }
 
 /**
  * @param catalog catalog minus taken items - a preliminary stock check (the final one: reservation in D1)
+ * @param promoCodes codes from the Worker configuration (PROMO_CODES)
  * @throws ValidationError (form fields + 'items') | InsufficientStockError
  */
-export function parseOrderRequest(body: unknown, catalog: Catalog, cfg: ShopConfig): ParsedOrder {
+export function parseOrderRequest(body: unknown, catalog: Catalog, cfg: ShopConfig, promoCodes: PromoCodes = new Map()): ParsedOrder {
   const req = z.parse(requestSchema, body); // does not throw: every field has a fallback value
   const form = parseOrderForm(req);
   const options = cfg.options ?? NO_VARIANTS;
   const items = z.safeParse(itemsSchema, req.items);
   const itemsOk = items.success && items.data.every((i) => isValidVariant(options, i.id, i.variant));
-  const invalid: (Field | 'items')[] = [...(form.ok ? [] : form.fields), ...(itemsOk ? [] : ['items' as const])];
-  if (!form.ok || !items.success || !itemsOk) throw new ValidationError(invalid);
+  const promoCode = req.promo ? normalizePromoCode(req.promo) : null;
+  const promoRule = promoCode ? promoCodes.get(promoCode) : undefined;
+  const promoOk = !promoCode || promoRule !== undefined;
+  const invalid: (Field | 'items')[] = [...(form.ok ? [] : form.fields), ...(promoOk ? [] : ['promo' as const]), ...(itemsOk ? [] : ['items' as const])];
+  if (!form.ok || !items.success || !itemsOk || !promoOk) throw new ValidationError(invalid);
 
   const byProduct = new Map<string, OrderItem>();
   for (const { id, qty, variant } of items.data) {
@@ -96,7 +104,7 @@ export function parseOrderRequest(body: unknown, catalog: Catalog, cfg: ShopConf
   const missing = lines.filter(({ productId, quantity }) => !catalog[productId] || quantity > catalog[productId][2]).map((l) => l.productId);
   if (missing.length) throw new InsufficientStockError(missing);
 
-  const sum = totals(lines.map((i) => ({ id: i.productId, price: i.unitPrice, qty: i.quantity })), cfg);
+  const sum = totals(lines.map((i) => ({ id: i.productId, price: i.unitPrice, qty: i.quantity })), cfg, promoRule);
   // The gateway will not accept a transaction below 1 PLN (e.g. a product priced 0 in the panel).
   if (sum.total < MIN_ORDER_TOTAL) throw new ValidationError(['items']);
 
@@ -110,7 +118,8 @@ export function parseOrderRequest(body: unknown, catalog: Catalog, cfg: ShopConf
       gift: f.gift === true,
       notes: f.notes || null,
       itemsTotal: sum.subtotal,
-      discount: sum.discount,
+      discount: sum.discount + sum.codeDiscount,
+      promoCode,
       deliveryCost: sum.shipping,
       total: sum.total,
     },

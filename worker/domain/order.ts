@@ -44,8 +44,7 @@ export const holdDuration = (heldUnits: number, remainingUnits: number) =>
   remainingUnits > 0 && heldUnits / remainingUnits >= HOLD_PRESSURE_RATIO ? PRESSURE_HOLD_MS : RESERVATION_MS;
 /** After this many attempts a fulfillment step (shipment, email) waits for a human. */
 export const MAX_ATTEMPTS = 3;
-/** Minimum order total (grosze) - gateways do not accept transactions of a few grosze. */
-export const MIN_ORDER_TOTAL = 100;
+export { MIN_ORDER_TOTAL } from '../../src/lib/promo.ts';
 
 // ── Limits against blocking the shop (an unpaid reservation takes items away from others for RESERVATION_MS) ──
 
@@ -78,7 +77,10 @@ export interface Order {
   gift: boolean;
   notes: string | null;
   itemsTotal: number;
+  /** 2+1 promotion and promo code together. */
   discount: number;
+  /** Promo code used (normalized), null = none. */
+  promoCode: string | null;
   deliveryCost: number;
   total: number;
   shipmentId: string | null;
@@ -114,7 +116,7 @@ export interface OrderItem {
 
 export type NewOrder = Pick<
   Order,
-  'id' | 'number' | 'correlationId' | 'createdAt' | 'clientHash' | 'customerName' | 'email' | 'phone' | 'deliveryPointId' | 'gift' | 'notes' | 'itemsTotal' | 'discount' | 'deliveryCost' | 'total'
+  'id' | 'number' | 'correlationId' | 'createdAt' | 'clientHash' | 'customerName' | 'email' | 'phone' | 'deliveryPointId' | 'gift' | 'notes' | 'itemsTotal' | 'discount' | 'promoCode' | 'deliveryCost' | 'total'
 > & { holdUntil: number };
 
 /** Fields needed by the reservation rules. */

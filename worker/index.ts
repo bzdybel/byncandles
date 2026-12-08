@@ -20,6 +20,7 @@ import {
 import { CatalogHandler } from './handlers/CatalogHandler.ts';
 import { DevPaymentHandler } from './handlers/DevPaymentHandler.ts';
 import { CreateOrderHandler, OrderStatusHandler, PaymentWebhookHandler } from './handlers/OrderHandlers.ts';
+import { CheckPromoHandler } from './handlers/PromoHandler.ts';
 import type { Handler } from './handlers/types.ts';
 import { isPurgeSlot, purgeOldHistory } from './jobs/PurgeHistoryJob.ts';
 import { reconcileOrders } from './jobs/ReconcileOrdersJob.ts';
@@ -49,6 +50,7 @@ interface Route {
 const ROUTES: Route[] = [
   { method: 'GET', pattern: /^\/catalog\.json$/, handler: CatalogHandler, quiet: true, rateLimit: { kind: 'read', key: 'catalog' } },
   { method: 'POST', pattern: /^\/api\/orders\/?$/, handler: CreateOrderHandler, rateLimit: { kind: 'write', key: 'orders' } },
+  { method: 'POST', pattern: /^\/api\/promo\/?$/, handler: CheckPromoHandler, rateLimit: { kind: 'write', key: 'promo' } },
   { method: 'GET', pattern: /^\/api\/orders\/(?<id>[^/]+)\/?$/, handler: OrderStatusHandler, rateLimit: { kind: 'read', key: 'status' } },
   { method: 'POST', pattern: new RegExp(`^${WEBHOOK_PATH}/?$`), handler: PaymentWebhookHandler },
   { method: 'GET', pattern: /^\/api\/dev\/payments\/(?<id>[^/]+)\/complete\/?$/, handler: DevPaymentHandler },

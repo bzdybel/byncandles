@@ -355,3 +355,30 @@ test('admin: no or wrong password 401, unconfigured panel 503, list with problem
   assert.equal((await call(env, '/api/admin/orders?status=XYZ', { headers: adminAuth })).status, 400);
   assert.equal((await (await call(env, '/api/admin/orders?status=payment_pending&limit=abc', { headers: adminAuth })).json()).length, 1, 'letter case and invalid limit');
 });
+
+test('promo code: API stores the code and charges the reduced amount; unknown code → field error', async () => {
+  const env = testEnv({ PROMO_CODES: '{"TEST1": {"total": 100}}' });
+  const res = await post(env, '/api/orders', { ...ORDER_BODY, promo: 'test1' });
+  assert.equal(res.status, 201);
+  const { number } = await res.json();
+  const detail = await admin(env, number);
+  assert.deepEqual([detail.order.total, detail.order.discount, detail.order.promoCode], [100, 4000 + 1499 - 100, 'TEST1']);
+  assert.equal(detail.events[0].data.promoCode, 'TEST1');
+
+  const bad = await post(env, '/api/orders', { ...ORDER_BODY, promo: 'WRONG' });
+  assert.equal(bad.status, 400);
+  assert.deepEqual((await bad.json()).fields, ['promo']);
+});
+
+test('promo check: known code → its rule (case-insensitive), unknown or missing → field error', async () => {
+  const env = testEnv({ PROMO_CODES: '{"TEST1": {"total": 100}}' });
+  const ok = await post(env, '/api/promo', { code: ' test1 ' });
+  assert.equal(ok.status, 200);
+  assert.deepEqual(await ok.json(), { code: 'TEST1', rule: { total: 100 } });
+  for (const body of [{ code: 'NOPE' }, { code: 5 }, {}, { code: 'x'.repeat(41) }]) {
+    const bad = await post(env, '/api/promo', body);
+    assert.equal(bad.status, 400, JSON.stringify(body));
+    assert.deepEqual((await bad.json()).fields, ['promo']);
+  }
+  assert.equal((await post(testEnv(), '/api/promo', { code: 'TEST1' })).status, 400, 'no PROMO_CODES = no codes');
+});

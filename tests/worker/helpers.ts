@@ -27,7 +27,7 @@ function statement(db: DatabaseSync, sql: string, params: Value[] = []): D1Prepa
   };
 }
 
-export const MIGRATIONS = ['0001_orders.sql', '0002_sales_and_lease.sql', '0003_client_hash.sql', '0004_hold_until.sql', '0005_webhook_dedupe.sql', '0006_item_variants.sql'];
+export const MIGRATIONS = ['0001_orders.sql', '0002_sales_and_lease.sql', '0003_client_hash.sql', '0004_hold_until.sql', '0005_webhook_dedupe.sql', '0006_item_variants.sql', '0007_promo_code.sql'];
 
 /** @param migrations all by default - the migration test passes only a subset */
 export function createD1(migrations = MIGRATIONS): D1Database & { raw: DatabaseSync } {

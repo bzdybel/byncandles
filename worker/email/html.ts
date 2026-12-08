@@ -100,7 +100,7 @@ export function customerConfirmationHtml(order: Order, items: OrderItem[], origi
 
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:14px;">
       ${row(h.subtotal, formatMinor(order.itemsTotal))}
-      ${order.discount ? row(h.discount, `−${formatMinor(order.discount)}`, { color: '#4f6b4a' }) : ''}
+      ${order.discount ? row(order.promoCode ? esc(fill(h.discountCode, { code: order.promoCode })) : h.discount, `−${formatMinor(order.discount)}`, { color: '#4f6b4a' }) : ''}
       ${row(esc(fill(h.shipping, { locker: order.deliveryPointId })), order.deliveryCost ? formatMinor(order.deliveryCost) : esc(cart.free))}
       <tr><td colspan="2" style="padding-top:8px;border-bottom:1px solid ${C.border};font-size:0;line-height:0;">&nbsp;</td></tr>
       ${row(h.total, formatMinor(order.total), { strong: true })}

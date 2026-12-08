@@ -13,10 +13,13 @@ const show = (root: ParentNode, key: string, visible: boolean) => {
   if (el) el.hidden = !visible;
 };
 
-/** Fills in the CartTotals.astro component. */
-export function renderTotals(root: ParentNode, totals: Totals): void {
+/** Fills in the CartTotals.astro component. `code` - applied promo code (checkout page), shown in the row label. */
+export function renderTotals(root: ParentNode, totals: Totals, code?: string): void {
   set(root, 'subtotal', formatMinor(totals.subtotal));
   set(root, 'discount', `−${formatMinor(totals.discount)}`);
+  set(root, 'codeDiscount', `−${formatMinor(totals.codeDiscount)}`);
+  set(root, 'codeLabel', code ? fill(t.codeDiscountNamed, { code }) : t.codeDiscount);
+  show(root, 'codeDiscount', totals.codeDiscount > 0);
   set(root, 'shipping', totals.shipping === 0 ? t.free : formatMinor(totals.shipping));
   set(root, 'total', formatMinor(totals.total));
   show(root, 'discount', totals.discount > 0);

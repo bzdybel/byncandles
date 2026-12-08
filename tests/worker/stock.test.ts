@@ -23,6 +23,7 @@ const newOrder = (createdAt = NOW, number?: string): NewOrder => {
     notes: null,
     itemsTotal: 3000,
     discount: 0,
+    promoCode: null,
     deliveryCost: 0,
     total: 3000,
     holdUntil: createdAt + RESERVATION_MS,

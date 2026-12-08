@@ -55,7 +55,7 @@ type StepColumns = { done: string; attempts: string; error?: string; status?: st
 const ORDER_COLUMNS = `id, number, status, correlation_id AS correlationId, created_at AS createdAt,
   payment_provider AS paymentProvider, payment_pending_at AS paymentPendingAt, payment_reference AS paymentReference,
   payment_confirmed_at AS paymentConfirmedAt, customer_name AS customerName, email, phone, delivery_point_id AS deliveryPointId,
-  gift, notes, items_total AS itemsTotal, discount, delivery_cost AS deliveryCost, total, shipment_id AS shipmentId,
+  gift, notes, items_total AS itemsTotal, discount, promo_code AS promoCode, delivery_cost AS deliveryCost, total, shipment_id AS shipmentId,
   shipment_status AS shipmentStatus, shipment_attempts AS shipmentAttempts, shipment_error AS shipmentError,
   email_sent_at AS emailSentAt, email_attempts AS emailAttempts, shop_notified_at AS shopNotifiedAt,
   shop_notify_attempts AS shopNotifyAttempts, client_hash AS clientHash, hold_until AS holdUntil`;
@@ -176,17 +176,17 @@ export class OrderStorage {
     statements.push(
       this.db
         .prepare(
-          `INSERT INTO orders (id, number, status, correlation_id, created_at, client_hash, customer_name, email, phone, delivery_point_id, gift, notes, items_total, discount, delivery_cost, total, hold_until)
+          `INSERT INTO orders (id, number, status, correlation_id, created_at, client_hash, customer_name, email, phone, delivery_point_id, gift, notes, items_total, discount, delivery_cost, total, hold_until, promo_code)
            SELECT ?1, ?2, CASE WHEN ?3 IS NULL OR (
                (SELECT COUNT(*) FROM orders WHERE client_hash = ?3 AND status IN (${AWAITING_SQL}) AND hold_until > ?4) < ${MAX_PENDING_PER_CLIENT}
                AND COALESCE((SELECT SUM(i.quantity) ${ACTIVE_HOLDS('?4')} AND o.client_hash = ?3), 0) + ?18 <= ${MAX_PENDING_UNITS_PER_CLIENT}
              ) THEN '${OrderStatus.CREATED}' END,
-             ?5, ?6, ?3, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17`,
+             ?5, ?6, ?3, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?19`,
         )
         .bind(
           order.id, order.number, order.clientHash, now, order.correlationId, order.createdAt, order.customerName, order.email,
           order.phone, order.deliveryPointId, order.gift ? 1 : 0, order.notes, order.itemsTotal, order.discount, order.deliveryCost, order.total,
-          order.holdUntil, units,
+          order.holdUntil, units, order.promoCode ?? null,
         ),
     );
     for (const item of items) {

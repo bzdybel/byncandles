@@ -7,6 +7,7 @@ const { shippingLabel = cart.shipping, totalLabel = cart.total } = Astro.props;
 <dl class="totals">
   <div><dt>{cart.subtotal}</dt><dd data-t="subtotal">&nbsp;</dd></div>
   <div class="discount" data-row="discount" hidden><dt>{cart.discount}</dt><dd data-t="discount"></dd></div>
+  <div class="discount" data-row="codeDiscount" hidden><dt data-t="codeLabel">{cart.codeDiscount}</dt><dd data-t="codeDiscount"></dd></div>
   <div><dt>{shippingLabel}</dt><dd data-t="shipping">&nbsp;</dd></div>
   <div class="grand"><dt>{totalLabel}</dt><dd data-t="total">&nbsp;</dd></div>
 </dl>

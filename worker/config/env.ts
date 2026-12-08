@@ -56,6 +56,8 @@ export interface Env {
   TURNSTILE_SECRET?: string;
   /** Salt for the client IP hash (unpaid reservation limit). Without it - a fixed default. */
   CLIENT_HASH_SALT?: string;
+  /** Promo codes, JSON: {"CODE": {"percent": 10}} or {"CODE": {"total": 100}} (grosze) - see domain/promo.ts. A secret: the repo is public. */
+  PROMO_CODES?: string;
 
   /** Cloudflare Rate Limiting (wrangler.jsonc → ratelimits). No binding = no limit (e.g. tests). */
   RATE_LIMITER?: RateLimiter;

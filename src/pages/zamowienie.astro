@@ -13,14 +13,17 @@ const GEO_HOST = 'https://geowidget.easypack24.net';
 // Orders and payments API (Worker, usually `/api/orders`). Without it - an order summary to send via Instagram.
 const endpoint = import.meta.env.PUBLIC_CHECKOUT_ENDPOINT ?? '';
 // Cloudflare Turnstile ("I am not a robot") - site key from the Cloudflare dashboard; secret: TURNSTILE_SECRET in the Worker.
+// Promo code check (worker/handlers/PromoHandler.ts) - only with online payments.
+const promoEndpoint = endpoint ? '/api/promo' : '';
 const turnstileKey = endpoint ? (import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '') : '';
 
-const ERRORS: Record<Field, string> = { name: t.nameError, email: t.emailError, phone: t.phoneError, locker: t.lockerError, terms: t.termsError };
+const ERRORS: Record<Field, string> = { name: t.nameError, email: t.emailError, phone: t.phoneError, locker: t.lockerError, promo: t.promoError, terms: t.termsError };
 // Texts needed by the page script - embedded here rather than imported in JS (smaller shared bundle).
 const clientTexts = {
   text: t.text, free: cart.free, submitting: t.submitting, submitPay: t.submitPay, submitError: t.submitError,
   errorRef: t.errorRef, stockError: t.stockError, rateLimited: t.rateLimited, lockerNotFound: t.lockerNotFound,
   pendingLimit: t.pendingLimit, captchaError: t.captchaError, tooManyItems: fill(t.tooManyItems, { max: MAX_UNITS_PER_ORDER }),
+  promoApply: t.promoApply, promoRemove: t.promoRemove, promoChecking: t.promoChecking, promoApplied: t.promoApplied, promoEmpty: t.promoEmpty, promoNetwork: t.promoNetwork,
   copied: t.copied, copyFailed: t.copyFailed, lockerSelected: t.lockerSelected, mapFailed: t.mapFailed, variant: variants.label,
 };
 export type ClientTexts = typeof clientTexts;
@@ -88,6 +91,15 @@ const fields = [
             <label for="co-notes">{t.notes} <span class="t-muted">{t.optional}</span></label>
             <textarea id="co-notes" name="notes" rows="3"></textarea>
           </div>
+          <div class="field" hidden={!promoEndpoint}>
+            <label for="co-promo">{t.promo} <span class="t-muted">{t.optional}</span></label>
+            <div class="promo">
+              <input id="co-promo" name="promo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" aria-describedby="co-promo-err co-promo-hint" />
+              <button type="button" class="btn btn--ghost" data-promo-apply data-endpoint={promoEndpoint}>{t.promoApply}</button>
+            </div>
+            <p class="hint" id="co-promo-hint" aria-live="polite" data-promo-hint></p>
+            <p class="err" id="co-promo-err" data-msg={ERRORS.promo}></p>
+          </div>
         </fieldset>
 
         <label class="check">
@@ -137,6 +149,7 @@ const fields = [
   import { fill } from '../lib/i18n';
   import { formatMinor } from '../lib/money';
   import { totals } from '../lib/pricing';
+  import type { AppliedPromo } from '../lib/promo';
   import { CHANGE_EVENT, PENDING_ORDER_KEY, read, readConfig, sync } from '../scripts/cart-store';
   import { renderTotals } from '../scripts/cart-ui';
 
@@ -147,9 +160,12 @@ const fields = [
 
   const cell = (text: string) => Object.assign(document.createElement('span'), { textContent: text });
 
+  /** Promo code confirmed by POST /api/promo - the order API checks and recalculates it again. */
+  let promo: AppliedPromo | null = null;
+
   function render() {
     const items = read();
-    const sum = totals(items, cfg);
+    const sum = totals(items, cfg, promo?.rule);
     document.documentElement.classList.remove('co-empty');
     q('[data-co-empty]').hidden = items.length > 0;
     q('[data-co-main]').hidden = items.length === 0 || !q('[data-co-fallback]').hidden;
@@ -165,7 +181,7 @@ const fields = [
         return li;
       }),
     );
-    renderTotals(document, sum);
+    renderTotals(document, sum, promo?.code);
     q('[data-co-unique]').hidden = !needsUniqueNote(cfg.options ?? NO_VARIANTS, items.map((i) => i.id));
     return { items, sum };
   }
@@ -173,7 +189,7 @@ const fields = [
   function readForm(): OrderForm {
     const d = new FormData(form);
     const str = (k: string) => String(d.get(k) ?? '');
-    return { name: str('name'), email: str('email'), phone: str('phone'), locker: str('locker'), notes: str('notes'), gift: d.has('gift'), terms: d.has('terms') };
+    return { name: str('name'), email: str('email'), phone: str('phone'), locker: str('locker'), notes: str('notes'), promo: str('promo'), gift: d.has('gift'), terms: d.has('terms') };
   }
 
   function showError(field: Field, invalid: boolean, message?: string) {
@@ -197,10 +213,58 @@ const fields = [
 
   interface ApiError { error?: string; fields?: string[]; reasons?: Record<string, string> }
 
+  const promoInput = q<HTMLInputElement>('#co-promo');
+  const promoBtn = q<HTMLButtonElement>('[data-promo-apply]');
+
+  function setPromo(applied: AppliedPromo | null) {
+    promo = applied;
+    promoInput.readOnly = applied !== null;
+    if (applied) promoInput.value = applied.code;
+    promoBtn.textContent = applied ? t.promoRemove : t.promoApply;
+    q('[data-promo-hint]').textContent = applied ? fill(t.promoApplied, { code: applied.code }) : '';
+    render();
+  }
+
+  async function applyPromo() {
+    const code = promoInput.value.trim();
+    if (!code) return showError('promo', true, t.promoEmpty);
+    promoBtn.disabled = true;
+    promoBtn.textContent = t.promoChecking;
+    try {
+      const res = await fetch(promoBtn.dataset.endpoint!, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) });
+      const json = (await res.json().catch(() => ({}))) as ApiError & Partial<AppliedPromo>;
+      if (res.ok && json.code && json.rule) {
+        showError('promo', false);
+        setPromo({ code: json.code, rule: json.rule });
+      } else {
+        showError('promo', true, res.status === 429 ? t.rateLimited : res.status === 400 ? undefined : t.promoNetwork);
+      }
+    } catch {
+      showError('promo', true, t.promoNetwork);
+    } finally {
+      promoBtn.disabled = false;
+      if (!promo) promoBtn.textContent = t.promoApply;
+    }
+  }
+
+  promoBtn.addEventListener('click', () => {
+    if (!promo) return applyPromo();
+    setPromo(null);
+    promoInput.value = '';
+    promoInput.focus();
+  });
+  // Enter in the code field applies the code instead of submitting the order.
+  promoInput.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    if (!promo) applyPromo();
+  });
+
   /** Field errors returned by the server (the same rules + e.g. a non-existent parcel locker). true = shown next to the fields. */
   function showServerFields(json: ApiError): boolean {
     const fields = (json.fields ?? []).filter((f): f is Field => (FIELDS as readonly string[]).includes(f));
     if (!fields.length) return false;
+    if (fields.includes('promo')) setPromo(null); // e.g. the code was withdrawn after it was applied
     fields.forEach((f) => showError(f, true, json.reasons?.[f] === 'not_found' ? t.lockerNotFound : undefined));
     q(`#co-${fields[0]}`).focus();
     return true;
@@ -235,6 +299,7 @@ const fields = [
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...data,
+          promo: promo?.code ?? data.promo,
           phone: normalizePhone(data.phone),
           locker: normalizeLocker(data.locker),
           items: items.map(({ id, qty, variant }) => ({ id, qty, ...(variant && { variant }) })),
@@ -381,6 +446,10 @@ const fields = [
   .hint { color: var(--c-text-muted); }
   .err { color: var(--c-error); }
   .err:empty { display: none; }
+  .hint:empty { display: none; }
+  .promo { display: flex; gap: var(--sp-2); }
+  .promo input { flex: 1; min-width: 0; text-transform: uppercase; }
+  .promo .btn { flex: none; }
   .check { display: flex; gap: var(--sp-3); align-items: flex-start; min-height: var(--tap); cursor: pointer; }
   .check input { width: 20px; height: 20px; margin-top: 3px; accent-color: var(--c-accent); flex: none; }
   .captcha { margin-bottom: var(--sp-4); }

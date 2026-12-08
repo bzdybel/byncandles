@@ -32,6 +32,8 @@ export const orderFormSchema = z.object({
   terms: z.literal(true),
   gift: z.optional(z.boolean()),
   notes: z.optional(z.string()),
+  /** Promo code - checked only by the API (the codes are a Worker secret). */
+  promo: z.optional(z.string()),
 });
 
 /** Raw form data (before validation). */
@@ -42,12 +44,13 @@ export interface OrderForm {
   locker: string;
   gift?: boolean;
   notes?: string;
+  promo?: string;
   terms: boolean;
 }
 export type ValidOrderForm = z.output<typeof orderFormSchema>;
 
-/** Form fields with an error message - in display order. */
-export const FIELDS = ['name', 'email', 'phone', 'locker', 'terms'] as const;
+/** Form fields with an error message - in display order ('promo': only the API reports it - unknown code). */
+export const FIELDS = ['name', 'email', 'phone', 'locker', 'promo', 'terms'] as const;
 export type Field = (typeof FIELDS)[number];
 
 const isField = (key: unknown): key is Field => (FIELDS as readonly unknown[]).includes(key);
@@ -89,5 +92,6 @@ export function summaryText(lines: SummaryLine[], totals: Totals, form: OrderFor
     `${form.name.trim()} · ${form.email.trim()} · ${normalizePhone(form.phone)}`,
     ...(form.gift ? [t.text.gift] : []),
     ...(form.notes?.trim() ? [fill(t.text.notes, { notes: form.notes.trim() })] : []),
+    ...(form.promo?.trim() ? [fill(t.text.promo, { code: form.promo.trim().toUpperCase() })] : []),
   ].join('\n');
 }
