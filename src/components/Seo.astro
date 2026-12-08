@@ -1,6 +1,8 @@
 ---
 import { brand } from '../i18n/pl';
 import { NOINDEX_PATHS, SITE } from '../lib/site';
+import { organizationJsonLd, websiteJsonLd } from '../lib/schema';
+import { settings } from '../lib/shop';
 
 export interface Props {
   title: string;
@@ -14,9 +16,14 @@ export interface Props {
 const { title, description = brand.description, image, type = 'website', jsonLd } = Astro.props;
 const noindex = Astro.props.noindex || NOINDEX_PATHS.includes(Astro.url.pathname);
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const fullTitle = title === brand.name ? title : `${title} | ${brand.name}`;
+// A title that already starts with the brand (home page) does not get it repeated at the end.
+const fullTitle = title.startsWith(brand.name) ? title : `${title} | ${brand.name}`;
 const ogImage = image ? new URL(image, Astro.site).href : undefined;
-const ld = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+const isHome = Astro.url.pathname === '/';
+// The shop entity on every page (product `seller` points to it); WebSite (the site name in Google) on the home page.
+const { email } = await settings();
+const site = [organizationJsonLd({ email, image: isHome ? ogImage : undefined }), ...(isHome ? [websiteJsonLd()] : [])];
+const ld = [...site, ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [])];
 ---
 <title>{fullTitle}</title>
 <meta name="description" content={description} />
@@ -31,5 +38,8 @@ const ld = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 <meta property="og:url" content={canonical.href} />
 {ogImage && <meta property="og:image" content={ogImage} />}
 <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
+<meta name="twitter:title" content={fullTitle} />
+<meta name="twitter:description" content={description} />
+{ogImage && <meta name="twitter:image" content={ogImage} />}
 
 {ld.map((item) => <script type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', ...item })} />)}

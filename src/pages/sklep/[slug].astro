@@ -13,7 +13,7 @@ import { SHARE, THUMB } from '../../lib/media';
 import { formatPln, toMinor } from '../../lib/money';
 import { colorsFor } from '../../lib/variants';
 import { productJsonLd } from '../../lib/schema';
-import { currentPrice, isInStock, publicProducts, categoryUrl, productUrl, settings, variantOptions } from '../../lib/shop';
+import { currentPrice, isInStock, publicProducts, categoryUrl, productTitle, productUrl, settings, variantOptions } from '../../lib/shop';
 import { SITE_URL } from '../../lib/site';
 
 export const getStaticPaths = (async () =>
@@ -66,7 +66,7 @@ const crumbs = [
 ];
 ---
 <Base
-  title={p.seo?.title ?? p.name}
+  title={productTitle(p)}
   description={p.seo?.description ?? p.shortDescription}
   type="product"
   image={shareUrls[0]}

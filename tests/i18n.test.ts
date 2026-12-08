@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fill, fillHtml, plural } from '../src/lib/i18n.ts';
+import { clip, fill, fillHtml, plural } from '../src/lib/i18n.ts';
 import { legal } from '../src/i18n/pl.ts';
 import { privacyPolicy, termsOfSale } from '../src/i18n/legal.pl.ts';
 
@@ -34,4 +34,15 @@ test('working days: Polish plural forms (1 / 2-4 / 5+, teens use the 5+ form)', 
   const form = (n: number) => fill(plural(n, legal.workingDays), { n });
   const expected: Array<[number, string]> = [[1, one], [2, few], [4, few], [5, many], [12, many], [22, few], [25, many]];
   for (const [n, template] of expected) assert.equal(form(n), fill(template, { n }), String(n));
+});
+
+test('clip: short text unchanged, long text cut at a sentence, else at a word with an ellipsis', () => {
+  assert.equal(clip('Krótki opis.'), 'Krótki opis.');
+  const sentences = `${'a'.repeat(70)}. ${'b'.repeat(120)}.`;
+  assert.equal(clip(sentences), `${'a'.repeat(70)}.`);
+  const words = Array.from({ length: 40 }, () => 'świeca').join(' ');
+  const out = clip(words);
+  assert.ok(out.length <= 160 && out.endsWith('…'));
+  assert.ok(!out.slice(0, -1).endsWith(' ') && words.startsWith(out.slice(0, -1)));
+  assert.ok(out.slice(0, -1).split(' ').every((w) => w === 'świeca'), 'no word cut in half');
 });

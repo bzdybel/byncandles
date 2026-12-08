@@ -20,7 +20,9 @@ export const brand = {
   name: 'by N. candles',
   author: 'Natalia',
   description:
-    'Ręcznie robione świece z wosku sojowego i pszczelego - róże, muszle, krówki i inne małe rzeźby. Tworzy Natalia.',
+    'Ręcznie robione świece z wosku sojowego i pszczelego - róże, muszle, misie, Budda i inne małe rzeźby. Tworzy Natalia.',
+  /** Other spellings of the name people type into Google - schema.org alternateName (site name in search results). */
+  alternateNames: ['by N candles', 'byN candles', 'byncandles'],
   tagline: 'wosk sojowy i pszczeli · rękodzieło',
   logoMark: 'by N.',
   logoSub: 'candles',
@@ -75,6 +77,16 @@ export const status = {
   promo: 'Promocja',
 } as const;
 
+/** Texts for search engines only (titles, structured data). */
+export const seoText = {
+  /** Product page title when the product has no seo.title and its name does not say "świeca" ({name} = product name). */
+  productTitle: 'Świeca {name}',
+  /** Word stems that already say it is a candle - then the name is used as the title as is. */
+  candleWords: ['świec', 'zestaw'],
+  /** schema.org Product.material, {wax} = a wax label below. */
+  material: 'wosk {wax}',
+} as const;
+
 export const wax = {
   soy: 'sojowy',
   beeswax: 'pszczeli (100%)',
@@ -86,9 +98,10 @@ export const wax = {
 } as const;
 
 export const home = {
-  metaTitle: 'Ręcznie robione świece sojowe i z wosku pszczelego',
+  /** Starts with the brand name, so it is not repeated after "|" (src/components/Seo.astro). */
+  metaTitle: 'by N. candles - ręcznie robione świece sojowe i z wosku pszczelego',
   metaDescription:
-    'by N. candles - ręcznie odlewane świece z wosku sojowego i pszczelego: róże, muszle, krówki Highland i inne małe rzeźby. Idealne na prezent.',
+    'by N. candles - ręcznie odlewane świece z wosku sojowego i pszczelego: róże, muszle, misie, Budda i inne małe rzeźby. Idealne na prezent.',
   heroTitle: 'Ręcznie robione świece z wosku sojowego i pszczelego',
   heroQuote:
     '„Każda świeca powstaje ręcznie. Od roztapiania wosku, przez mieszanie zapachu, aż po ostatnie detale. Ten cały proces to coś, co pozwala mi zwolnić tempo i skupić się na «tu» i «teraz»”.',
@@ -216,7 +229,7 @@ export const notFound = {
 export const shop = {
   metaTitle: 'Sklep - ręcznie robione świece sojowe i z wosku pszczelego',
   metaDescription:
-    'Świece-rzeźby by N.: róże, muszle, krówki Highland i inne formy z wosku sojowego i pszczelego. Ręcznie odlewane, gotowe na prezent.',
+    'Świece-rzeźby by N.: róże, muszle, misie, Budda i inne formy z wosku sojowego i pszczelego. Ręcznie odlewane, gotowe na prezent.',
   title: 'Kolekcja świec',
   lead: 'Ręcznie odlewane świece z wosku sojowego i pszczelego - każda powstaje w małej partii, więc każdy egzemplarz jest trochę inny.',
   categories: 'Kategorie',
@@ -228,8 +241,6 @@ export const shop = {
   blendsNote:
     'Nie możesz zdecydować się na konkretny zapach? Zajrzyj do zakładki {link}. Znajdziesz tam świece stworzone z wyjątkowych połączeń olejków zapachowych, które razem tworzą harmonijne i niepowtarzalne aromaty. Może właśnie tam czeka na Ciebie Twój ulubiony zapach 🩷',
   blendsNoteLink: 'GOTOWE KOMPOZYCJE',
-  categoryEmptyLead: 'Świece z tej kategorii pojawią się tu już wkrótce.',
-  categoryEmptyText: 'Jeśli nie chcesz czekać, napisz do mnie na Instagramie albo złóż zamówienie indywidualne - przygotuję coś specjalnie dla Ciebie.',
 } as const;
 
 /** Colour and scent chosen by the customer (product page, cart, order, emails). */

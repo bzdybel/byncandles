@@ -4,7 +4,7 @@ import { getImage } from 'astro:assets';
 import Img from '../components/Img.astro';
 import Base from '../layouts/Base.astro';
 import ProductGrid from '../components/ProductGrid.astro';
-import { brand, common, home } from '../i18n/pl';
+import { common, home } from '../i18n/pl';
 import { IMG } from '../lib/images';
 import { SHARE } from '../lib/media';
 import { publicProducts } from '../lib/shop';
@@ -24,12 +24,8 @@ const showProcess = false;
 // Share image (Facebook, Messenger, WhatsApp) - the hero photo
 const ogImage = new URL((await getImage({ src: IMG.roses.src, ...SHARE })).src, SITE_URL).href;
 
-const jsonLd = [
-  { '@type': 'Organization', '@id': `${SITE_URL}/#organization`, name: brand.name, url: SITE_URL, image: ogImage, sameAs: [SITE.instagram], founder: { '@type': 'Person', name: brand.author } },
-  { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, name: brand.name, url: SITE_URL, inLanguage: 'pl-PL', publisher: { '@id': `${SITE_URL}/#organization` } },
-];
 ---
-<Base title={home.metaTitle} description={home.metaDescription} image={ogImage} jsonLd={jsonLd}>
+<Base title={home.metaTitle} description={home.metaDescription} image={ogImage}>
   <!-- Hero: latte band, text + photo in an arch -->
   <section class="band--latte hero-band">
     <Seasonal part="hero" />

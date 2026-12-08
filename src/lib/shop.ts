@@ -1,6 +1,6 @@
 /** Catalog access (Keystatic → content collections) and product visibility rules. */
 import { getCollection, getEntry, type CollectionEntry } from 'astro:content';
-import { shopErrors } from '../i18n/pl.ts';
+import { seoText, shopErrors } from '../i18n/pl.ts';
 import { fill } from './i18n.ts';
 import { toMinor } from './money.ts';
 import type { ShopConfig } from './pricing.ts';
@@ -23,6 +23,13 @@ export const hasVariants = (p: Product): boolean => !p.data.fixedOptions && !isB
 /** Beeswax candle: natural honey colour and scent, always the same (no choice, no "every candle differs" note). */
 export function isBeeswax(p: Product): boolean {
   return p.data.details?.wax === 'beeswax' || p.data.category?.id === 'wosk-pszczeli';
+}
+
+/** <title> of a product page: seo.title from the panel, else the name - prefixed with "Świeca" when it does not say it is a candle. */
+export function productTitle(p: ProductData): string {
+  if (p.seo?.title) return p.seo.title;
+  const name = p.name.toLocaleLowerCase('pl');
+  return seoText.candleWords.some((w) => name.includes(w)) ? p.name : fill(seoText.productTitle, { name: p.name });
 }
 
 export const productUrl = (p: Product) => `/sklep/${p.id}/`;
@@ -55,7 +62,7 @@ export async function publicProducts(): Promise<Product[]> {
   );
 }
 
-/** All categories, empty ones included (an empty category shows a "coming soon" note). */
+/** All categories, empty ones included - for the shop pages use shopCategories(). */
 export async function allCategories(): Promise<Category[]> {
   const all = await getCollection('categories');
   return all.sort((a, b) => a.data.order - b.data.order || byName(a.data.name, b.data.name));
@@ -66,6 +73,15 @@ export const inCategory = (products: Product[], category: Category, categories: 
   const ids = new Set([category.id, ...categories.filter((c) => c.data.parent?.id === category.id).map((c) => c.id)]);
   return products.filter((p) => p.data.category && ids.has(p.data.category.id));
 };
+
+/**
+ * Categories with at least one public product (its subcategories included). Only these get a page, a link and a sitemap entry -
+ * an empty one appears by itself once a product is added to it.
+ */
+export async function shopCategories(products: Product[]): Promise<Category[]> {
+  const all = await allCategories();
+  return all.filter((c) => inCategory(products, c, all).length > 0);
+}
 
 export async function settings(): Promise<Settings> {
   const e = await getEntry('settings', 'shop');
