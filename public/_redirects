@@ -1,0 +1,4 @@
+# Cloudflare Workers static assets - real 301s (Astro's `redirects` only writes a meta-refresh page).
+# The "About me" page was removed - old links go to the home page.
+/o-mnie/ / 301
+/o-mnie / 301

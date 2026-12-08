@@ -25,11 +25,20 @@ export function isBeeswax(p: Product): boolean {
   return p.data.details?.wax === 'beeswax' || p.data.category?.id === 'wosk-pszczeli';
 }
 
-/** <title> of a product page: seo.title from the panel, else the name - prefixed with "Świeca" when it does not say it is a candle. */
+/** Longest product title (before " | by N. candles") that still gets the wax added - longer names stay as they are. */
+const TITLE_WAX_MAX = 40;
+
+/**
+ * Product title for search (<title>, feed, structured data): seo.title from the panel, else the name - prefixed with
+ * "Świeca" when it does not say it is a candle, and followed by the wax ("z wosku sojowego") when that keeps it short.
+ */
 export function productTitle(p: ProductData): string {
   if (p.seo?.title) return p.seo.title;
   const name = p.name.toLocaleLowerCase('pl');
-  return seoText.candleWords.some((w) => name.includes(w)) ? p.name : fill(seoText.productTitle, { name: p.name });
+  if (seoText.candleWords.some((w) => name.includes(w))) return p.name;
+  const title = fill(seoText.productTitle, { name: p.name });
+  const wax = p.details?.wax && !name.includes('wosk') ? seoText.titleWax[p.details.wax] : undefined;
+  return wax && title.length + wax.length + 1 <= TITLE_WAX_MAX ? `${title} ${wax}` : title;
 }
 
 export const productUrl = (p: Product) => `/sklep/${p.id}/`;
