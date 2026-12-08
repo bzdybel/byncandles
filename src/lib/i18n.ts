@@ -20,3 +20,18 @@ const escapeHtml = (v: string) => v.replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]);
 export function fillHtml(template: string, vars: Record<string, string | number> = {}): string {
   return fill(template, Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, escapeHtml(String(v))])));
 }
+
+/**
+ * Shortens text for a meta description: whole sentences that fit in `max` characters,
+ * else whole words + "…" - never cut mid-word.
+ */
+export function clip(text: string, max = 160): string {
+  const t = text.trim().replace(/\s+/g, ' ');
+  if (t.length <= max) return t;
+  const head = t.slice(0, max);
+  const sentenceEnd = Math.max(head.lastIndexOf('. '), head.lastIndexOf('! '), head.lastIndexOf('? '));
+  if (sentenceEnd >= max / 3) return head.slice(0, sentenceEnd + 1);
+  const words = t.slice(0, max - 1);
+  const space = words.lastIndexOf(' ');
+  return `${(space > 0 ? words.slice(0, space) : words).replace(/[\s,;:–-]+$/, '')}…`;
+}

@@ -4,14 +4,14 @@ import Base from '../../../layouts/Base.astro';
 import Breadcrumbs from '../../../components/Breadcrumbs.astro';
 import CategoryNav from '../../../components/CategoryNav.astro';
 import ProductGrid from '../../../components/ProductGrid.astro';
-import EmptyShop from '../../../components/EmptyShop.astro';
 import { nav, shop } from '../../../i18n/pl';
-import { fill } from '../../../lib/i18n';
-import { allCategories, BLENDS_CATEGORY, inCategory, publicProducts, categoryUrl } from '../../../lib/shop';
+import { clip, fill } from '../../../lib/i18n';
+import { itemListJsonLd } from '../../../lib/schema';
+import { BLENDS_CATEGORY, inCategory, publicProducts, categoryUrl, shopCategories } from '../../../lib/shop';
 
 export const getStaticPaths = (async () => {
   const products = await publicProducts();
-  const categories = await allCategories();
+  const categories = await shopCategories(products);
   return categories.map((k) => ({
     params: { slug: k.id },
     props: { k, categories, products: inCategory(products, k, categories) },
@@ -24,9 +24,9 @@ const parent = categories.find((c) => c.id === k.data.parent?.id);
 const title = parent ? `${parent.data.name} ${k.data.name.charAt(0).toLowerCase()}${k.data.name.slice(1)}` : k.data.name;
 const blends = k.data.blendsNote ? categories.find((c) => c.id === BLENDS_CATEGORY) : undefined;
 const [blendsBefore, blendsAfter] = shop.blendsNote.split('{link}');
-const description = k.data.description?.split('\n')[0].slice(0, 160) ?? fill(shop.categoryFallbackDescription, { name: k.data.name });
+const description = k.data.description ? clip(k.data.description.split('\n')[0]) : fill(shop.categoryFallbackDescription, { name: k.data.name });
 ---
-<Base title={title} description={description} noindex={products.length === 0}>
+<Base title={title} description={description} jsonLd={itemListJsonLd(products)}>
   <section class="container section--tight">
     <Breadcrumbs items={[{ label: nav.shop, href: '/sklep/' }, ...(parent ? [{ label: parent.data.name, href: categoryUrl(parent) }] : []), { label: k.data.name, href: categoryUrl(k) }]} />
     <h1>{title}</h1>
@@ -34,9 +34,7 @@ const description = k.data.description?.split('\n')[0].slice(0, 160) ?? fill(sho
     {blends && <p class="t-lead">{blendsBefore}<a href={categoryUrl(blends)}>{shop.blendsNoteLink}</a>{blendsAfter}</p>}
     <div class="spacer"></div>
     <CategoryNav categories={categories} />
-    {products.length > 0
-      ? <ProductGrid products={products} eagerFirst={2} headingLevel={2} />
-      : <EmptyShop lead={shop.categoryEmptyLead} text={shop.categoryEmptyText} />}
+    <ProductGrid products={products} eagerFirst={1} headingLevel={2} />
   </section>
 </Base>
 
