@@ -262,6 +262,12 @@ export const product = {
   omnibus: 'Najniższa cena z 30 dni przed obniżką: {price}',
   dimensions: 'Wymiary',
   addToCart: 'Dodaj do koszyka',
+  /** Sticky buy bar on phones (shown once the main button scrolls out of view). */
+  buyBar: 'Zakup',
+  /** Bar button when colour/scent have to be chosen - scrolls to the choices. */
+  chooseOptions: 'Wybierz wariant',
+  /** Products from the same category under the product. */
+  related: 'Zobacz też',
   lowStock: 'Zostało {n} szt. - każda świeca to ręcznie odlany egzemplarz.',
   shippingLocker: 'Paczkomat InPost',
   shippingFreeFrom: 'darmowa dostawa od {price}',
