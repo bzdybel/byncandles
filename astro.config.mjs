@@ -14,8 +14,6 @@ export default defineConfig({
   site: SITE_URL,
   // Cloudflare serves /page/index.html at /page/ - we keep a single canonical variant.
   trailingSlash: 'always',
-  // The "About me" page was removed - old links redirect to the home page.
-  redirects: { '/o-mnie/': '/' },
   build: { format: 'directory', inlineStylesheets: 'auto' },
   prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
   image: { responsiveStyles: false },

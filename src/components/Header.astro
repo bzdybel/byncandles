@@ -11,6 +11,7 @@ const { lastOrder } = Astro.props as { lastOrder?: string };
 <Seasonal part="bar" lastOrder={lastOrder} />
 <header class="site-header">
   <div class="topbar">
+    <span class="snow" aria-hidden="true"></span>
     <Seasonal part="lights" />
     <div class="container bar">
       <nav aria-label={nav.label}>
@@ -65,11 +66,13 @@ const { lastOrder } = Astro.props as { lastOrder?: string };
 
   /* Christmas (html.xmas, Seasonal.astro): more room for the lights, snow on the top bar. */
   :global(html.xmas) .brandbar { padding-top: calc(var(--sp-4) + 20px); }
-  /* Snow on the dark top bar - white flakes only read on a dark background. The animation ends exactly one tile
-     further (200 × 48 px tile → 200 × 192 px) so it loops without a jump; --xmas-clock (Base.astro) keeps it going
-     from page to page instead of starting over. */
-  :global(html.xmas) .topbar::before {
-    content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0.55;
+  /* Snow on the dark top bar - white flakes only read on a dark background. .snow clips a layer that is one loop
+     larger (200 × 192 px = 1 × 4 tiles of 200 × 48 px) and slides it with transform, so it loops without a jump and
+     without repainting the bar every frame; --xmas-clock (Base.astro) keeps it going from page to page. */
+  .snow { display: none; }
+  :global(html.xmas) .snow { display: block; position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  :global(html.xmas) .snow::before {
+    content: ''; position: absolute; inset: -192px 0 0 -200px; opacity: 0.55; will-change: transform;
     background-image:
       radial-gradient(1.6px 1.6px at 20px 8px, #fff 60%, transparent 61%), radial-gradient(1.2px 1.2px at 90px 30px, #fff 60%, transparent 61%),
       radial-gradient(2px 2px at 150px 16px, #fff 60%, transparent 61%), radial-gradient(1.2px 1.2px at 60px 42px, #fff 60%, transparent 61%),
@@ -77,7 +80,7 @@ const { lastOrder } = Astro.props as { lastOrder?: string };
     background-size: 200px 48px; animation: snow 36s linear infinite var(--xmas-clock, 0s);
   }
   :global(html.xmas) .topbar > .bar { position: relative; }
-  @keyframes snow { to { background-position: 200px 192px; } }
-  @media (prefers-reduced-motion: reduce) { :global(html.xmas) .topbar::before { animation: none; } }
+  @keyframes snow { to { transform: translate(200px, 192px); } }
+  @media (prefers-reduced-motion: reduce) { :global(html.xmas) .snow::before { animation: none; } }
   @media (max-width: 30rem) { nav a { padding-inline: var(--sp-1); letter-spacing: var(--tracking-button); } }
 </style>

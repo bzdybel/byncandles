@@ -17,6 +17,8 @@ const esc = (v: string) => v.replace(/[&<>"']/g, (c) => XML_ESCAPES[c]);
 const tag = (name: string, value: string | undefined) => (value ? `<g:${name}>${esc(value)}</g:${name}>` : '');
 const pln = (amount: number) => `${(toMinor(amount) / 100).toFixed(2)} PLN`;
 const MAX_IMAGES = 10; // 1 image_link + up to 10 additional_image_link
+/** Google product taxonomy: "Dom i ogród > Ozdoby do domu i ogrodu > Zapachy do domu > Świece". */
+const GOOGLE_CATEGORY_CANDLES = '588';
 
 export const GET: APIRoute = async () => {
   const [products, categories] = await Promise.all([publicProducts(), allCategories()]);
@@ -44,6 +46,7 @@ export const GET: APIRoute = async () => {
         tag('condition', 'new'),
         tag('brand', brand.name),
         tag('identifier_exists', 'no'), // handmade - no GTIN/MPN
+        tag('google_product_category', GOOGLE_CATEGORY_CANDLES),
         tag('product_type', [parent?.data.name, category?.data.name].filter(Boolean).join(' > ')),
         p.details?.wax ? tag('material', fill(seoText.material, { wax: wax[p.details.wax] })) : '',
         '</item>',

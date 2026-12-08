@@ -2,7 +2,7 @@
 import { brand, seoText, wax } from '../i18n/pl.ts';
 import { fill } from './i18n.ts';
 import { toMinor } from './money.ts';
-import { currentPrice, schemaAvailability, productUrl, type Category, type Product, type Settings } from './shop.ts';
+import { currentPrice, productTitle, schemaAvailability, productUrl, type Category, type Product, type Settings } from './shop.ts';
 import { SITE, SITE_URL } from './site.ts';
 
 const RETURN_DAYS = 14;
@@ -22,7 +22,7 @@ export function organizationJsonLd(opts: { email?: string; image?: string }) {
     name: brand.name,
     alternateName: [...brand.alternateNames],
     url: `${SITE_URL}/`,
-    logo: `${SITE_URL}/email/logo.png`,
+    logo: `${SITE_URL}/favicon-192.png`, // square - Google crops logos to a square/circle
     ...(opts.image && { image: opts.image }),
     sameAs: [SITE.instagram],
     founder: { '@type': 'Person', name: brand.author },
@@ -54,7 +54,7 @@ export function itemListJsonLd(products: Product[]) {
       '@type': 'ListItem',
       position: i + 1,
       url: new URL(productUrl(product), SITE_URL).href,
-      name: product.data.name,
+      name: productTitle(product.data),
     })),
   };
 }
@@ -68,7 +68,7 @@ export function productJsonLd(product: Product, opts: { category?: Category; set
   return {
     '@type': 'Product',
     '@id': `${url}#product`,
-    name: p.name,
+    name: productTitle(p), // same as <title> and the Merchant Center feed
     url,
     description: p.description?.trim() || p.shortDescription,
     image: opts.images,
@@ -99,6 +99,7 @@ export function productJsonLd(product: Product, opts: { category?: Category; set
       hasMerchantReturnPolicy: {
         '@type': 'MerchantReturnPolicy',
         applicableCountry: 'PL',
+        merchantReturnLink: `${SITE_URL}/dostawa-i-zwroty/`,
         returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
         merchantReturnDays: RETURN_DAYS,
         returnMethod: 'https://schema.org/ReturnByMail',

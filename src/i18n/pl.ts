@@ -83,6 +83,14 @@ export const seoText = {
   productTitle: 'Świeca {name}',
   /** Word stems that already say it is a candle - then the name is used as the title as is. */
   candleWords: ['świec', 'zestaw'],
+  /** Added after the name in the product title ("Świeca Róża z wosku sojowego") when the title stays short. */
+  titleWax: {
+    soy: 'z wosku sojowego',
+    beeswax: 'z wosku pszczelego',
+    soyBeeswax: 'z wosku sojowo-pszczelego',
+    rapeseed: 'z wosku rzepakowego',
+    coconut: 'z wosku kokosowego',
+  } as Partial<Record<string, string>>,
   /** schema.org Product.material, {wax} = a wax label below. */
   material: 'wosk {wax}',
 } as const;
