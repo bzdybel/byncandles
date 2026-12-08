@@ -7,12 +7,15 @@ import ProductGrid from '../components/ProductGrid.astro';
 import { common, home } from '../i18n/pl';
 import { IMG } from '../lib/images';
 import { SHARE } from '../lib/media';
-import { publicProducts } from '../lib/shop';
+import { categoryUrl, publicProducts, shopCategories } from '../lib/shop';
 import { SITE, SITE_URL } from '../lib/site';
 
 const allProducts = await publicProducts();
 const featured = allProducts.filter((p) => p.data.featured);
 const highlighted = (featured.length ? featured : allProducts).slice(0, 4);
+// Material → its shop category (keyword link); an empty category has no page, so no link.
+const shopCats = await shopCategories(allProducts);
+const materialLink = (id: string) => shopCats.find((c) => c.id === id);
 
 // The top row of the mosaic (3 photos) is visible without scrolling on screens from ~1080 px tall - no lazy-load.
 // Photos on the page should not repeat (including the footer). The 4 best works - photos only, no captions (the range and descriptions are in the shop).
@@ -103,6 +106,9 @@ const ogImage = new URL((await getImage({ src: IMG.roses.src, ...SHARE })).src, 
           <div class="mat" style={`--i: ${i + 2}`} data-reveal-item>
             <h3>{m.title}</h3>
             <p class="t-muted">{m.text}</p>
+            {materialLink(m.category) && (
+              <a class="link-arrow" href={categoryUrl(materialLink(m.category)!)}><span>{m.link}</span></a>
+            )}
           </div>
         ))}
       </div>

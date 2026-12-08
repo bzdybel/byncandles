@@ -130,10 +130,14 @@ export const home = {
   materials: [
     {
       title: 'Wosk sojowy',
+      category: 'wosk-sojowy',
+      link: 'Świece sojowe',
       text: 'Roślinny, czysto palący się wosk, który świetnie oddaje detale formy - od żłobień muszli po płatki róż. Część świec łączę z dodatkiem wosku pszczelego dla głębszego koloru.',
     },
     {
       title: 'Wosk pszczeli z lokalnej pasieki',
+      category: 'wosk-pszczeli',
+      link: 'Świece z wosku pszczelego',
       text: 'Świece w 100% z naturalnego wosku pszczelego, bez zbędnych dodatków - tylko piękny, miodowy kolor i charakterystyczny, delikatny zapach miodu.',
     },
   ],
@@ -617,6 +621,10 @@ export const cms = {
     blendsNoteHint: 'Akapit „Nie możesz zdecydować się na konkretny zapach?” z linkiem do kategorii Gotowe kompozycje.',
     parentHint: 'Np. „Z wosku sojowego” w „Świece dekoracyjne”. Kategoria nadrzędna pokazuje też produkty swoich podkategorii. Tylko jeden poziom.',
     order: 'Kolejność',
+    seo: 'SEO',
+    seoTitle: 'Tytuł w Google (opcjonalnie)',
+    seoTitleHint: 'Hasło, na które kategoria ma się wyświetlać, np. „Świece sojowe ręcznie robione”. Każda kategoria inne.',
+    seoDescription: 'Opis w Google (opcjonalnie)',
   },
   settings: {
     label: 'Ustawienia sklepu',

@@ -124,6 +124,13 @@ export default config({
         parent: fields.relationship({ label: c.parent, description: c.parentHint, collection: 'categories' }),
         blendsNote: fields.checkbox({ label: c.blendsNote, description: c.blendsNoteHint, defaultValue: false }),
         order: fields.integer({ label: c.order, defaultValue: 0 }),
+        seo: fields.object(
+          {
+            title: fields.text({ label: c.seoTitle, description: c.seoTitleHint, validation: { length: { max: 60 } } }),
+            description: fields.text({ label: c.seoDescription, validation: { length: { max: 160 } } }),
+          },
+          { label: c.seo },
+        ),
       },
     }),
   },

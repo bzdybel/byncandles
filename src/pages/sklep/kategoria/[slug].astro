@@ -26,7 +26,7 @@ const blends = k.data.blendsNote ? categories.find((c) => c.id === BLENDS_CATEGO
 const [blendsBefore, blendsAfter] = shop.blendsNote.split('{link}');
 const description = k.data.description ? clip(k.data.description.split('\n')[0]) : fill(shop.categoryFallbackDescription, { name: k.data.name });
 ---
-<Base title={title} description={description} jsonLd={itemListJsonLd(products)}>
+<Base title={k.data.seo?.title ?? title} description={k.data.seo?.description ?? description} jsonLd={itemListJsonLd(products)}>
   <section class="container section--tight">
     <Breadcrumbs items={[{ label: nav.shop, href: '/sklep/' }, ...(parent ? [{ label: parent.data.name, href: categoryUrl(parent) }] : []), { label: k.data.name, href: categoryUrl(k) }]} />
     <h1>{title}</h1>
