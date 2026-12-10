@@ -28,6 +28,9 @@ const drawerTexts = {
 
     <div class="body">
       <ul class="items" role="list" data-cart-items></ul>
+      <p class="t-small bulk" data-cart-bulk hidden>
+        {bulkBefore}{email ? <a href={`mailto:${email}`}>{email}</a> : <a href="/kontakt/">{cart.bulkOrderContact}</a>}{bulkAfter}
+      </p>
       <div class="empty" data-cart-empty hidden>
         <p class="t-lead">{cart.emptyLead}</p>
         <p class="t-muted">{cart.emptyText}</p>
@@ -42,9 +45,6 @@ const drawerTexts = {
           <div class="bar" aria-hidden="true"><span data-cart-free-bar></span></div>
         </div>
       )}
-      <p class="t-small bulk" data-cart-bulk hidden>
-        {bulkBefore}{email ? <a href={`mailto:${email}`}>{email}</a> : <a href="/kontakt/">{cart.bulkOrderContact}</a>}{bulkAfter}
-      </p>
       <CartTotals />
       <a class="btn btn--block btn--lg" href="/zamowienie/">{cart.checkout}</a>
       <button type="button" class="link-btn" data-cart-close>{cart.continue}</button>
@@ -127,11 +127,11 @@ const drawerTexts = {
     $('.stepper', li).setAttribute('aria-label', fill(t.qtyGroup, { name: i.name }));
     const inc = $<HTMLButtonElement>('[data-inc]', li);
     const atStock = productUnits(items, i.id) >= i.max;
-    const atOrderLimit = unitCount(items) >= MAX_UNITS_PER_ORDER;
     inc.disabled = i.qty >= lineRoom(items, i);
+    // Only the stock limit is told per line; the order limit is explained once, under the list.
     const limit = $('[data-limit]', li);
-    limit.textContent = atStock ? t.limit : atOrderLimit ? texts.orderLimit : '';
-    limit.hidden = !inc.disabled;
+    limit.textContent = t.limit;
+    limit.hidden = !(inc.disabled && atStock);
     inc.onclick = () => setQty(key, i.qty + 1);
     $<HTMLButtonElement>('[data-dec]', li).onclick = () => setQty(key, i.qty - 1);
     $<HTMLButtonElement>('[data-remove]', li).onclick = () => {
@@ -217,7 +217,8 @@ const drawerTexts = {
   @keyframes slide-out { to { transform: translateX(100%); } }
   @keyframes fade { from { opacity: 0; } }
 
-  .panel { display: flex; flex-direction: column; height: 100%; }
+  /* On short screens the whole panel scrolls, so the summary never squeezes the list out of view. */
+  .panel { display: flex; flex-direction: column; height: 100%; overflow-y: auto; }
   .top { display: flex; justify-content: space-between; align-items: center; padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--c-border); }
   .title { font-size: var(--fs-xl); margin: 0; }
   .top .icon-btn { margin-right: calc(-1 * var(--sp-3)); }
@@ -225,22 +226,22 @@ const drawerTexts = {
   .promo-bar { background: var(--c-latte); }
   .notice { background: var(--c-surface-alt); }
 
-  .body { flex: 1; overflow-y: auto; padding: var(--sp-2) var(--sp-5); }
+  .body { flex: 1 1 auto; min-height: min(14rem, 40dvh); overflow-y: auto; padding: var(--sp-2) var(--sp-5); }
   .items { list-style: none; margin: 0; padding: 0; }
   .empty { padding-block: var(--sp-7); text-align: center; display: grid; justify-items: center; gap: var(--sp-2); }
 
   .item { display: grid; grid-template-columns: var(--thumb-w) 1fr auto; gap: var(--sp-4); padding-block: var(--sp-4); border-bottom: 1px solid var(--c-border); }
   .thumb { display: block; border-radius: var(--r-sm); overflow: hidden; background: var(--c-surface-alt); aspect-ratio: 4 / 5; }
   .thumb img { width: 100%; height: 100%; object-fit: cover; }
-  .info { display: grid; gap: var(--sp-1); align-content: start; }
+  .info { display: grid; gap: var(--sp-1); align-content: start; min-width: 0; }
   .name { font-family: var(--f-serif); text-decoration: none; line-height: var(--lh-snug); }
-  .row { display: flex; align-items: center; gap: var(--sp-4); margin-top: var(--sp-2); }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); margin-top: var(--sp-2); }
   .line { font-variant-numeric: tabular-nums; }
   .item .link-btn:hover { color: var(--c-error); }
 
   .summary { padding: var(--sp-5); border-top: 1px solid var(--c-border); display: grid; gap: var(--sp-3); }
   .free p { margin-bottom: var(--sp-2); }
-  .bulk { margin: 0; max-width: none; padding: var(--sp-3) var(--sp-4); background: var(--c-surface-alt); border-radius: var(--r-sm); }
+  .bulk { margin: var(--sp-4) 0 var(--sp-2); max-width: none; padding: var(--sp-3) var(--sp-4); background: var(--c-surface-alt); border-radius: var(--r-sm); }
   .bar { height: var(--sp-1); background: var(--c-border); border-radius: var(--r-pill); overflow: hidden; }
   .bar span { display: block; height: 100%; background: var(--c-accent); transition: width var(--t-slow) var(--ease); }
 </style>
