@@ -67,6 +67,16 @@ export const footer = {
   carouselPrev: 'Poprzednie zdjęcia',
   carouselNext: 'Następne zdjęcia',
   copyright: '© {year} {name} · {tagline}',
+  cookieSettings: 'Ustawienia cookies',
+} as const;
+
+/** Consent banner for Google Analytics (shown only when PUBLIC_GA_ID is set). */
+export const consent = {
+  label: 'Zgoda na pliki cookie',
+  text: 'Za Twoją zgodą używamy Google Analytics, żeby wiedzieć, ile osób odwiedza sklep i które świece oglądają. Bez zgody nic nie zbieramy. Zdanie możesz zmienić w każdej chwili w stopce strony.',
+  more: 'Więcej w polityce prywatności',
+  accept: 'Akceptuję',
+  reject: 'Odrzucam',
 } as const;
 
 export const status = {

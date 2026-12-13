@@ -6,7 +6,7 @@
  *   (zabezpieczone przed HTML - fillHtml w src/lib/i18n.ts).
  * - Zmiana treści = zmiana LEGAL_EFFECTIVE w src/lib/site.ts (zamówienia złożone wcześniej podlegają poprzedniej wersji).
  * - Polityka prywatności musi odpowiadać temu, co naprawdę robi kod: dostawcy z worker/ (HotPay, InPost, Resend),
- *   Cloudflare (hosting, D1, Turnstile, logi), skrót IP w D1, koszyk w localStorage. Nowe narzędzie = aktualizacja tekstu.
+ *   Cloudflare (hosting, D1, Turnstile, logi), Google Analytics (za zgodą, ConsentBanner), skrót IP w D1, koszyk w localStorage. Nowe narzędzie = aktualizacja tekstu.
  */
 
 export const termsOfSale = {
@@ -233,7 +233,7 @@ export const privacyPolicy = {
     'Administratorem Twoich danych jest {sellerName} ({brand}). Kontakt: {email}.',
     'Zbieram tylko dane potrzebne do realizacji zamówienia: imię i nazwisko, e-mail, telefon i wybrany paczkomat.',
     'Dane trafiają tylko do firm, które pomagają zrealizować zamówienie: płatności (HotPay), dostawa (InPost), e-maile i hosting.',
-    'Nie używam plików cookie reklamowych ani analitycznych i nie wysyłam newslettera.',
+    'Tylko jeśli się zgodzisz, używam Google Analytics do statystyk odwiedzin. Nie używam plików cookie reklamowych i nie wysyłam newslettera.',
     'Możesz w każdej chwili poprosić o wgląd w swoje dane, ich poprawienie lub usunięcie.',
   ],
   sections: [
@@ -256,6 +256,7 @@ export const privacyPolicy = {
           <li><strong>Płatność</strong> - identyfikator i status transakcji otrzymane od HotPay. Nie mamy dostępu do danych Twojej karty ani konta bankowego.</li>
           <li><strong>Kontakt</strong> - dane z wiadomości, które do nas wysyłasz (e-mail, Instagram), np. przy zamówieniu indywidualnym, odstąpieniu od umowy lub reklamacji.</li>
           <li><strong>Dane techniczne</strong> - adres IP i informacje o przeglądarce, przetwarzane automatycznie przez serwer przy każdym wejściu na stronę. Przy składaniu zamówienia zapisujemy wyłącznie jednokierunkowy skrót adresu IP (z tajną „solą”), z którego nie da się odtworzyć adresu - służy tylko do ograniczania liczby nieopłaconych zamówień z jednego miejsca.</li>
+          <li><strong>Statystyki odwiedzin</strong> - tylko jeśli klikniesz „Akceptuję” w okienku o plikach cookie: identyfikator z pliku cookie Google Analytics, odwiedzone podstrony, przybliżona lokalizacja (kraj, miasto), typ urządzenia i przeglądarki, źródło wejścia na stronę.</li>
         </ul>
       `,
     },
@@ -274,6 +275,7 @@ export const privacyPolicy = {
               <li>ustalenie, dochodzenie i obrona roszczeń.</li>
             </ul>
           </li>
+          <li><strong>Statystyki odwiedzin (Google Analytics)</strong> - poznanie, ile osób odwiedza sklep i które produkty oglądają, żeby go ulepszać - wyłącznie na podstawie Twojej zgody (art. 6 ust. 1 lit. a RODO). Zgodę możesz wycofać w każdej chwili przyciskiem „Ustawienia cookies” w stopce strony; nie wpływa to na zgodność z prawem przetwarzania przed jej wycofaniem.</li>
         </ul>
         <p>Twoje dane nie są wykorzystywane do profilowania ani do podejmowania decyzji wywołujących wobec Ciebie skutki prawne w sposób wyłącznie zautomatyzowany. Automatyczne zabezpieczenia (np. limit nieopłaconych zamówień) mogą czasowo uniemożliwić złożenie kolejnego zamówienia - w takiej sytuacji napisz do nas.</p>
       `,
@@ -287,6 +289,7 @@ export const privacyPolicy = {
           <li><strong>Dane zamówień</strong> - przez czas realizacji umowy, a następnie do upływu terminów przedawnienia roszczeń i obowiązku przechowywania dokumentacji księgowej (5 lat od końca roku podatkowego), łącznie nie dłużej niż 6 lat od końca roku, w którym złożono zamówienie.</li>
           <li><strong>Korespondencja</strong> - przez czas potrzebny do załatwienia sprawy, a jeśli dotyczy zamówienia, reklamacji lub zwrotu - tak długo jak dane tego zamówienia.</li>
           <li><strong>Logi serwera</strong> - krótkotrwale, do 7 dni.</li>
+          <li><strong>Statystyki odwiedzin</strong> - szczegółowe dane w Google Analytics do 14 miesięcy, potem zostają tylko zbiorcze, anonimowe zestawienia; plik cookie Google Analytics wygasa po 2 latach lub wcześniej, gdy wycofasz zgodę.</li>
         </ul>
       `,
     },
@@ -301,6 +304,7 @@ export const privacyPolicy = {
           <li><strong>InPost sp. z o.o.</strong> (Kraków) - doręczenie przesyłki (imię i nazwisko, telefon, e-mail, kod paczkomatu); jest odrębnym administratorem danych w zakresie usługi przewozu. Mapa wyboru paczkomatu na stronie zamówienia jest dostarczana przez InPost.</li>
           <li><strong>Cloudflare, Inc.</strong> - hosting strony, baza danych zamówień, ochrona przed botami (Cloudflare Turnstile) i logi serwera - jako podmiot przetwarzający na zlecenie Administratora.</li>
           <li><strong>Resend</strong> (Plus Five Five, Inc.) - wysyłka e-maili o zamówieniu - jako podmiot przetwarzający.</li>
+          <li><strong>Google Ireland Limited</strong> - statystyki odwiedzin (Google Analytics), tylko gdy wyrazisz zgodę - jako podmiot przetwarzający.</li>
           <li>dostawca skrzynki e-mail Administratora, a w razie potrzeby biuro rachunkowe i podmioty świadczące pomoc prawną - jako podmioty przetwarzające lub na podstawie obowiązku zachowania tajemnicy,</li>
           <li>osoby upoważnione przez Administratora, np. pomagające przy pakowaniu i wysyłce zamówień,</li>
           <li>organy publiczne - wyłącznie, gdy wymagają tego przepisy prawa.</li>
@@ -313,7 +317,7 @@ export const privacyPolicy = {
       title: 'Przekazywanie danych poza EOG',
       heading: '6. Przekazywanie danych poza Europejski Obszar Gospodarczy',
       html: `
-        <p>Cloudflare i Resend mogą przetwarzać dane także w Stanach Zjednoczonych. Odbywa się to na podstawie decyzji Komisji Europejskiej stwierdzającej odpowiedni stopień ochrony (EU-US Data Privacy Framework) lub standardowych klauzul umownych zatwierdzonych przez Komisję Europejską (art. 46 RODO). Kopię zabezpieczeń możesz uzyskać, pisząc na adres <a href="mailto:{email}">{email}</a>.</p>
+        <p>Cloudflare, Resend i Google mogą przetwarzać dane także w Stanach Zjednoczonych. Odbywa się to na podstawie decyzji Komisji Europejskiej stwierdzającej odpowiedni stopień ochrony (EU-US Data Privacy Framework) lub standardowych klauzul umownych zatwierdzonych przez Komisję Europejską (art. 46 RODO). Kopię zabezpieczeń możesz uzyskać, pisząc na adres <a href="mailto:{email}">{email}</a>.</p>
       `,
     },
     {
@@ -348,7 +352,8 @@ export const privacyPolicy = {
       heading: '9. Pliki cookie i pamięć przeglądarki',
       html: `
         <ul>
-          <li>Sklep nie używa plików cookie ani innych narzędzi analitycznych, reklamowych czy śledzących. Dlatego nie wyświetlamy banera zgód.</li>
+          <li>Sklep nie używa plików cookie reklamowych ani śledzących.</li>
+          <li>Statystyki odwiedzin (Google Analytics) włączamy wyłącznie, jeśli klikniesz „Akceptuję” w okienku o plikach cookie. Wtedy Google zapisuje pliki cookie <code>_ga</code> i <code>_ga_*</code> (ważne do 2 lat). Jeśli klikniesz „Odrzucam”, skrypt Google nie jest nawet wczytywany. Swój wybór zapamiętujemy w pamięci przeglądarki i możesz go zmienić w każdej chwili przyciskiem „Ustawienia cookies” w stopce strony.</li>
           <li>W pamięci Twojej przeglądarki (localStorage i pamięć sesji) zapisujemy zawartość koszyka, numer ostatniego zamówienia (żeby po powrocie z płatności pokazać jego status) oraz informację, czy pokazano już animację powitalną. Te dane są niezbędne do działania sklepu, nie służą do śledzenia i możesz je usunąć w ustawieniach przeglądarki.</li>
           <li>Weryfikacja „nie jestem robotem” (Cloudflare Turnstile) oraz mapa paczkomatów InPost na stronie zamówienia mogą zapisywać w przeglądarce dane techniczne niezbędne do ich działania. Serwis HotPay, do którego przekierowujemy przy płatności, stosuje własne pliki cookie.</li>
         </ul>

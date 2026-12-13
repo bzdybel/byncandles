@@ -6,6 +6,7 @@ import { brand, common, footer } from '../i18n/pl';
 import { fill } from '../lib/i18n';
 import { IMG } from '../lib/images';
 import { SITE } from '../lib/site';
+import { GA_ID } from '../lib/analytics';
 
 const groups = [
   { id: 'f-shop', title: footer.shop, links: [['/sklep/', footer.allCandles], ['/dostawa-i-zwroty/', footer.delivery], ['/kontakt/', footer.customOrders]] },
@@ -53,7 +54,10 @@ const insta = [IMG.cowInMoss, IMG.teddyBears, IMG.david, IMG.alpacas, IMG.hen, I
     </nav>
   </div>
   <div class="bottom">
-    <p class="container">{fill(footer.copyright, { year: new Date().getFullYear(), name: brand.name, tagline: brand.tagline })}</p>
+    <p class="container">
+      {fill(footer.copyright, { year: new Date().getFullYear(), name: brand.name, tagline: brand.tagline })}
+      {GA_ID && <> · <button class="cookie-btn" type="button" data-consent-open>{footer.cookieSettings}</button></>}
+    </p>
   </div>
 </footer>
 
@@ -103,6 +107,8 @@ const insta = [IMG.cowInMoss, IMG.teddyBears, IMG.david, IMG.alpacas, IMG.hen, I
   @media (min-width: 48rem) { ul a { min-height: var(--sp-6); } }
 
   .bottom { background: var(--c-ink); color: var(--c-on-ink-muted); }
+  .cookie-btn { font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 0.2em; }
+  .cookie-btn:hover { color: var(--c-on-ink); }
   .bottom p { margin-inline: auto; padding-block: var(--sp-4); font-size: var(--fs-xs); letter-spacing: 0.06em; text-align: center; max-width: none; }
 </style>
 
