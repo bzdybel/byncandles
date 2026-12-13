@@ -1,0 +1,24 @@
+name: "Choinka zakręcona duża - słodka pomarańcza"
+# hidden until there is a photo of the candle alone - the arrangement photos below must not be its only ones
+status: hidden
+fixedOptions: true
+category: gotowe-kompozycje
+extraCategories:
+  - kolekcja-swiateczna
+# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
+stock: 5
+shortDescription: "Świeca w formie zakręconej choinki o zapachu słodkiej pomarańczy. Elegancka, ciekawa forma, która przyciąga wzrok."
+description: |-
+  Wyjątkowa świeca w formie zakręconej choinki, która przyciąga wzrok swoją elegancką i ciekawą formą.
+
+  Pachnie słodką pomarańczą.
+images:
+  - image: ../../assets/products/sniezynka-choinki-taca.webp
+    alt: "Dwie spiralnie zakręcone świece choinki i świeca śnieżynka na złotej tacy przy świątecznym drzewku"
+  - image: ../../assets/products/choinki-zakrecone-renifer.webp
+    alt: "Dwie spiralnie zakręcone świece choinki i świeca renifer na lustrzanej tacy przed ubraną choinką"
+scent:
+  name: "Słodka pomarańcza"
+details:
+  wax: soy
+  dimensions: "Wysokość ok. 12,5 cm, szerokość ok. 8 cm (w najszerszym miejscu)"
