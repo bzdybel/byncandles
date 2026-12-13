@@ -72,14 +72,14 @@ export const validate = (form: OrderForm): Field[] => {
 export interface SummaryTexts {
   text: (typeof checkout)['text'];
   free: (typeof cart)['free'];
-  /** "colour: {color}, scent: {scent}" - src/i18n/pl.ts → variants.label */
+  /** "scent: {scent}" - src/i18n/pl.ts → variants.label */
   variant: string;
 }
 export interface SummaryLine { name: string; qty: number; price: number; variant?: Variant }
 
-/** Product name with its colour and scent, e.g. "Alpaka (kolor: różowy, zapach: brownie z pomarańczą)". */
+/** Product name with its scent, e.g. "Alpaka (zapach: brownie z pomarańczą)". */
 export const lineName = (l: { name: string; variant?: Variant }, variantText: string) =>
-  l.variant ? `${l.name} (${fill(variantText, { color: l.variant.color, scent: l.variant.scent })})` : l.name;
+  l.variant ? `${l.name} (${fill(variantText, { scent: l.variant.scent })})` : l.name;
 
 export function summaryText(lines: SummaryLine[], totals: Totals, form: OrderForm, t: SummaryTexts): string {
   return [

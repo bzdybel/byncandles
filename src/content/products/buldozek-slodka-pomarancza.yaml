@@ -1,0 +1,19 @@
+name: "Buldożek - słodka pomarańcza"
+status: available
+fixedOptions: true
+category: gotowe-kompozycje
+# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
+stock: 5
+shortDescription: "Świeca sojowa w kształcie dwóch buldożków o zapachu słodkiej pomarańczy. Otulający cytrusowy aromat - prezent dla miłośnika psiaków."
+description: |-
+  Oryginalna, urocza świeca sojowa handmade w kształcie dwóch buldogów. Pachnie słodką pomarańczą i wprowadza do wnętrza przyjemnie otulający, cytrusowy aromat.
+
+  Idealna jako dekoracja oraz prezent dla miłośnika psiaków.
+images:
+  - image: ../../assets/products/buldozki.webp
+    alt: "Kremowobiała świeca w kształcie dwóch buldogów francuskich, jeden opiera łapy na głowie drugiego"
+scent:
+  name: "Słodka pomarańcza"
+details:
+  wax: soy
+  dimensions: "Wysokość ok. 9 cm, szerokość ok. 4 cm"

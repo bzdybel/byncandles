@@ -5,10 +5,13 @@ import EmptyShop from '../../components/EmptyShop.astro';
 import ProductGrid from '../../components/ProductGrid.astro';
 import { shop } from '../../i18n/pl';
 import { itemListJsonLd } from '../../lib/schema';
-import { publicProducts, shopCategories } from '../../lib/shop';
+import { DEFAULT_CATEGORY, inCategory, publicProducts, shopCategories } from '../../lib/shop';
 
-const products = await publicProducts();
-const categories = await shopCategories(products);
+const all = await publicProducts();
+const categories = await shopCategories(all);
+// The shop opens on the default category; without it (no products there yet) every product is shown.
+const selected = categories.find((k) => k.id === DEFAULT_CATEGORY);
+const products = selected ? inCategory(all, selected, categories) : all;
 ---
 <Base title={shop.metaTitle} description={shop.metaDescription} jsonLd={products.length > 0 ? itemListJsonLd(products) : undefined}>
   <section class="container section--tight">
@@ -16,7 +19,7 @@ const categories = await shopCategories(products);
       <h1>{shop.title}</h1>
       <p class="t-lead">{shop.lead}</p>
     </header>
-    <CategoryNav categories={categories} />
+    <CategoryNav categories={categories} selected={selected} />
     {products.length > 0 ? <ProductGrid products={products} eagerFirst={1} headingLevel={2} /> : <EmptyShop />}
   </section>
 </Base>

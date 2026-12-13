@@ -47,9 +47,9 @@ test('free delivery from exactly the threshold (100 PLN), 9.99 below it', () => 
   assert.equal(totals([{ id: 'a', price: 4000, qty: 3 }], shop).shipping, 0);
 });
 
-test('cart: colour and scent - lines fitted to the lists, merged, stock shared by variants, 10 candles at most', async () => {
+test('cart: scent - lines fitted to the list, merged, stock shared by variants, 10 candles at most', async () => {
   const { reconcile } = await import('../src/scripts/cart-store.ts');
-  const options = { colors: ['Pink', 'White'], scents: ['Brownie', 'None'], products: ['rose'] };
+  const options = { scents: ['Brownie', 'None'], products: ['rose'] };
   const base = { name: 'Rose', price: 1900, url: '/shop/rose/' };
   const catalog = {
     rose: ['Rose', 1900, 4, '/shop/rose/'] as [string, number, number, string],
@@ -58,24 +58,24 @@ test('cart: colour and scent - lines fitted to the lists, merged, stock shared b
   const { items, changed } = reconcile(
     [
       { ...base, id: 'rose', qty: 1, max: 4 }, // an older cart without a variant → defaults
-      { ...base, id: 'rose', qty: 2, max: 4, variant: { color: 'Green', scent: 'Brownie' } }, // colour removed → default, merged
-      { ...base, id: 'rose', qty: 2, max: 4, variant: { color: 'White', scent: 'None' } }, // over the shared stock of 4
-      { id: 'shell', name: 'Shell', price: 3900, url: '/shop/shell/', qty: 9, max: 20, variant: { color: 'Pink', scent: 'None' } }, // no choice; over 10 in total
+      { ...base, id: 'rose', qty: 2, max: 4, variant: { scent: 'Mint' } }, // scent removed → default, merged
+      { ...base, id: 'rose', qty: 2, max: 4, variant: { scent: 'None' } }, // over the shared stock of 4
+      { id: 'shell', name: 'Shell', price: 3900, url: '/shop/shell/', qty: 9, max: 20, variant: { scent: 'None' } }, // no choice; over 10 in total
     ],
     catalog,
     options,
   );
   assert.equal(changed, true);
-  assert.deepEqual(items.map((i) => [i.id, i.variant?.color, i.variant?.scent, i.qty]), [
-    ['rose', 'Pink', 'Brownie', 3],
-    ['rose', 'White', 'None', 1],
-    ['shell', undefined, undefined, 6],
+  assert.deepEqual(items.map((i) => [i.id, i.variant, i.qty]), [
+    ['rose', { scent: 'Brownie' }, 3],
+    ['rose', { scent: 'None' }, 1],
+    ['shell', undefined, 6],
   ]);
   assert.equal(reconcile(items, catalog, options).changed, false);
 
-  const own = { ...options, productColors: { rose: ['Heather', 'Cream'] } };
-  const fitted = reconcile(items, catalog, own).items.filter((i) => i.id === 'rose');
-  assert.deepEqual(fitted.map((i) => [i.variant?.color, i.variant?.scent, i.qty]), [['Heather', 'Brownie', 3], ['Heather', 'None', 1]], 'own list: unknown colour → its first colour');
+  // A cart saved while the colour choice still existed: the colour is dropped, the scent kept.
+  const old = [{ ...base, id: 'rose', qty: 1, max: 4, variant: { color: 'Pink', scent: 'None' } as { scent: string } }];
+  assert.deepEqual(reconcile(old, catalog, options).items.map((i) => i.variant), [{ scent: 'None' }]);
 });
 
 test('cart reconciled with the catalog (price change, stock change, sold out)', async () => {

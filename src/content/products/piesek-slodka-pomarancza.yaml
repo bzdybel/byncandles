@@ -1,0 +1,19 @@
+name: "Piesek - słodka pomarańcza"
+status: available
+fixedOptions: true
+category: gotowe-kompozycje
+# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
+stock: 5
+shortDescription: "Świeca sojowa w kształcie uroczego pieska o słodkim zapachu pomarańczy. Oryginalna dekoracja i drobny prezent dla miłośnika czworonogów."
+description: |-
+  Ręcznie wykonana świeca sojowa w kształcie uroczego pieska o słodkim, owocowym zapachu pomarańczy.
+
+  Jej urocza forma sprawia, że będzie oryginalną dekoracją wnętrza i wyjątkowym pomysłem na drobny prezent dla miłośnika czworonogów.
+images:
+  - image: ../../assets/products/piesek.webp
+    alt: "Kremowobiała świeca w kształcie siedzącego pieska na ceramicznej podstawce"
+scent:
+  name: "Słodka pomarańcza"
+details:
+  wax: soy
+  dimensions: "Wysokość ok. 8 cm, szerokość ok. 4 cm"

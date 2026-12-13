@@ -2,10 +2,12 @@
 import CartTotals from './CartTotals.astro';
 import { cart, common, variants } from '../i18n/pl';
 import { fill } from '../lib/i18n';
-import { settings, shopConfig } from '../lib/shop';
+import { fulfillmentTimes, settings, shopConfig } from '../lib/shop';
 import { MAX_UNITS_PER_ORDER } from '../lib/variants';
 const cfg = await shopConfig();
-const { email } = await settings();
+const shopSettings = await settings();
+const { email } = shopSettings;
+const fulfillment = fill(cart.fulfillment, fulfillmentTimes(shopSettings));
 const [bulkBefore, bulkAfter] = fill(cart.bulkOrder, { max: MAX_UNITS_PER_ORDER }).split('{contact}');
 // Texts for the script - only the ones with the order limit filled in at build time.
 const drawerTexts = {
@@ -46,6 +48,7 @@ const drawerTexts = {
         </div>
       )}
       <CartTotals />
+      <p class="t-small t-muted fulfillment">{fulfillment}</p>
       <a class="btn btn--block btn--lg" href="/zamowienie/">{cart.checkout}</a>
       <button type="button" class="link-btn" data-cart-close>{cart.continue}</button>
     </footer>
@@ -118,7 +121,7 @@ const drawerTexts = {
     $('[data-name]', li).textContent = i.name;
     if (i.variant) {
       const v = $('[data-variant]', li);
-      v.textContent = fill(texts.variant, { color: i.variant.color, scent: i.variant.scent });
+      v.textContent = fill(texts.variant, { scent: i.variant.scent });
       v.hidden = false;
     }
     $('[data-price]', li).textContent = fill(t.perUnit, { price: formatMinor(i.price) });
@@ -160,10 +163,10 @@ const drawerTexts = {
     const d = btn.dataset;
     const label = btn.textContent;
     const id = d.id!;
-    // Colour and scent from the product page selects (data-for = product id); missing → defaults from the panel.
+    // Scent from the product page select (data-for = product id); missing → the default from the panel.
     const chosen = (option: string) => document.querySelector<HTMLSelectElement>(`select[data-option="${option}"][data-for="${CSS.escape(id)}"]`)?.value;
     const options = cfg.options;
-    const variant = options && hasChoice(options, id) ? fitVariant(options, id, { color: chosen('color'), scent: chosen('scent') }) : undefined;
+    const variant = options && hasChoice(options, id) ? fitVariant(options, id, { scent: chosen('scent') }) : undefined;
     const result = add({ id, name: d.name!, price: Number(d.price), max: Number(d.max), img: d.img, url: d.url!, ...(variant && { variant }) });
     const ok = result === 'added';
     btn.dataset.state = ok ? 'success' : '';
@@ -241,6 +244,7 @@ const drawerTexts = {
 
   .summary { padding: var(--sp-5); border-top: 1px solid var(--c-border); display: grid; gap: var(--sp-3); }
   .free p { margin-bottom: var(--sp-2); }
+  .fulfillment { max-width: none; }
   .bulk { margin: var(--sp-4) 0 var(--sp-2); max-width: none; padding: var(--sp-3) var(--sp-4); background: var(--c-surface-alt); border-radius: var(--r-sm); }
   .bar { height: var(--sp-1); background: var(--c-border); border-radius: var(--r-pill); overflow: hidden; }
   .bar span { display: block; height: 100%; background: var(--c-accent); transition: width var(--t-slow) var(--ease); }

@@ -1,0 +1,25 @@
+name: "Muszelki - owoce leśne"
+status: available
+fixedOptions: true
+category: gotowe-kompozycje
+price: 50
+stock: 5
+shortDescription: "Zestaw dwóch świec sojowych w kształcie muszelek, większej i mniejszej, o zapachu owoców leśnych. Nadmorska dekoracja handmade."
+description: |-
+  Zestaw dwóch ręcznie wykonanych świec sojowych w kształcie muszelek.
+
+  Dekoracyjne świece handmade inspirowane nadmorskim motywem - w dwóch rozmiarach i o zapachu owoców leśnych.
+
+  Większa muszelka: wysokość ok. 7 cm, szerokość ok. 9 cm. Mniejsza: wysokość ok. 4,5 cm, szerokość ok. 6 cm.
+images:
+  - image: ../../assets/products/muszle.webp
+    alt: "Dwie białe świece w kształcie muszli przegrzebka, mniejsza i większa, na jasnym tle"
+  - image: ../../assets/products/muszle-wazon.webp
+    alt: "Dwie białe świece-muszle na drewnianym blacie obok białego ryflowanego wazonu"
+scent:
+  name: "Owoce leśne"
+details:
+  wax: soy
+  dimensions: "Większa: wys. ok. 7 cm, szer. ok. 9 cm; mniejsza: wys. ok. 4,5 cm, szer. ok. 6 cm"
+seo:
+  title: "Muszelki - zestaw 2 świec sojowych, owoce leśne"

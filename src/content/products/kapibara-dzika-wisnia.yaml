@@ -1,0 +1,19 @@
+name: "Kapibara - dzika wiśnia"
+status: available
+fixedOptions: true
+category: gotowe-kompozycje
+# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
+stock: 5
+shortDescription: "Świeca sojowa w kształcie uroczej kapibary o intensywnym zapachu dzikiej wiśni. Zabawna ozdoba, także do pokoju dziecięcego."
+description: |-
+  Ręcznie wykonana świeca sojowa w kształcie uroczej kapibary, o intensywnym zapachu dzikiej wiśni.
+
+  Jej zabawny kształt sprawia, że będzie wyjątkową ozdobą pokoju dziecięcego - w końcu trudno znaleźć dziecko, które nie uwielbia kapibar!
+images:
+  - image: ../../assets/products/kapibara.webp
+    alt: "Kremowobiała świeca w kształcie siedzącej kapibary na kamiennej podstawce"
+scent:
+  name: "Dzika wiśnia"
+details:
+  wax: soy
+  dimensions: "Wysokość ok. 8 cm, szerokość ok. 6 cm"

@@ -9,7 +9,7 @@ description: |-
 
   Dekoracja, która wygląda jak małe dzieło sztuki. Wykonana z wosku sojowego i pszczelego.
 images:
-  - image: ../../assets/products/moai.webp
-    alt: "Szaro-beżowa geometryczna świeca w kształcie głowy Moai obok białego kwiatu"
+  - image: ../../assets/products/moai-bialy.webp
+    alt: "Biała geometryczna świeca w kształcie głowy Moai obok białego kwiatu"
 details:
   wax: soyBeeswax

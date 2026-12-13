@@ -71,18 +71,18 @@ test('local (noop): order → payment → paid, shipment, emails and full event 
   assert.ok(!JSON.stringify(con.logs).includes(ORDER_BODY.email), 'customer email address does not end up in the logs');
 });
 
-test('colour and scent: stored with the order item and shown in the admin panel', async () => {
-  const options = { colors: ['Pink', 'White'], scents: ['Brownie', 'None'], products: ['rose'] };
+test('scent: stored with the order item and shown in the admin panel', async () => {
+  const options = { scents: ['Brownie', 'None'], products: ['rose'] };
   const env = testEnv({ ASSETS: assets(CATALOG, { ...CONFIG, options }) });
-  const items = [{ id: 'rose', qty: 1, variant: { color: 'Pink', scent: 'Brownie' } }, { id: 'rose', qty: 1, variant: { color: 'White', scent: 'None' } }];
+  const items = [{ id: 'rose', qty: 1, variant: { scent: 'Brownie' } }, { id: 'rose', qty: 1, variant: { scent: 'None' } }];
   const res = await post(env, '/api/orders', { ...ORDER_BODY, items });
   assert.equal(res.status, 201);
   const detail = await admin(env, (await res.json()).number);
   assert.deepEqual(detail.items, [
-    { productId: 'rose', name: 'Rose', unitPrice: 4000, quantity: 2, variants: [{ color: 'Pink', scent: 'Brownie', qty: 1 }, { color: 'White', scent: 'None', qty: 1 }] },
+    { productId: 'rose', name: 'Rose', unitPrice: 4000, quantity: 2, variants: [{ scent: 'Brownie', qty: 1 }, { scent: 'None', qty: 1 }] },
   ]);
-  const sold = await post(env, '/api/orders', { ...ORDER_BODY, email: 'b@example.com', items: [{ id: 'rose', qty: 1, variant: { color: 'Pink', scent: 'None' } }] });
-  assert.equal(sold.status, 409, 'both units of rose are reserved, whatever the colour');
+  const sold = await post(env, '/api/orders', { ...ORDER_BODY, email: 'b@example.com', items: [{ id: 'rose', qty: 1, variant: { scent: 'None' } }] });
+  assert.equal(sold.status, 409, 'both units of rose are reserved, whatever the scent');
 });
 
 test('catalog: sold and reserved units disappear from /catalog.json, ETag → 304', async () => {

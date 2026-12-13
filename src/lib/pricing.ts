@@ -17,7 +17,7 @@ export interface ShopConfig {
   shipping: Minor; // InPost parcel locker
   freeFrom?: Minor; // free delivery from (after discounts)
   promo2plus1: boolean;
-  /** Colour and scent choice (lists + products); missing = no product has a choice. */
+  /** Scent choice (list + products); missing = no product has a choice. */
   options?: VariantOptions;
 }
 

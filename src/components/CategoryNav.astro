@@ -1,27 +1,31 @@
 ---
 import { shop } from '../i18n/pl';
-import { categoryUrl, type Category } from '../lib/shop';
-interface Props { categories: Category[] }
-const { categories } = Astro.props;
+import { categoryUrl, menuTarget, type Category } from '../lib/shop';
+interface Props {
+  categories: Category[];
+  /** Category shown as selected when the page is not a category page (/sklep/ opens on the default one). */
+  selected?: Category;
+}
+const { categories, selected } = Astro.props;
 const path = Astro.url.pathname;
 const top = categories.filter((k) => !k.data.parent);
-const current = categories.find((k) => categoryUrl(k) === path);
+const current = categories.find((k) => categoryUrl(k) === path) ?? selected;
 // The open branch: the current top-level category, or the parent of the current subcategory.
 const branch = current?.data.parent?.id ?? current?.id;
 const children = categories.filter((k) => branch && k.data.parent?.id === branch);
-const links = [{ href: '/sklep/', label: shop.all, active: false }, ...top.map((k) => ({ href: categoryUrl(k), label: k.data.name, active: k.id === branch }))];
-const subLinks = children.map((k) => ({ href: categoryUrl(k), label: k.data.name }));
+const links = top.map((k) => ({ href: categoryUrl(menuTarget(k, categories)), own: categoryUrl(k), label: k.data.name, active: k.id === branch, selected: k.id === current?.id }));
+const subLinks = children.map((k) => ({ href: categoryUrl(k), label: k.data.name, selected: k.id === current?.id }));
 ---
 {categories.length > 1 && (
   <nav aria-label={shop.categories}>
     <ul>
       {links.map((l) => (
-        <li><a href={l.href} class:list={{ active: l.active }} aria-current={path === l.href ? 'page' : undefined}>{l.label}</a></li>
+        <li><a href={l.href} class:list={{ active: l.active, selected: l.selected }} aria-current={path === l.own ? 'page' : undefined}>{l.label}</a></li>
       ))}
     </ul>
     {subLinks.length > 0 && (
       <ul class="sub">
-        {subLinks.map((l) => <li><a href={l.href} aria-current={path === l.href ? 'page' : undefined}>{l.label}</a></li>)}
+        {subLinks.map((l) => <li><a href={l.href} class:list={{ selected: l.selected }} aria-current={path === l.href ? 'page' : undefined}>{l.label}</a></li>)}
       </ul>
     )}
   </nav>
@@ -35,6 +39,6 @@ const subLinks = children.map((k) => ({ href: categoryUrl(k), label: k.data.name
     border-radius: var(--r-pill); text-decoration: none; font-size: var(--fs-xs); letter-spacing: var(--tracking-button); text-transform: uppercase;
   }
   a:hover, a.active { border-color: var(--c-text); }
-  a[aria-current='page'] { background: var(--c-text); border-color: var(--c-text); color: var(--c-surface); }
+  a[aria-current='page'], a.selected { background: var(--c-text); border-color: var(--c-text); color: var(--c-surface); }
   .sub a { text-transform: none; letter-spacing: normal; font-size: var(--fs-sm); }
 </style>

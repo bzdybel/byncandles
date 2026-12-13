@@ -43,7 +43,7 @@ function itemRows(items: OrderItem[]): string {
     .map((i) => {
       const variantLines = (i.variants ?? [])
         .map((v) => {
-          const label = esc(fill(h.variant, { color: v.color, scent: v.scent }));
+          const label = esc(fill(h.variant, { scent: v.scent }));
           const qty = i.variants!.length > 1 ? `${esc(fill(h.qty, { qty: v.qty }))} · ` : '';
           return `<div style="margin-top:4px;font:400 13px/1.5 ${SANS};color:${C.muted};">${qty}${label}</div>`;
         })

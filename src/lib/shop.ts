@@ -1,7 +1,7 @@
 /** Catalog access (Keystatic → content collections) and product visibility rules. */
 import { getCollection, getEntry, type CollectionEntry } from 'astro:content';
-import { seoText, shopErrors } from '../i18n/pl.ts';
-import { fill } from './i18n.ts';
+import { legal, seoText, shopErrors } from '../i18n/pl.ts';
+import { fill, plural } from './i18n.ts';
 import { toMinor } from './money.ts';
 import type { ShopConfig } from './pricing.ts';
 import type { VariantOptions } from './variants.ts';
@@ -17,7 +17,7 @@ export const currentPrice = (p: ProductData): number => p.salePrice ?? p.price;
 export const isOnSale = (p: ProductData): boolean => p.salePrice !== undefined;
 export const isInStock = (p: ProductData): boolean => p.status === 'available' && p.stock > 0;
 
-/** Colour and scent choice: every candle except beeswax ones (natural honey colour and scent) and those marked in the panel. */
+/** Scent choice: every candle except beeswax ones (natural honey scent) and those marked in the panel. */
 export const hasVariants = (p: Product): boolean => !p.data.fixedOptions && !isBeeswax(p);
 
 /** Beeswax candle: natural honey colour and scent, always the same (no choice, no "every candle differs" note). */
@@ -46,6 +46,8 @@ export const categoryUrl = (c: Category) => `/sklep/kategoria/${c.id}/`;
 
 /** Ready-made scent blends - linked from the note at the top of the soy candle categories. */
 export const BLENDS_CATEGORY = 'gotowe-kompozycje';
+/** Category selected on /sklep/ - the shop opens on it instead of every product at once. */
+export const DEFAULT_CATEGORY = 'wosk-sojowy';
 
 const ORDER = { available: 0, comingSoon: 1, soldOut: 2, hidden: 3 } as const;
 const byName = (a: string, b: string) => a.localeCompare(b, 'pl');
@@ -77,10 +79,18 @@ export async function allCategories(): Promise<Category[]> {
   return all.sort((a, b) => a.data.order - b.data.order || byName(a.data.name, b.data.name));
 }
 
+/**
+ * Where a category's link in the category menu leads: its first subcategory (by order), so choosing a parent
+ * also selects that subcategory; a category without subcategories leads to itself. The parent's own page stays
+ * (breadcrumbs, sitemap, Google).
+ */
+export const menuTarget = (category: Category, categories: Category[]): Category =>
+  categories.find((c) => c.data.parent?.id === category.id) ?? category;
+
 /** Products of a category, its subcategories included. */
 export const inCategory = (products: Product[], category: Category, categories: Category[]): Product[] => {
   const ids = new Set([category.id, ...categories.filter((c) => c.data.parent?.id === category.id).map((c) => c.id)]);
-  return products.filter((p) => p.data.category && ids.has(p.data.category.id));
+  return products.filter((p) => [p.data.category, ...p.data.extraCategories].some((c) => c && ids.has(c.id)));
 };
 
 /**
@@ -92,26 +102,30 @@ export async function shopCategories(products: Product[]): Promise<Category[]> {
   return all.filter((c) => inCategory(products, c, all).length > 0);
 }
 
+/** "3 dni roboczych" - fulfilment times in the terms of sale, on the delivery page, in the cart and the order form. */
+const workingDays = (n: number) => fill(plural(n, legal.workingDays), { n });
+
+/** Fulfilment times as text: standard, and for an order with more than `from` candles (handmade, takes longer). */
+export const fulfillmentTimes = (s: Settings) => ({
+  days: workingDays(s.fulfillmentDays),
+  bulkDays: workingDays(s.bulkFulfillmentDays),
+  from: s.bulkFulfillmentFrom,
+});
+
 export async function settings(): Promise<Settings> {
   const e = await getEntry('settings', 'shop');
   if (!e) throw new Error(shopErrors.missingSettings);
   return e.data;
 }
 
-/**
- * Colour and scent lists and the products that offer them. A product needs at least one colour (its own list or
- * the shop-wide one) and the scent list must not be empty.
- */
+/** Scent list and the products that offer it (an empty list = no choice anywhere). */
 export async function variantOptions(): Promise<VariantOptions> {
   const [s, products] = await Promise.all([settings(), publicProducts()]);
-  const withChoice = s.scents.length > 0 ? products.filter((p) => hasVariants(p) && (p.data.colors.length > 0 || s.colors.length > 0)) : [];
-  const own = withChoice.filter((p) => p.data.colors.length > 0);
+  const withChoice = s.scents.length > 0 ? products.filter(hasVariants) : [];
   return {
-    colors: s.colors,
     scents: s.scents,
     products: withChoice.map((p) => p.id),
     natural: products.filter(isBeeswax).map((p) => p.id),
-    ...(own.length > 0 && { productColors: Object.fromEntries(own.map((p) => [p.id, p.data.colors])) }),
   };
 }
 

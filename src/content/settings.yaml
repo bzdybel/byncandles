@@ -2,8 +2,6 @@ email: kontakt@byncandles.pl
 defaultPrice: 40
 shippingLocker: 9.99
 freeShippingFrom: 100
-colors:
-  - Jak na zdjęciu
 scents:
   - Truskawka
   - Owoce leśne
@@ -23,6 +21,8 @@ scents:
   - Brownie & Pomarańcza
   - Bez zapachu
 fulfillmentDays: 3
+bulkFulfillmentFrom: 3
+bulkFulfillmentDays: 7
 seller:
   name: Natalia Gajos
   address: ul. Sekretna 54/2, 05-090 Falenty Nowe
