@@ -1,8 +1,7 @@
 name: "Anioł - kwiat wiśni"
-status: hidden
+status: available
 fixedOptions: true
 category: gotowe-kompozycje
-# TODO: price to confirm (25 = like Aniołek - Christmas Cake)
 price: 25
 stock: 5
 shortDescription: "Minimalistyczny anioł z pięknie wyprofilowanymi skrzydłami, w kaszmirowym odcieniu, otulony lekkim zapachem kwiatu wiśni."
