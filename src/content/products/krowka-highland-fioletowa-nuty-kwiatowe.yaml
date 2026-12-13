@@ -1,8 +1,7 @@
 name: "Szkocka fioletowa krówka - nuty kwiatowe"
-status: hidden
+status: available
 fixedOptions: true
 category: gotowe-kompozycje
-# TODO: price to confirm (49 = like the other blend Highland cow)
 price: 49
 stock: 5
 shortDescription: "Krówka Highland w subtelnym błękitno-fioletowym odcieniu, o delikatnym, kwiatowym zapachu."

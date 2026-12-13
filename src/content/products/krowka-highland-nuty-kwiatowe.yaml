@@ -1,8 +1,7 @@
 name: "Szkocka krówka - nuty kwiatowe"
-status: hidden
+status: available
 fixedOptions: true
 category: gotowe-kompozycje
-# TODO: price to confirm (49 = like the other blend Highland cow)
 price: 49
 stock: 5
 shortDescription: "Krowa Highland w szarobeżowym, kaszmirowym odcieniu, z puszystą sierścią i delikatnymi, kwiatowymi nutami zapachu."
