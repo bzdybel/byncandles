@@ -14,7 +14,7 @@ export interface CartItem extends CartLine {
   max: number; // stock level known to the client - shared by all variants of the product
   url: string;
   img?: string;
-  /** Colour and scent (products with a choice only) - the same candle in another variant is a separate line. */
+  /** Scent (products with a choice only) - the same candle in another scent is a separate line. */
   variant?: Variant;
 }
 
@@ -62,7 +62,7 @@ export const lineRoom = (items: readonly CartItem[], item: CartItem) => {
 
 export type AddResult = 'added' | 'stock' | 'orderLimit';
 
-/** Adds one unit (of this colour and scent). */
+/** Adds one unit (of this scent). */
 export function add(item: Omit<CartItem, 'qty'>): AddResult {
   const items = read();
   if (unitCount(items) >= MAX_UNITS_PER_ORDER) return 'orderLimit';
@@ -97,7 +97,7 @@ export function readConfig(): ShopConfig {
 }
 
 /**
- * Pure function: fits the cart to the catalog (price, stock, sold out), the colour and scent lists and the order limits.
+ * Pure function: fits the cart to the catalog (price, stock, sold out), the scent list and the order limits.
  * Returns the new cart and whether anything changed.
  */
 export function reconcile(items: CartItem[], catalog: Catalog, options: VariantOptions = NO_VARIANTS): { items: CartItem[]; changed: boolean } {
@@ -114,7 +114,7 @@ export function reconcile(items: CartItem[], catalog: Catalog, options: VariantO
     if (price !== i.price || max !== i.max || !sameVariant(variant, i.variant)) changed = true;
     const { variant: _old, ...rest } = i;
     const next: CartItem = { ...rest, name, price, max, url, img, ...(variant && { variant }) };
-    const same = lines.get(lineKey(next)); // e.g. a removed colour fell back to the default one already in the cart
+    const same = lines.get(lineKey(next)); // e.g. a removed scent fell back to the default one already in the cart
     if (same) {
       same.qty += next.qty;
       changed = true;

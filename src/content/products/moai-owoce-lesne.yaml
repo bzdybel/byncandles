@@ -1,0 +1,19 @@
+name: "Moai - owoce leśne"
+status: available
+fixedOptions: true
+category: gotowe-kompozycje
+price: 50
+stock: 5
+shortDescription: "Świeca sojowa inspirowana posągami Moai z Wyspy Wielkanocnej, o zapachu owoców leśnych. Oryginalna dekoracja o wyjątkowym designie."
+description: |-
+  Ręcznie robiona świeca sojowa inspirowana słynnymi posągami z Wyspy Wielkanocnej.
+
+  Oryginalna dekoracja o zapachu owoców leśnych - idealna dla miłośników nietypowych dodatków i wyjątkowego designu.
+images:
+  - image: ../../assets/products/moai-bialy.webp
+    alt: "Biała geometryczna świeca w kształcie głowy Moai obok białego kwiatu"
+scent:
+  name: "Owoce leśne"
+details:
+  wax: soy
+  dimensions: "Wysokość ok. 10 cm, szerokość ok. 7,5 cm (w najszerszym miejscu)"

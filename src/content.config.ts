@@ -16,11 +16,11 @@ const products = defineCollection({
         name: z.string(),
         status: z.enum(PRODUCT_STATUSES).default('hidden'),
         featured: z.boolean().default(false),
-        /** No colour and scent choice (e.g. a lemon has to be yellow). Beeswax candles never have one - src/lib/shop.ts. */
+        /** No scent choice (e.g. a ready-made blend). Beeswax candles never have one - src/lib/shop.ts. */
         fixedOptions: z.boolean().nullish().transform((v) => v ?? false),
-        /** This candle's colours (first = default); empty = the shop-wide list from the settings. */
-        colors: z.array(z.string().trim().min(1)).nullish().transform((v) => [...new Set(v ?? [])]),
         category: opt(reference('categories')),
+        /** Also listed in these categories; breadcrumbs, feed and "see also" use `category` only. */
+        extraCategories: z.array(reference('categories')).nullish().transform((v) => v ?? []),
         /** Empty = shop default price (src/content/settings.yaml → defaultPrice). */
         price: opt(z.number().nonnegative()),
         salePrice: opt(z.number().nonnegative()),
@@ -29,7 +29,7 @@ const products = defineCollection({
         shortDescription: z.string().max(160),
         description: optText,
         images: z.array(z.object({ image: image(), alt: z.string().min(1) })).min(1),
-        scent: opt(z.object({ topNotes: optText, heartNotes: optText, baseNotes: optText })),
+        scent: opt(z.object({ name: optText, topNotes: optText, heartNotes: optText, baseNotes: optText })),
         details: opt(
           z.object({
             wax: opt(z.enum(WAX_TYPES)),
@@ -83,11 +83,13 @@ const settings = defineCollection({
     shippingCourier: opt(z.number().nonnegative()),
     freeShippingFrom: opt(z.number().nonnegative()),
     promo2plus1: z.boolean().nullish().transform((v) => v ?? false),
-    /** Colours and scents the customer can choose from - the first one is preselected. Empty list = no choice. */
-    colors: z.array(z.string().trim().min(1)).nullish().transform((v) => [...new Set(v ?? [])]),
+    /** Scents the customer can choose from - the first one is preselected. Empty list = no choice. */
     scents: z.array(z.string().trim().min(1)).nullish().transform((v) => [...new Set(v ?? [])]),
     /** Working days from payment to dispatch (terms of sale, delivery page). */
     fulfillmentDays: z.number().int().positive().nullish().transform((v) => v ?? 3),
+    /** Orders with more candles than this take longer (handmade) - up to bulkFulfillmentDays working days. */
+    bulkFulfillmentFrom: z.number().int().positive().nullish().transform((v) => v ?? 3),
+    bulkFulfillmentDays: z.number().int().positive().nullish().transform((v) => v ?? 7),
     /** Christmas decoration; dates as YYYY-MM-DD (Keystatic date field). */
     seasonal: z
       .object({ enabled: z.boolean().nullish(), until: isoDay, lastOrder: isoDay })

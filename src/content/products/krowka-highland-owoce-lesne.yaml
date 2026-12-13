@@ -1,0 +1,20 @@
+name: "Szkocka krówka - owoce leśne"
+status: available
+fixedOptions: true
+category: gotowe-kompozycje
+# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
+stock: 5
+shortDescription: "Świeca w kształcie szkockiej krówki Highland o słodkim zapachu owoców leśnych. Oryginalna, ręcznie wykonana ozdoba do wnętrza."
+description: |-
+  Ręcznie wykonana świeca dekoracyjna w kształcie szkockiej krówki - oryginalna i ciekawa ozdoba do wnętrza.
+
+  Wypełnia przestrzeń słodkim, owocowym aromatem leśnych owoców.
+images:
+  - image: ../../assets/products/krowka-highland-biala-produkt.webp
+    alt: "Biała świeca w kształcie kudłatej krówki Highland na marmurowym blacie"
+  - image: ../../assets/products/krowka-highland-biala.webp
+    alt: "Biała świeca w kształcie kudłatej krówki Highland na drewnianym blacie obok wazonu z kwiatami"
+scent:
+  name: "Owoce leśne"
+details:
+  dimensions: "Wysokość ok. 7 cm, szerokość ok. 6,5 cm"

@@ -1,0 +1,21 @@
+name: "Róża - owoce leśne"
+status: available
+fixedOptions: true
+category: gotowe-kompozycje
+price: 35
+stock: 5
+shortDescription: "Świeca w kształcie róży o owocowym zapachu owoców leśnych. Romantyczny dodatek na toaletkę lub stolik nocny."
+description: |-
+  Elegancka świeca w kształcie róży, która łączy dekoracyjny wygląd z przyjemnym, owocowym aromatem.
+
+  Piękny pomysł na romantyczny dodatek do wnętrza lub wyjątkowy akcent na toaletce czy stoliku nocnym.
+images:
+  - image: ../../assets/products/roza-kremowa.webp
+    alt: "Kremowobiała świeca w kształcie róży z wyraźnymi płatkami na kamiennej podstawce"
+  - image: ../../assets/products/roza-biala.webp
+    alt: "Biała świeca w kształcie róży na białej tacy, w tle ryflowany wazon z fioletowymi kwiatami"
+scent:
+  name: "Owoce leśne"
+details:
+  wax: soy
+  dimensions: "Wysokość ok. 7 cm, szerokość ok. 5,2 cm"

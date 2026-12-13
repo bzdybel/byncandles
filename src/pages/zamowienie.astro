@@ -4,6 +4,7 @@ import CartTotals from '../components/CartTotals.astro';
 import { cart, checkout as t, common, variants } from '../i18n/pl';
 import { MAX_UNITS_PER_ORDER, type Field } from '../lib/checkout';
 import { fill } from '../lib/i18n';
+import { fulfillmentTimes, settings } from '../lib/shop';
 import { SITE } from '../lib/site';
 import { STORAGE_KEY } from '../scripts/cart-store';
 
@@ -11,6 +12,7 @@ import { STORAGE_KEY } from '../scripts/cart-store';
 // InPost no longer develops v4: if it stops loading, the customer still types the locker code by hand.
 const GEO_HOST = 'https://geowidget.easypack24.net';
 // Orders and payments API (Worker, usually `/api/orders`). Without it - an order summary to send via Instagram.
+const fulfillment = fill(cart.fulfillment, fulfillmentTimes(await settings()));
 const endpoint = import.meta.env.PUBLIC_CHECKOUT_ENDPOINT ?? '';
 // Cloudflare Turnstile ("I am not a robot") - site key from the Cloudflare dashboard; secret: TURNSTILE_SECRET in the Worker.
 // Promo code check (worker/handlers/PromoHandler.ts) - only with online payments.
@@ -117,6 +119,7 @@ const fields = [
         <h2 id="co-sum" class="h3">{t.summary}</h2>
         <ul class="lines" role="list" data-co-lines><li aria-hidden="true">&nbsp;</li></ul>
         <CartTotals shippingLabel={t.lockerShipping} totalLabel={t.due} />
+        <p class="t-small t-muted">{fulfillment}</p>
         <p class="t-small t-muted unique" data-co-unique hidden>{variants.unique}</p>
         <button type="button" class="link-btn" data-cart-open>{t.editCart}</button>
       </aside>
@@ -174,7 +177,7 @@ const fields = [
         const li = document.createElement('li');
         const name = cell(`${i.name} × ${i.qty}`);
         if (i.variant) {
-          const v = Object.assign(document.createElement('small'), { className: 'variant', textContent: fill(t.variant, { color: i.variant.color, scent: i.variant.scent }) });
+          const v = Object.assign(document.createElement('small'), { className: 'variant', textContent: fill(t.variant, { scent: i.variant.scent }) });
           name.append(v);
         }
         li.append(name, cell(formatMinor(i.price * i.qty)));

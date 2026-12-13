@@ -1,0 +1,23 @@
+name: "Śnieżynka - świąteczna pomarańcza"
+status: available
+fixedOptions: true
+category: gotowe-kompozycje
+extraCategories:
+  - kolekcja-swiateczna
+# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
+stock: 5
+shortDescription: "Świeca sojowa w kształcie śnieżynki o świątecznym zapachu pomarańczy. Wprowadza do wnętrza ciepły, zimowy klimat."
+description: |-
+  Ręcznie wykonana świeca sojowa w kształcie śnieżynki. Jej delikatna forma i przyjemny, świąteczny zapach pomarańczy wprowadzą do wnętrza ciepły, zimowy klimat.
+
+  Świetnie sprawdzi się także jako element większej, świątecznej dekoracji.
+images:
+  - image: ../../assets/products/sniezynka.webp
+    alt: "Kremowobiała świeca w kształcie śnieżynki na kamiennej podstawce"
+  - image: ../../assets/products/sniezynka-choinki-taca.webp
+    alt: "Świeca śnieżynka i dwie spiralne świece choinki na złotej tacy przy świątecznym drzewku"
+scent:
+  name: "Świąteczna pomarańcza"
+details:
+  wax: soy
+  dimensions: "Średnica ok. 5,5 cm, wysokość ok. 3 cm"

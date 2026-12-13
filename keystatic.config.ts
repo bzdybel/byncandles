@@ -41,12 +41,8 @@ export default config({
         }),
         featured: fields.checkbox({ label: p.featured, defaultValue: false }),
         fixedOptions: fields.checkbox({ label: p.fixedOptions, description: p.fixedOptionsHint, defaultValue: false }),
-        colors: fields.array(fields.text({ label: p.color, validation: { isRequired: true, length: { max: 60 } } }), {
-          label: p.colors,
-          description: p.colorsHint,
-          itemLabel: (item) => item.value || p.color,
-        }),
         category: fields.relationship({ label: p.category, collection: 'categories' }),
+        extraCategories: fields.multiRelationship({ label: p.extraCategories, description: p.extraCategoriesHint, collection: 'categories' }),
         price: fields.number({ label: p.price, description: p.priceHint, step: 0.01, validation: { min: 0 } }),
         salePrice: fields.number({ label: p.salePrice, description: p.salePriceHint, step: 0.01, validation: { min: 0 } }),
         lowestPrice30Days: fields.number({
@@ -81,6 +77,7 @@ export default config({
         ),
         scent: fields.object(
           {
+            name: fields.text({ label: p.scentName, description: p.scentNameHint }),
             topNotes: fields.text({ label: p.topNotes }),
             heartNotes: fields.text({ label: p.heartNotes }),
             baseNotes: fields.text({ label: p.baseNotes }),
@@ -147,17 +144,14 @@ export default config({
         shippingCourier: fields.number({ label: s.shippingCourier, step: 0.01 }),
         freeShippingFrom: fields.number({ label: s.freeShippingFrom, step: 0.01 }),
         promo2plus1: fields.checkbox({ label: s.promo2plus1, description: s.promo2plus1Hint, defaultValue: false }),
-        colors: fields.array(fields.text({ label: s.color, validation: { isRequired: true, length: { max: 60 } } }), {
-          label: s.colors,
-          description: s.colorsHint,
-          itemLabel: (item) => item.value || s.color,
-        }),
         scents: fields.array(fields.text({ label: s.scent, validation: { isRequired: true, length: { max: 60 } } }), {
           label: s.scents,
           description: s.scentsHint,
           itemLabel: (item) => item.value || s.scent,
         }),
         fulfillmentDays: fields.integer({ label: s.fulfillmentDays, description: s.fulfillmentDaysHint, defaultValue: 3 }),
+        bulkFulfillmentFrom: fields.integer({ label: s.bulkFulfillmentFrom, description: s.bulkFulfillmentFromHint, defaultValue: 3 }),
+        bulkFulfillmentDays: fields.integer({ label: s.bulkFulfillmentDays, description: s.bulkFulfillmentDaysHint, defaultValue: 7 }),
         seasonal: fields.object(
           {
             enabled: fields.checkbox({ label: s.seasonalEnabled, description: s.seasonalEnabledHint, defaultValue: false }),

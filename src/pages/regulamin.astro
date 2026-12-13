@@ -7,18 +7,19 @@ import LegalDoc from '../components/LegalDoc.astro';
 import LegalSections from '../components/LegalSections.astro';
 import { brand, legal } from '../i18n/pl';
 import { termsOfSale as doc } from '../i18n/legal.pl';
-import { fill, plural } from '../lib/i18n';
-import { settings } from '../lib/shop';
+import { fill } from '../lib/i18n';
+import { fulfillmentTimes, settings } from '../lib/shop';
 import { SITE_URL } from '../lib/site';
 
-const { seller, email = '', fulfillmentDays } = await settings();
+const shopSettings = await settings();
+const { seller, email = '' } = shopSettings;
 const vars = {
   brand: brand.name,
   host: new URL(SITE_URL).host,
   sellerName: seller.name,
   sellerAddress: seller.address,
   email,
-  days: fill(plural(fulfillmentDays, legal.workingDays), { n: fulfillmentDays }),
+  ...fulfillmentTimes(shopSettings),
 };
 const toc = doc.sections.map(({ id, title }) => ({ id, title }));
 const summary = doc.summary.map((line) => fill(line, vars));

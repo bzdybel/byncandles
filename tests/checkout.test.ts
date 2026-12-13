@@ -27,10 +27,10 @@ test('order summary for a message', () => {
   assert.ok(!text.includes(checkout.text.notes.split('{notes}')[0]), 'no notes line without notes');
 });
 
-test('order summary for a message: colour and scent next to the product', () => {
-  const lines = [{ id: 'a', name: 'Alpaka', price: 4000, qty: 2, variant: { color: 'Różowy', scent: 'Brownie z pomarańczą' } }];
+test('order summary for a message: scent next to the product', () => {
+  const lines = [{ id: 'a', name: 'Alpaka', price: 4000, qty: 2, variant: { scent: 'Brownie z pomarańczą' } }];
   const text = summaryText(lines, totals(lines, { shipping: 999, promo2plus1: false }), ok, texts);
-  assert.ok(text.includes('Alpaka (kolor: Różowy, zapach: Brownie z pomarańczą) × 2'), text);
+  assert.ok(text.includes('Alpaka (zapach: Brownie z pomarańczą) × 2'), text);
 });
 
 test('form schema (Zod): normalizes data - the same in the browser and in the API', async () => {

@@ -1,0 +1,21 @@
+name: "Choinka mini - pomarańcza z przyprawami"
+status: available
+fixedOptions: true
+category: gotowe-kompozycje
+extraCategories:
+  - kolekcja-swiateczna
+# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
+stock: 5
+shortDescription: "Niewielka świeca w kształcie choinki o zapachu słodkiej pomarańczy z korzennymi przyprawami. Ciepły, świąteczny klimat we wnętrzu."
+description: |-
+  Urocza, niewielka choinka, która wprowadzi do wnętrza ciepły, świąteczny klimat.
+
+  Zapach słodkiej pomarańczy otulonej korzennymi przyprawami przywołuje skojarzenia z zimowymi wieczorami i świątecznymi wypiekami.
+images:
+  - image: ../../assets/products/choinka-mini.webp
+    alt: "Kremowobiała świeca w kształcie choinki z gwiazdką i bombkami na kamiennej podstawce, w tle gałązki świerku i światełka"
+scent:
+  name: "Pomarańcza z przyprawami świątecznymi"
+details:
+  wax: soy
+  dimensions: "Wysokość ok. 8 cm, szerokość ok. 6 cm"

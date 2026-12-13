@@ -16,7 +16,7 @@ test('fillHtml: values from the content panel are escaped, the translation marku
 });
 
 test('legal documents use only known placeholders and unique anchor ids', () => {
-  const known = new Set(['brand', 'host', 'sellerName', 'sellerAddress', 'email', 'days']);
+  const known = new Set(['brand', 'host', 'sellerName', 'sellerAddress', 'email', 'days', 'bulkDays', 'from']);
   for (const doc of [termsOfSale, privacyPolicy]) {
     const texts = [...doc.summary, ...doc.sections.flatMap((s) => [s.title, s.heading, s.html])];
     const used = texts.flatMap((t) => [...t.matchAll(/\{(\w+)\}/g)].map((m) => m[1]));

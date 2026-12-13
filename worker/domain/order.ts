@@ -97,9 +97,8 @@ export interface Order {
   holdUntil: number | null;
 }
 
-/** Units of one colour and scent within an order item. */
+/** Units of one scent within an order item (rows from before the colour choice was removed also hold `color`). */
 export interface VariantLine {
-  color: string;
   scent: string;
   qty: number;
 }
@@ -110,7 +109,7 @@ export interface OrderItem {
   name: string;
   unitPrice: number;
   quantity: number;
-  /** Products with a colour and scent choice; quantities add up to `quantity`. */
+  /** Products with a scent choice; quantities add up to `quantity`. */
   variants?: VariantLine[];
 }
 

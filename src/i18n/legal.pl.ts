@@ -2,7 +2,7 @@
  * by N. candles - dokumenty prawne (język: polski): regulamin i polityka prywatności.
  *
  * - Każda sekcja: `id` (kotwica w adresie, np. /regulamin/#withdrawal-form), `title` (spis treści), `heading`, `html`.
- * - Dane ze Ustawień sklepu wstawiane w miejsca {brand}, {sellerName}, {sellerAddress}, {email}, {days}, {host}
+ * - Dane ze Ustawień sklepu wstawiane w miejsca {brand}, {sellerName}, {sellerAddress}, {email}, {days}, {bulkDays}, {from}, {host}
  *   (zabezpieczone przed HTML - fillHtml w src/lib/i18n.ts).
  * - Zmiana treści = zmiana LEGAL_EFFECTIVE w src/lib/site.ts (zamówienia złożone wcześniej podlegają poprzedniej wersji).
  * - Polityka prywatności musi odpowiadać temu, co naprawdę robi kod: dostawcy z worker/ (HotPay, InPost, Resend),
@@ -13,7 +13,7 @@ export const termsOfSale = {
   summary: [
     'Sprzedawcą jest {sellerName} (działalność nierejestrowana). Kontakt: {email}.',
     'Płacisz online przez HotPay. Umowa zostaje zawarta po zaksięgowaniu płatności - potwierdzenie dostaniesz e-mailem.',
-    'Paczkę nadaję do Paczkomatu InPost w ciągu {days} od zaksięgowania płatności.',
+    'Świece wykonuję ręcznie, na zamówienie. Paczkę nadaję do Paczkomatu InPost w ciągu {days} od zaksięgowania płatności, a przy zamówieniu powyżej {from} szt. - w ciągu {bulkDays}.',
     'Jako konsument masz 14 dni na zwrot bez podawania przyczyny - także świecy w wybranym kolorze i zapachu (nie dotyczy świec z personalizacją, np. napisem).',
     'Za wady odpowiadam przez 2 lata od dostarczenia. Na reklamację odpowiem w ciągu 14 dni.',
   ],
@@ -72,7 +72,7 @@ export const termsOfSale = {
       html: `
         <ol>
           <li>Produkty są nowe, wykonywane ręcznie w małych partiach. Każdy egzemplarz może nieznacznie różnić się od zdjęcia odcieniem, fakturą czy kształtem detali - zdjęcia przedstawiają przykładowy egzemplarz. Naturalne cechy wosku sojowego i pszczelego, takie jak delikatny biały nalot (tzw. frosting lub bloom), opisane są przy produktach.</li>
-          <li>Przy części produktów Klient wybiera kolor i zapach z listy dostępnej w Sklepie. Każda świeca poza świecami z wosku pszczelego (te mają naturalny kolor i zapach wosku) jest barwiona i aromatyzowana ręcznie, dlatego kolor - każdy, w tym jego odcień i nasycenie - oraz zapach i jego intensywność zawsze będą się nieco różnić od zdjęć, nazwy koloru, opisu i innych egzemplarzy. Nie da się uzyskać dwóch identycznych świec. Takie różnice są naturalną cechą ręcznie wykonanej świecy, a nie wadą.</li>
+          <li>Przy części produktów Klient wybiera zapach z listy dostępnej w Sklepie; kolor świecy odpowiada zdjęciom produktu. Każda świeca poza świecami z wosku pszczelego (te mają naturalny kolor i zapach wosku) jest barwiona i aromatyzowana ręcznie, dlatego kolor - każdy, w tym jego odcień i nasycenie - oraz zapach i jego intensywność zawsze będą się nieco różnić od zdjęć, opisu i innych egzemplarzy. Nie da się uzyskać dwóch identycznych świec. Takie różnice są naturalną cechą ręcznie wykonanej świecy, a nie wadą.</li>
           <li>Ceny podawane są w złotych polskich i są cenami końcowymi. Sprzedawca nie jest czynnym podatnikiem VAT (zwolnienie podmiotowe - art. 113 ust. 1 ustawy o podatku od towarów i usług), więc ceny nie zawierają podatku VAT. Cena nie obejmuje kosztów dostawy, które są wskazane w koszyku i w formularzu zamówienia przed jego złożeniem.</li>
           <li>Przy obniżce ceny Sklep podaje także najniższą cenę produktu z 30 dni przed wprowadzeniem obniżki.</li>
           <li>Zasady promocji (np. „2+1”) są opisane w Sklepie przy promocji i w koszyku. Promocje nie łączą się, chyba że ich opis stanowi inaczej.</li>
@@ -110,13 +110,17 @@ export const termsOfSale = {
     },
     {
       id: 'delivery',
-      title: 'Dostawa',
-      heading: '§ 7. Dostawa',
+      title: 'Czas realizacji i dostawa',
+      heading: '§ 7. Czas realizacji i dostawa',
       html: `
         <ol>
           <li>Dostawa odbywa się na terytorium Polski, do wybranego przez Klienta Paczkomatu InPost.</li>
           <li>Koszt dostawy jest podany w koszyku, w formularzu zamówienia oraz na stronie <a href="/dostawa-i-zwroty/">Dostawa i zwroty</a>.</li>
-          <li>Sprzedawca nadaje przesyłkę w terminie do {days} od zaksięgowania płatności. Doręczenie przez InPost trwa zwykle 1-2 dni robocze od nadania. Po nadaniu InPost przesyła Klientowi SMS i e-mail z numerem przesyłki i kodem odbioru.</li>
+          <li>Świece oferowane w Sklepie są wykonywane ręcznie, na zamówienie Klienta. Nie wyłącza to prawa odstąpienia od umowy na zasadach z § 8.</li>
+          <li>Standardowy czas realizacji zamówienia wynosi do {days} od zaksięgowania płatności - w tym terminie Sprzedawca nadaje przesyłkę.</li>
+          <li>Ze względu na ręczny proces produkcji zamówienie obejmujące więcej niż {from} szt. Sprzedawca nadaje w terminie do {bulkDays} od zaksięgowania płatności. Termin ten jest podany w koszyku i w formularzu zamówienia przed jego złożeniem. Sprzedawca może poinformować Klienta e-mailem o przewidywanej dacie nadania większego zamówienia, nie późniejszej niż ten termin.</li>
+          <li>Każda świeca wykonywana jest z należytą starannością, dlatego proces produkcji nie jest przyspieszany kosztem jakości wykonania.</li>
+          <li>Doręczenie przez InPost trwa zwykle 1-2 dni robocze od nadania. Po nadaniu InPost przesyła Klientowi SMS i e-mail z numerem przesyłki i kodem odbioru.</li>
           <li>Na życzenie Klienta (opcja w formularzu zamówienia) Sprzedawca bezpłatnie pakuje produkty na prezent.</li>
           <li>Klient powinien odebrać przesyłkę w terminie wskazanym przez InPost. Zalecamy sprawdzenie paczki przy odbiorze; w razie uszkodzenia warto zrobić zdjęcia i zgłosić to Sprzedawcy. Nie jest to warunek skorzystania z uprawnień z § 9.</li>
           <li>Jeżeli przesyłka nie zostanie odebrana i wróci do Sprzedawcy, Sprzedawca skontaktuje się z Klientem w celu ustalenia ponownej wysyłki. Gdy Klient - będący konsumentem - nie ustali ponownej wysyłki, Sprzedawca może odstąpić od umowy i zwrócić Klientowi zapłaconą cenę.</li>

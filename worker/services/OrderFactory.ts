@@ -4,8 +4,8 @@
  * 1. `requestSchema` (Zod): request shape - text stripped of control characters and trimmed to limits,
  *    non-object / wrong field type → empty value (the field rule reports the error), items via a separate, strict schema.
  * 2. `parseOrderForm`: field rules - THE SAME schema as the form in the browser (src/lib/checkout.ts).
- * 3. Prices and names only from the build-time catalog - the client sends only id + qty (+ colour and scent).
- * 4. Colour and scent only from the lists in the shop settings; lines of one product are merged into one order item
+ * 3. Prices and names only from the build-time catalog - the client sends only id + qty (+ scent).
+ * 4. Scent only from the list in the shop settings; lines of one product are merged into one order item
  *    (stock is reserved per product).
  * 5. Promo code only from the Worker configuration (domain/promo.ts); an unknown code = field error, not a silent full price.
  */
@@ -42,7 +42,7 @@ export const itemsSchema = z
     z.object({
       id: z.string().check(z.minLength(1), z.maxLength(100)),
       qty: z.int().check(z.gte(1), z.lte(MAX_QTY_PER_LINE)),
-      variant: z.optional(z.object({ color: optionValue, scent: optionValue })),
+      variant: z.optional(z.object({ scent: optionValue })),
     }),
   )
   .check(
