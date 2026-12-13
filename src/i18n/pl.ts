@@ -20,7 +20,7 @@ export const brand = {
   name: 'by N. candles',
   author: 'Natalia',
   description:
-    'Ręcznie robione świece z wosku sojowego i pszczelego - róże, muszle, misie, Budda i inne małe rzeźby. Tworzy Natalia.',
+    'Ręcznie robione świece z wosku sojowego i pszczelego - róże, muszle, misie, Budda i inne małe rzeźby.',
   /** Other spellings of the name people type into Google - schema.org alternateName (site name in search results). */
   alternateNames: ['by N candles', 'byN candles', 'byncandles'],
   tagline: 'wosk sojowy i pszczeli · rękodzieło',
@@ -51,7 +51,7 @@ export const nav = {
 } as const;
 
 export const footer = {
-  intro: 'Ręcznie robione świece z wosku sojowego i pszczelego. Tworzy {author}.',
+  intro: 'Ręcznie robione świece z wosku sojowego i pszczelego.',
   shop: 'Sklep',
   info: 'Informacje',
   follow: 'Obserwuj',
@@ -112,7 +112,7 @@ export const home = {
     'by N. candles - ręcznie odlewane świece z wosku sojowego i pszczelego: róże, muszle, misie, Budda i inne małe rzeźby. Idealne na prezent.',
   heroTitle: 'Ręcznie robione świece z wosku sojowego i pszczelego',
   heroQuote:
-    '„Każda świeca powstaje ręcznie. Od roztapiania wosku, przez mieszanie zapachu, aż po ostatnie detale. Ten cały proces to coś, co pozwala mi zwolnić tempo i skupić się na «tu» i «teraz»”.',
+    'Wierzę, że w rzeczach tworzonych ręcznie kryje się coś wyjątkowego – cząstka czasu, serca i uwagi, których nie da się powielić. Dlatego każda świeca jest wyjątkowa i ma swój własny, niepowtarzalny charakter.',
   heroSignature: 'Natalia',
   featured: 'Wybrane świece',
   featuredMore: 'Cała kolekcja',
@@ -132,13 +132,13 @@ export const home = {
       title: 'Wosk sojowy',
       category: 'wosk-sojowy',
       link: 'Świece sojowe',
-      text: 'Roślinny, czysto palący się wosk, który świetnie oddaje detale formy - od żłobień muszli po płatki róż. Część świec łączę z dodatkiem wosku pszczelego dla głębszego koloru.',
+      text: 'Roślinny, czysto palący się wosk, który świetnie oddaje detale formy - od żłobień muszli po płatki róż.',
     },
     {
-      title: 'Wosk pszczeli z lokalnej pasieki',
+      title: 'Wosk pszczeli z rodzinnej pasieki',
       category: 'wosk-pszczeli',
       link: 'Świece z wosku pszczelego',
-      text: 'Świece w 100% z naturalnego wosku pszczelego, bez zbędnych dodatków - tylko piękny, miodowy kolor i charakterystyczny, delikatny zapach miodu.',
+      text: 'Świece w 100% z naturalnego wosku pszczelego, bez zbędnych dodatków - tylko naturalny kolor i charakterystyczny, delikatny zapach miodu.',
     },
   ],
   giftTitle: 'Na prezent i',
@@ -164,8 +164,6 @@ export const contact = {
   customTitle: 'Zamówienia indywidualne',
   customText:
     'Wybrany kolor, zapach, forma albo zestaw kilku świec w prezentowym pudełku - napisz, czego szukasz i na kiedy. Dobrze, jeśli podasz też budżet; wtedy od razu zaproponuję konkretne rozwiązanie.',
-  sellerTitle: 'Dane sprzedawcy',
-  sellerUnregistered: 'Działalność nierejestrowana',
   returnsBefore: 'Zwroty i reklamacje: ',
   returnsLink: 'jak to zrobić',
 } as const;
@@ -189,14 +187,11 @@ export const delivery = {
   transit: 'Doręczenie',
   transitValue: 'zwykle 1-2 dni robocze od nadania',
   tracking: 'Po nadaniu paczki InPost wyśle Ci SMS i e-mail z numerem przesyłki i kodem odbioru.',
-  packingTitle: 'Pakowanie',
-  packingText:
-    'Każda świeca jest zabezpieczona przed transportem. Na życzenie bezpłatnie pakuję ją na prezent - w różowe pudełko z okienkiem lub w celofan ze sznurkiem. Wystarczy zaznaczyć tę opcję w zamówieniu.',
   returnTitle: 'Zwrot w 14 dni',
   returnLead: 'Kupując jako konsument, możesz odstąpić od umowy bez podawania przyczyny w ciągu 14 dni od odebrania paczki.',
   returnSteps: [
     { title: 'Daj znać', text: 'Napisz na {email} - podaj numer zamówienia i co zwracasz. Możesz skorzystać z gotowego formularza, ale nie musisz.' },
-    { title: 'Odeślij świecę', text: 'W ciągu 14 dni od wiadomości wyślij ją na adres: {address}. Zapakuj starannie - wosk jest delikatny. Nie wysyłaj za pobraniem.' },
+    { title: 'Odeślij świecę', text: 'W ciągu 14 dni od wiadomości wyślij ją na adres podany w regulaminie (§ 8). Zapakuj starannie - wosk jest delikatny. Nie wysyłaj za pobraniem.' },
     { title: 'Odbierz pieniądze', text: 'Zwrócę cenę produktu i koszt dostawy do Ciebie w ciągu 14 dni od Twojej wiadomości, tą samą metodą płatności. Mogę wstrzymać zwrot do otrzymania paczki lub dowodu jej nadania.' },
   ],
   returnForm: 'Wzór formularza odstąpienia',
@@ -205,10 +200,13 @@ export const delivery = {
     'Wybrany zapach nie wpływa na zwrot - możesz zwrócić każdą świecę. Wyjątek: świece z personalizacją (np. napisem) wykonane na indywidualne zamówienie - w ich przypadku prawo odstąpienia od umowy nie przysługuje.',
   complaintTitle: 'Reklamacje',
   complaintText: [
-    'Odpowiadam za niezgodność świecy z umową przez 2 lata od jej dostarczenia. Jeśli paczka dotrze uszkodzona albo świeca ma wadę, napisz na {email} - najlepiej z numerem zamówienia i zdjęciem.',
-    'Odpowiem w ciągu 14 dni. Zaproponuję wymianę na inny egzemplarz albo zwrot pieniędzy; koszty odesłania reklamowanej świecy pokrywam ja.',
+    'Każda świeca powstaje ręcznie, dlatego poszczególne egzemplarze mogą nieznacznie różnić się od siebie odcieniem, fakturą czy detalami wykonania.',
+    'Jeśli otrzymany produkt jest uszkodzony lub niezgodny z opisem albo zamówieniem, możesz złożyć reklamację.',
+    'Napisz na {email}, opisując problem i dołączając zdjęcie produktu oraz numer zamówienia.',
+    'Reklamacje rozpatruję w terminie 14 dni. W przypadku uznania reklamacji produkt zostanie doprowadzony do zgodności z umową zgodnie z obowiązującymi przepisami.',
+    'Koszty związane z reklamacją ponoszę ja.',
+    'Naturalne cechy wosku, takie jak delikatny frosting, nieznaczne różnice kolorystyczne czy ślady procesu ręcznego odlewania, nie stanowią same w sobie wady produktu.',
   ],
-  complaintHandmade: 'Każda świeca jest odlewana ręcznie, więc drobne różnice odcienia, faktury czy delikatny biały nalot na wosku (tzw. frosting) to jej naturalne cechy, a nie wady.',
   complaintBefore: 'Pełne zasady znajdziesz w ',
   complaintLink: 'regulaminie',
   question: 'Masz pytanie? Napisz',
@@ -250,8 +248,8 @@ export const shop = {
   emptyText: 'Do tego czasu możesz zamówić je przez wiadomość na Instagramie - odpiszę i pomogę wybrać.',
   /** Last paragraph of the soy candle category descriptions; {link} = link to the ready-made blends category. */
   blendsNote:
-    'Nie możesz zdecydować się na konkretny zapach? Zajrzyj do zakładki {link}. Znajdziesz tam świece stworzone z wyjątkowych połączeń olejków zapachowych, które razem tworzą harmonijne i niepowtarzalne aromaty. Może właśnie tam czeka na Ciebie Twój ulubiony zapach 🩷',
-  blendsNoteLink: 'GOTOWE KOMPOZYCJE',
+    'Nie możesz wybrać zapachu? Zajrzyj do {link} - to świece o harmonijnych, niepowtarzalnych połączeniach zapachów.',
+  blendsNoteLink: 'Gotowych kompozycji',
 } as const;
 
 /** Scent chosen by the customer (product page, cart, order, emails); the "unique" note also covers the colour. */
@@ -296,12 +294,9 @@ export const product = {
   },
   grams: '{n} g',
   burnHours: 'ok. {n} h',
-  careTitle: 'Pielęgnacja i palenie',
-  care: [
-    'Przed każdym zapaleniem przytnij knot do ok. 5 mm. Pal świecę na stabilnej, niepalnej podstawce, z dala od przeciągów.',
-    'Świece-rzeźby zmieniają kształt podczas palenia - jeśli chcesz zachować formę, traktuj je jako dekorację.',
-  ],
-  safetyTitle: 'Bezpieczeństwo i producent',
+  /** Under the description of every decorative candle (category „Świece dekoracyjne” and its subcategories). */
+  sculptureNote: 'Świece-rzeźby zmieniają kształt podczas palenia - jeśli chcesz zachować formę, traktuj je jako dekorację.',
+  safetyTitle: 'Bezpieczeństwo',
   /** Ostrzeżenia dla każdej świecy (wg PN-EN 15494). Ostrzeżenia CLP z karty zapachu - w polu produktu „bezpieczenstwo”. */
   safety: [
     'Nigdy nie pozostawiaj palącej się świecy bez nadzoru.',
@@ -309,7 +304,6 @@ export const product = {
     'Nie pal świecy na ani w pobliżu przedmiotów łatwopalnych. Ustaw ją na stabilnej, niepalnej podstawce, z dala od przeciągów; zachowaj co najmniej 10 cm odstępu między palącymi się świecami.',
     'Nie gaś świecy wodą - użyj gasidła lub zdmuchnij płomień, przytrzymując dłoń za knotem.',
   ],
-  producer: 'Producent: {name}',
   deliveryTitle: 'Dostawa i zwroty',
   delivery: 'Wysyłka do Paczkomatu InPost{price}.',
   deliveryFree: ' Darmowa dostawa od {price}.',
@@ -654,7 +648,7 @@ export const cms = {
     seasonalUntilHint: 'Po tym dniu wystrój znika sam, nawet bez zmian w panelu. Puste = do wyłączenia ręcznie.',
     seasonalLastOrder: 'Ostatni dzień zamówień przed Wigilią',
     seasonalLastOrderHint: 'Pasek pokaże „Zamów do …, a paczka zdąży przed Wigilią”. Po tej dacie albo gdy puste - same życzenia.',
-    seller: 'Sprzedawca (regulamin, polityka prywatności, strona kontaktu)',
+    seller: 'Sprzedawca (regulamin; imię i nazwisko także w polityce prywatności)',
     sellerName: 'Imię i nazwisko',
     sellerAddress: 'Adres (ulica, kod, miejscowość)',
     manufacturer: 'Dane producenta (GPSR - wyświetlane przy produktach)',

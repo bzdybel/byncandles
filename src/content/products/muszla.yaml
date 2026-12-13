@@ -1,13 +1,15 @@
-name: "Muszla"
+name: "Muszle"
 status: available
 category: wosk-sojowy
-price: 50
+price: 60
 stock: 5
-shortDescription: "Biała świeca w kształcie muszli przegrzebka o głębokim zapachu czekolady. Z wosku sojowego z dodatkiem wosku pszczelego."
+shortDescription: "Zestaw dwóch białych świec w kształcie muszli przegrzebka, większej i mniejszej. Z wosku sojowego z dodatkiem wosku pszczelego."
 description: |-
-  Kształt muszli nadaje świecy wyjątkowy wygląd - prosty, ale przyciągający uwagę. Z kolei jej głęboki aromat czekolady wypełnia wnętrze przyjemnym, zmysłowym ciepłem. To zapach, który otula przestrzeń i tworzy atmosferę relaksu oraz komfortu.
+  Zestaw dwóch świec w kształcie muszli - większej i mniejszej. Kształt muszli nadaje im wyjątkowy wygląd - prosty, ale przyciągający uwagę. Razem tworzą nadmorską dekorację, która ożywi każde wnętrze.
 
-  Ręcznie wykonana z naturalnego wosku sojowego z dodatkiem wosku pszczelego, tworzona z dbałością o każdy detal.
+  Większa muszla: wysokość ok. 7 cm, szerokość ok. 9 cm. Mniejsza: wysokość ok. 4,5 cm, szerokość ok. 6 cm.
+
+  Ręcznie wykonane z naturalnego wosku sojowego z dodatkiem wosku pszczelego, tworzone z dbałością o każdy detal.
 images:
   - image: ../../assets/products/muszle.webp
     alt: "Dwie białe świece w kształcie muszli przegrzebka, mniejsza i większa, na jasnym tle"
@@ -15,3 +17,4 @@ images:
     alt: "Dwie białe świece-muszle na drewnianym blacie obok białego ryflowanego wazonu"
 details:
   wax: soyBeeswax
+  dimensions: "Większa: wys. ok. 7 cm, szer. ok. 9 cm; mniejsza: wys. ok. 4,5 cm, szer. ok. 6 cm"

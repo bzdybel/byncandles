@@ -2,9 +2,9 @@ name: "Renifer - słodka pomarańcza"
 status: available
 fixedOptions: true
 category: gotowe-kompozycje
+price: 25
 extraCategories:
   - kolekcja-swiateczna
-# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
 stock: 5
 shortDescription: "Świeca sojowa w kształcie uroczego renifera o słodkim zapachu pomarańczy. Świąteczna dekoracja i drobny upominek dla bliskiej osoby."
 description: |-

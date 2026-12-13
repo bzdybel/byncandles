@@ -1,0 +1,16 @@
+name: "Double Buldożek z wosku pszczelego"
+status: available
+category: wosk-pszczeli
+price: 50
+stock: 5
+shortDescription: "Dwa buldożki francuskie, jeden na drugim, ręcznie wykonane z naturalnego wosku pszczelego z rodzinnej pasieki. Bez barwników, z ciepłym zapachem miodu."
+description: |-
+  Małe łapki, wielkie serduszka i miłość na dwa pyszczki. Dwa buldożki francuskie ułożone jeden na drugim - prezent dla każdego, kto kocha psy.
+
+  Wykonane ręcznie z naturalnego wosku pszczelego pochodzącego z rodzinnej pasieki. Bez barwników i zbędnych dodatków - zachowuje naturalny miodowy kolor i ciepły, delikatnie słodki aromat miodu.
+images:
+  - image: ../../assets/products/buldozki-wosk-pszczeli.webp
+    alt: "Miodowa świeca z wosku pszczelego w kształcie dwóch buldogów francuskich, jeden opiera łapę na głowie drugiego, na drewnianej podstawce"
+details:
+  wax: beeswax
+  dimensions: "Wysokość ok. 9 cm, szerokość ok. 4 cm"

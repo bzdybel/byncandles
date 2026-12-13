@@ -12,7 +12,7 @@ import { settings } from '../lib/shop';
 import { SITE_URL } from '../lib/site';
 
 const { seller, email = '' } = await settings();
-const vars = { brand: brand.name, host: new URL(SITE_URL).host, sellerName: seller.name, sellerAddress: seller.address, email };
+const vars = { brand: brand.name, host: new URL(SITE_URL).host, sellerName: seller.name, email };
 const toc = doc.sections.map(({ id, title }) => ({ id, title }));
 const summary = doc.summary.map((line) => fill(line, vars));
 ---

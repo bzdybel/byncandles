@@ -1,17 +1,16 @@
-name: "Buldog z wosku pszczelego"
+name: "Medytujący buldog"
 status: available
 category: wosk-pszczeli
-# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
+price: 50
 stock: 5
-shortDescription: "Medytujący buldog francuski w 100% z naturalnego wosku pszczelego z lokalnej pasieki. Miodowy kolor i delikatny zapach miodu."
+shortDescription: "Uroczy buldog w medytacyjnej pozie, ręcznie wykonany z naturalnego wosku pszczelego z rodzinnej pasieki. Bez barwników, z ciepłym zapachem miodu."
 description: |-
-  Buldog francuski w pozie medytacji - z poczuciem humoru, ale w pełni zen. Świeca powstała w 100% z naturalnego wosku pszczelego, pozyskiwanego prosto z lokalnej pasieki.
+  Uroczy buldog w wyjątkowej, medytacyjnej pozie, wykonany ręcznie z naturalnego wosku pszczelego pochodzącego z rodzinnej pasieki.
 
-  Bez zbędnych dodatków - tylko naturalny wosk, piękny kolor i charakterystyczny, delikatny, miodowy zapach.
+  Bez barwników i zbędnych dodatków. Zachowuje naturalny, ciepły, delikatnie słodki aromat miodu, charakterystyczny dla czystego wosku pszczelego.
 images:
-  - image: ../../assets/products/buldog-wosk-pszczeli.webp
-    alt: "Miodowa świeca z wosku pszczelego w kształcie buldoga francuskiego siedzącego po turecku jak w medytacji"
-  - image: ../../assets/products/budda-buldog-wosk-pszczeli.webp
-    alt: "Miodowa świeca z wosku pszczelego w kształcie buldoga francuskiego w pozie medytacji, obok świecy-Buddy, na tle wachlarza"
+  - image: ../../assets/products/buldog-wosk-pszczeli-taca.webp
+    alt: "Miodowa świeca z wosku pszczelego w kształcie buldoga francuskiego siedzącego po turecku jak w medytacji, na drewnianej tacy na tle jasnej ściany z listwami"
 details:
   wax: beeswax
+  dimensions: "Wysokość ok. 8,5 cm, szerokość ok. 6,5 cm"

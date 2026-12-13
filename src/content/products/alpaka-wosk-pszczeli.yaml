@@ -1,0 +1,16 @@
+name: "Alpaka z wosku pszczelego"
+status: available
+category: wosk-pszczeli
+price: 30
+stock: 5
+shortDescription: "Urocza alpaka ręcznie wykonana z naturalnego wosku pszczelego z rodzinnej pasieki. Bez barwników, z delikatnie słodkim, miodowym aromatem."
+description: |-
+  Urocza alpaka wykonana z naturalnego wosku pszczelego pochodzącego z rodzinnej pasieki. Bez barwników i zbędnych dodatków. Zachowuje charakterystyczny, delikatnie słodki, miodowy aromat naturalnego wosku.
+
+  Mały, wyjątkowy dodatek, który wprowadzi do wnętrza odrobinę ciepła i uroku.
+images:
+  - image: ../../assets/products/alpaka-wosk-pszczeli.webp
+    alt: "Jasnomiodowa świeca z wosku pszczelego w kształcie alpaki z fakturowanym runem, na kamiennej podstawce obok wazonu z suszonymi kwiatami"
+details:
+  wax: beeswax
+  dimensions: "Wysokość ok. 7 cm, szerokość ok. 3 cm"

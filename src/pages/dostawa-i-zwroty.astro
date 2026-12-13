@@ -7,7 +7,6 @@ import { fulfillmentTimes, settings } from '../lib/shop';
 
 const shopSettings = await settings();
 const email = shopSettings.email ?? '';
-const address = `${shopSettings.seller.name}, ${shopSettings.seller.address}`;
 const rows = [
   [d.locker, shopSettings.shippingLocker ? formatPln(shopSettings.shippingLocker) : d.free],
   ...(shopSettings.shippingCourier !== undefined ? [[d.courier, formatPln(shopSettings.shippingCourier)]] : []),
@@ -26,16 +25,13 @@ const rows = [
     <dl class="table">{rows.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
     <p>{d.tracking}</p>
 
-    <h2>{d.packingTitle}</h2>
-    <p>{d.packingText}</p>
-
     <h2 id="zwroty">{d.returnTitle}</h2>
     <p>{d.returnLead}</p>
     <ol class="steps">
       {d.returnSteps.map((s) => (
         <li>
           <strong>{s.title}</strong>
-          <span>{fill(s.text, { email, address })}</span>
+          <span>{fill(s.text, { email })}</span>
         </li>
       ))}
     </ol>
@@ -45,7 +41,6 @@ const rows = [
 
     <h2 id="reklamacje">{d.complaintTitle}</h2>
     {d.complaintText.map((t) => <p>{fill(t, { email })}</p>)}
-    <p class="t-small t-muted">{d.complaintHandmade}</p>
     <p>{d.complaintBefore}<a href="/regulamin/#complaints">{d.complaintLink}</a>.</p>
     <p><a class="link-arrow" href="/kontakt/"><span>{d.question}</span></a></p>
   </article>

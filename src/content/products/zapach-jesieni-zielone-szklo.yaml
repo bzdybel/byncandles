@@ -1,7 +1,8 @@
 name: "Zapach Jesieni - zielone szkło"
 status: available
+fixedOptions: true
 category: swiece-zapachowe-w-szkle
-# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
+price: 60
 stock: 5
 shortDescription: "Świeca sojowa w zielonym ryflowanym szkle z pokrywką, z suszoną pomarańczą, cynamonem i goździkami. Korzenny, ciepły zapach jesieni."
 description: |-
@@ -11,6 +12,8 @@ description: |-
 images:
   - image: ../../assets/products/zapach-jesieni-zielone-szklo.webp
     alt: "Świeca sojowa w zielonym, ryflowanym szklanym pojemniku z uchyloną pokrywką, z suszoną pomarańczą, cynamonem i goździkami"
+scent:
+  name: "Korzenne przyprawy, domowe ciasto i pomarańcza"
 details:
   wax: soy
   container: "Ryflowane szkło zielone z pokrywką"

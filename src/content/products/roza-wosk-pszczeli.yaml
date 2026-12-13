@@ -1,0 +1,16 @@
+name: "Róża z wosku pszczelego"
+status: available
+category: wosk-pszczeli
+price: 40
+stock: 5
+shortDescription: "Delikatna róża ręcznie wykonana z naturalnego wosku pszczelego z rodzinnej pasieki. Z subtelnie słodkim, miodowym aromatem."
+description: |-
+  Ponadczasowy symbol piękna zamknięty w formie delikatnej róży. Ręcznie wykonana z naturalnego wosku pszczelego pochodzącego z rodzinnej pasieki.
+
+  Zachwyca naturalnym, subtelnie słodkim, miodowym aromatem charakterystycznym dla czystego wosku pszczelego.
+images:
+  - image: ../../assets/products/roza-wosk-pszczeli.webp
+    alt: "Miodowa świeca z wosku pszczelego w kształcie pąka róży z wyraźnie odwzorowanymi płatkami, na jasnym tle"
+details:
+  wax: beeswax
+  dimensions: "Wysokość ok. 7 cm, szerokość ok. 3,5 cm"

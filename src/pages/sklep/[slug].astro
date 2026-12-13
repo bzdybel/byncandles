@@ -13,7 +13,7 @@ import { fill } from '../../lib/i18n';
 import { SHARE, THUMB } from '../../lib/media';
 import { formatPln, toMinor } from '../../lib/money';
 import { productJsonLd } from '../../lib/schema';
-import { currentPrice, inCategory, isInStock, publicProducts, allCategories, categoryUrl, productTitle, productUrl, settings, variantOptions } from '../../lib/shop';
+import { DECORATIVE_CATEGORY, currentPrice, inCategory, isInStock, publicProducts, allCategories, categoryUrl, productTitle, productUrl, settings, variantOptions } from '../../lib/shop';
 import { SITE_URL } from '../../lib/site';
 
 export const getStaticPaths = (async () => {
@@ -34,12 +34,13 @@ const p = product.data;
 const category = p.category ? await getEntry(p.category) : undefined;
 const parentCategory = category?.data.parent ? await getEntry(category.data.parent) : undefined;
 const shopSettings = await settings();
-const { shippingLocker, freeShippingFrom, manufacturer } = shopSettings;
+const { shippingLocker, freeShippingFrom } = shopSettings;
 const canBuy = isInStock(p);
 const options = await variantOptions();
 // Scent choice - read by the cart when adding (CartDrawer.astro → onAdd, matched by data-for).
 const choices = canBuy && options.products.includes(product.id) ? ([['scent', variants.scent, options.scents]] as const) : [];
 const paras = (text?: string) => text?.split(/\n{2,}/) ?? [];
+const isDecorative = [category?.id, parentCategory?.id].includes(DECORATIVE_CATEGORY);
 
 const shippingSummary = [
   `${t.shippingLocker}${shippingLocker ? ` ${formatPln(shippingLocker)}` : ''}`,
@@ -129,22 +130,19 @@ const crumbs = [
         {/* Stock in the panel = units listed in total; only /catalog.json (Worker + D1) knows what is left after sales. */}
         {canBuy && <p class="note center" data-low-stock={t.lowStock} hidden></p>}
 
-        {p.description && <div class="desc">{paras(p.description).map((para) => <p>{para}</p>)}</div>}
+        {(p.description || isDecorative) && (
+          <div class="desc">
+            {paras(p.description).map((para) => <p>{para}</p>)}
+            {isDecorative && <p>{t.sculptureNote}</p>}
+          </div>
+        )}
 
         {specs.length > 0 && <dl class="specs">{specs.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
 
         <div class="accs">
-          <Accordion title={t.careTitle}>{t.care.map((c) => <p>{c}</p>)}</Accordion>
           <Accordion title={t.safetyTitle}>
             {p.safety?.split('\n').map((l) => <p>{l}</p>)}
             {t.safety.map((l) => <p>{l}</p>)}
-            {manufacturer?.name && (
-              <p>
-                {fill(t.producer, { name: manufacturer.name })}
-                {manufacturer.address && <><br />{manufacturer.address}</>}
-                {manufacturer.contact && <><br />{manufacturer.contact}</>}
-              </p>
-            )}
           </Accordion>
           <Accordion title={t.deliveryTitle}>
             <p>
