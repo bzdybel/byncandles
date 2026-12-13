@@ -1,0 +1,21 @@
+name: "Kurka - czekolada z wanilią"
+status: available
+fixedOptions: true
+category: gotowe-kompozycje
+price: 30
+stock: 5
+shortDescription: "Kurka w odcieniu jasnego kaszmiru o słodkim zapachu czekolady z nutą wanilii. Nietuzinkowy dodatek do wnętrza lub drobny upominek."
+description: |-
+  Urocza kurka w wyjątkowym, subtelnym odcieniu jasnego kaszmiru - połączeniu delikatnej szarości z nutą beżu.
+
+  Wykonana z wosku sojowego, o przyjemnym zapachu czekolady z nutą wanilii. Słodka, otulająca kompozycja, która wprowadza do wnętrza ciepłą i przytulną atmosferę.
+
+  Piękny, nietuzinkowy dodatek do wnętrza lub pomysł na drobny upominek.
+images:
+  - image: ../../assets/products/kurka-kaszmir.webp
+    alt: "Świeca w kształcie kurki w kolorze jasnego kaszmiru na falistym ceramicznym talerzyku, w tle wazon z suszonymi kwiatami"
+scent:
+  name: "Czekolada z nutą wanilii"
+details:
+  wax: soy
+  dimensions: "Wysokość ok. 6 cm, szerokość ok. 5,5 cm"

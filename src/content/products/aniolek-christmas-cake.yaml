@@ -1,10 +1,11 @@
 name: "Aniołek - Christmas Cake"
 status: available
+featured: true
 fixedOptions: true
 category: gotowe-kompozycje
+price: 25
 extraCategories:
   - kolekcja-swiateczna
-# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
 stock: 5
 shortDescription: "Świeca w kształcie aniołka o zapachu Christmas Cake. Ozdoba na cały rok i upominek dla gości na komunię, chrzest i inne uroczystości."
 description: |-

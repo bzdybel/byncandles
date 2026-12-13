@@ -1,7 +1,7 @@
 name: "Krówka Highland"
 status: hidden
 category: wosk-sojowy
-# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
+price: 49
 stock: 5
 shortDescription: "Mała świeca w kształcie kudłatej szkockiej krówki Highland. Ręcznie odlewana, w pudrowym różu, bieli, brązie lub szarości."
 description: |-

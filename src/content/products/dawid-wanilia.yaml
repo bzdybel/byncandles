@@ -1,0 +1,19 @@
+name: "Dawid - wanilia"
+status: available
+fixedOptions: true
+category: gotowe-kompozycje
+price: 45
+stock: 5
+shortDescription: "Świeca inspirowana Dawidem Michała Anioła, o słodkim zapachu wanilii. Oryginalna dekoracja, która łączy sztukę z przytulnym charakterem wnętrza."
+description: |-
+  Świeca inspirowana słynnym przedstawieniem Dawida autorstwa Michała Anioła. Otulona delikatnym, słodkim aromatem wanilii.
+
+  Oryginalna dekoracja, która łączy sztukę z przytulnym charakterem wnętrza.
+images:
+  - image: ../../assets/products/dawid.webp
+    alt: "Biała świeca w kształcie popiersia Dawida Michała Anioła na szklanym stoliku, obok białego dyfuzora z patyczkami"
+scent:
+  name: "Wanilia"
+details:
+  wax: soyBeeswax
+  dimensions: "Wysokość ok. 9 cm, szerokość ok. 5 cm"

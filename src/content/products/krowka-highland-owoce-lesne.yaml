@@ -2,7 +2,7 @@ name: "Szkocka krówka - owoce leśne"
 status: available
 fixedOptions: true
 category: gotowe-kompozycje
-# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
+price: 49
 stock: 5
 shortDescription: "Świeca w kształcie szkockiej krówki Highland o słodkim zapachu owoców leśnych. Oryginalna, ręcznie wykonana ozdoba do wnętrza."
 description: |-

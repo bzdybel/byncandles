@@ -1,10 +1,11 @@
 name: "Choinka mini - pomarańcza z przyprawami"
 status: available
+featured: true
 fixedOptions: true
 category: gotowe-kompozycje
+price: 20
 extraCategories:
   - kolekcja-swiateczna
-# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
 stock: 5
 shortDescription: "Niewielka świeca w kształcie choinki o zapachu słodkiej pomarańczy z korzennymi przyprawami. Ciepły, świąteczny klimat we wnętrzu."
 description: |-

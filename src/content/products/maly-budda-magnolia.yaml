@@ -1,0 +1,19 @@
+name: "Mały Budda - magnolia"
+status: available
+fixedOptions: true
+category: gotowe-kompozycje
+price: 20
+stock: 5
+shortDescription: "Mała różowa świeca w kształcie Buddy o subtelnym, kwiatowym zapachu magnolii. Symbol spokoju i harmonii."
+description: |-
+  Symbol spokoju i harmonii zamknięty w formie delikatnej, różowej świecy.
+
+  Subtelny kwiatowy aromat magnolii dopełnia całości, tworząc wyjątkowe połączenie formy i zapachu.
+images:
+  - image: ../../assets/products/maly-budda-rozowy.webp
+    alt: "Różowa świeca w kształcie małego Buddy siedzącego ze złożonymi dłońmi, na białym tle"
+scent:
+  name: "Magnolia"
+details:
+  wax: soy
+  dimensions: "Wysokość ok. 6 cm, szerokość podstawy ok. 3 cm"

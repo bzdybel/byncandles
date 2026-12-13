@@ -1,17 +1,16 @@
-name: "Budda z wosku pszczelego"
+name: "Big Budda"
 status: available
 category: wosk-pszczeli
-# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
+price: 60
 stock: 5
-shortDescription: "Świeca w kształcie medytującego Buddy w 100% z naturalnego wosku pszczelego z lokalnej pasieki. Miodowy kolor i delikatny zapach."
+shortDescription: "Ręcznie wykonana świeca w kształcie Buddy z naturalnego wosku pszczelego z rodzinnej pasieki. Bez barwników, z ciepłym, miodowym zapachem."
 description: |-
-  Ta świeca powstała w 100% z naturalnego wosku pszczelego, pozyskiwanego prosto z lokalnej pasieki. Bez zbędnych dodatków - tylko naturalny wosk, piękny kolor i charakterystyczny, delikatny, miodowy zapach.
+  Ręcznie wykonana świeca w kształcie Buddy z naturalnego wosku pszczelego pochodzącego z rodzinnej pasieki. Bez barwników i zbędnych dodatków.
 
-  Spokój zamknięty w formie - dla wnętrz, w których liczy się równowaga i harmonia.
+  Zachwyca ciepłym, miodowym zapachem charakterystycznym dla czystego wosku pszczelego.
 images:
-  - image: ../../assets/products/budda-wosk-pszczeli.webp
-    alt: "Miodowa świeca z wosku pszczelego w kształcie siedzącego Buddy na tle wachlarza z kaligrafią"
-  - image: ../../assets/products/budda-buldog-wosk-pszczeli.webp
-    alt: "Miodowe świece z wosku pszczelego - siedzący Budda i buldog francuski w pozie medytacji - na tle wachlarza z kaligrafią"
+  - image: ../../assets/products/budda-wosk-pszczeli-taca.webp
+    alt: "Miodowa świeca Big Budda z wosku pszczelego na drewnianej tacy, na tle jasnej ściany z listwami"
 details:
   wax: beeswax
+  dimensions: "Wysokość ok. 12 cm, szerokość ok. 6,5 cm (w najszerszym miejscu)"

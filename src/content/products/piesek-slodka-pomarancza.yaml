@@ -2,7 +2,7 @@ name: "Piesek - słodka pomarańcza"
 status: available
 fixedOptions: true
 category: gotowe-kompozycje
-# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
+price: 35
 stock: 5
 shortDescription: "Świeca sojowa w kształcie uroczego pieska o słodkim zapachu pomarańczy. Oryginalna dekoracja i drobny prezent dla miłośnika czworonogów."
 description: |-
