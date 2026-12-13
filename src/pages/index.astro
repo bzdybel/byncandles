@@ -23,6 +23,8 @@ const works = (['inGlass', 'highlandCows', 'shells', 'bulldog'] as const).map((k
 const processImages = [IMG.processWick, IMG.processScent, IMG.processPouring];
 // The "How the candles are made" section is temporarily hidden - set to true to bring it back.
 const showProcess = false;
+// "Na prezent i na zamówienie" section - hidden for now; set to true to bring it back.
+const showGift = false;
 
 // Share image (Facebook, Messenger, WhatsApp) - the hero photo
 const ogImage = new URL((await getImage({ src: IMG.roses.src, ...SHARE })).src, SITE_URL).href;
@@ -116,6 +118,7 @@ const ogImage = new URL((await getImage({ src: IMG.roses.src, ...SHARE })).src, 
   </section>
 
   <!-- 4. Gifts and custom orders -->
+  {showGift && (
   <section id="gift" class="container section split" aria-labelledby="gift-title" data-reveal>
     <div data-reveal-item>
       <h2 id="gift-title">{home.giftTitle} <em>{home.giftTitleEm}</em></h2>
@@ -129,6 +132,7 @@ const ogImage = new URL((await getImage({ src: IMG.roses.src, ...SHARE })).src, 
       <Img {...IMG.giftGreenGlass} widths={[480, 640, 810]} sizes="(min-width: 56rem) 46vw, 92vw" />
     </div>
   </section>
+  )}
 </Base>
 
 <style>

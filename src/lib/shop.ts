@@ -46,6 +46,8 @@ export const categoryUrl = (c: Category) => `/sklep/kategoria/${c.id}/`;
 
 /** Ready-made scent blends - linked from the note at the top of the soy candle categories. */
 export const BLENDS_CATEGORY = 'gotowe-kompozycje';
+/** Decorative candles (and its subcategories) - their product pages get the "sculptures melt" note. */
+export const DECORATIVE_CATEGORY = 'swiece-dekoracyjne';
 /** Category selected on /sklep/ - the shop opens on it instead of every product at once. */
 export const DEFAULT_CATEGORY = 'wosk-sojowy';
 

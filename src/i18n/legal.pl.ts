@@ -242,8 +242,8 @@ export const privacyPolicy = {
       title: 'Administrator danych',
       heading: '1. Administrator danych',
       html: `
-        <p>Administratorem Twoich danych osobowych jest <strong>{sellerName}</strong>, adres: {sellerAddress}, prowadząca działalność nierejestrowaną - sklep {brand} działający pod adresem {host} (dalej: „Administrator”).</p>
-        <p>We wszystkich sprawach dotyczących danych osobowych możesz pisać na adres <a href="mailto:{email}">{email}</a> lub pocztą na adres podany wyżej. Administrator nie wyznaczył inspektora ochrony danych.</p>
+        <p>Administratorem Twoich danych osobowych jest <strong>{sellerName}</strong>, prowadząca działalność nierejestrowaną - sklep {brand} działający pod adresem {host} (dalej: „Administrator”).</p>
+        <p>We wszystkich sprawach dotyczących danych osobowych możesz pisać na adres <a href="mailto:{email}">{email}</a> lub pocztą na adres podany w <a href="/regulamin/">regulaminie</a>. Administrator nie wyznaczył inspektora ochrony danych.</p>
       `,
     },
     {

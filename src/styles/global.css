@@ -158,10 +158,10 @@ a:hover { color: var(--c-accent); }
   text-decoration: none; cursor: pointer;
   transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
 }
-.btn:hover { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-on-accent); }
+.btn:hover { background: var(--c-text); border-color: var(--c-text); color: var(--c-on-ink); } /* hover: a deeper espresso, not cinnamon */
 .btn:active { transform: scale(0.98); }
 .btn--ghost { background: transparent; border-color: var(--c-ink); color: var(--c-text); }
-.btn--ghost:hover { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-on-accent); }
+.btn--ghost:hover { background: var(--c-ink); border-color: var(--c-ink); color: var(--c-on-ink); }
 .btn--block { width: 100%; }
 .btn--lg { min-height: 52px; }
 .btn:disabled, .btn[aria-disabled='true'] { background: var(--c-border); border-color: var(--c-border); color: var(--c-text-muted); cursor: not-allowed; transform: none; }

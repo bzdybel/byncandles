@@ -12,7 +12,6 @@ const { lastOrder } = Astro.props as { lastOrder?: string };
 <header class="site-header">
   <div class="topbar">
     <span class="snow" aria-hidden="true"></span>
-    <Seasonal part="lights" />
     <div class="container bar">
       <nav aria-label={nav.label}>
         <ul>
@@ -64,8 +63,7 @@ const { lastOrder } = Astro.props as { lastOrder?: string };
   .brandbar { display: flex; justify-content: center; padding-block: var(--sp-4) var(--sp-3); border-bottom: 1px solid var(--c-border); }
   .home { position: relative; text-decoration: none; display: inline-flex; min-height: var(--tap); align-items: center; }
 
-  /* Christmas (html.xmas, Seasonal.astro): more room for the lights, snow on the top bar. */
-  :global(html.xmas) .brandbar { padding-top: calc(var(--sp-4) + 20px); }
+  /* Christmas (html.xmas, Seasonal.astro): snow on the top bar. */
   /* Snow on the dark top bar - white flakes only read on a dark background. .snow clips a layer that is one loop
      larger (200 × 192 px = 1 × 4 tiles of 200 × 48 px) and slides it with transform, so it loops without a jump and
      without repainting the bar every frame; --xmas-clock (Base.astro) keeps it going from page to page. */
