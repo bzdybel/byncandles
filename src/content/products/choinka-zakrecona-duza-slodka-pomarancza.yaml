@@ -1,10 +1,8 @@
 name: "Choinka zakręcona duża - słodka pomarańcza"
 status: available
 fixedOptions: true
-category: gotowe-kompozycje
+category: kolekcja-swiateczna
 price: 40
-extraCategories:
-  - kolekcja-swiateczna
 stock: 5
 shortDescription: "Świeca w formie zakręconej choinki o zapachu słodkiej pomarańczy. Elegancka, ciekawa forma, która przyciąga wzrok."
 description: |-
