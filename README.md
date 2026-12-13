@@ -104,6 +104,13 @@ Logowanie przez GitHub dla Natalii (edycja bez lokalnego środowiska) - kolejny 
     InPost już go nie rozwija - gdy przestanie się wczytywać, klient wpisuje kod paczkomatu ręcznie (komunikat na stronie).
     Następca (v5) wymaga tokenu z Managera Paczek, czyli konta firmowego.
 
+## Google Analytics
+
+- Identyfikator GA4 `G-8SDECC27YN` w `src/lib/analytics.ts` (wyłączony w `astro dev`). Zmienna buildu `PUBLIC_GA_ID` go nadpisuje; `PUBLIC_GA_ID=off` wyłącza analitykę, baner i przycisk „Ustawienia cookies”.
+- `src/components/ConsentBanner.astro`: Consent Mode v2 w trybie podstawowym - `gtag.js` wczytuje się dopiero po kliknięciu „Akceptuję”;
+  wybór w `localStorage` (`consent-analytics`), zmiana przyciskiem w stopce.
+- W GA4: Administracja → Przechowywanie danych → **14 miesięcy** (tak mówi polityka prywatności); Google Signals i udostępnianie danych wyłączone.
+
 ## API zamówień (worker/)
 
 Strona zostaje statyczna; Worker obsługuje tylko `/api/*` i `/catalog.json` (`run_worker_first` w `wrangler.jsonc`).

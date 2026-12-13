@@ -5,6 +5,7 @@ import Seo from '../components/Seo.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import CartDrawer from '../components/CartDrawer.astro';
+import ConsentBanner from '../components/ConsentBanner.astro';
 import type { Props as SeoProps } from '../components/Seo.astro';
 import { common } from '../i18n/pl';
 import { settings, shopConfig } from '../lib/shop';
@@ -51,6 +52,7 @@ const xmas = seasonal.enabled && (!seasonal.until || new Date().toISOString().sl
     </main>
     <Footer />
     <CartDrawer />
+    <ConsentBanner />
     <script type="application/json" id="shop-config" set:html={JSON.stringify(config)} />
     <script>
       if (document.documentElement.classList.contains('js-reveal')) {
