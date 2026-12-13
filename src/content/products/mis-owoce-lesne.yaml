@@ -1,0 +1,19 @@
+name: "Miś - owoce leśne"
+status: available
+fixedOptions: true
+category: gotowe-kompozycje
+price: 25
+stock: 5
+shortDescription: "Świeca w kształcie misia o zapachu owoców leśnych. Dekoracja pokoju dziecięcego i upominek dla gości na baby shower czy narodziny maluszka."
+description: |-
+  Urocza świeca w kształcie misia, która będzie pięknym dodatkiem do wnętrza lub wyjątkowym pomysłem na prezent.
+
+  Idealnie sprawdzi się również jako upominek dla gości z okazji Baby Shower, na przyjęcie z okazji narodzin maluszka czy jako element dekoracji dziecięcego pokoju.
+images:
+  - image: ../../assets/products/mis-bialy.webp
+    alt: "Biała świeca w kształcie siedzącego misia na białej tacy, w tle ryflowany wazon z gipsówką"
+scent:
+  name: "Owoce leśne"
+details:
+  wax: soy
+  dimensions: "Wysokość ok. 6 cm, szerokość ok. 5 cm"
