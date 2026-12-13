@@ -1,0 +1,22 @@
+name: "Aniołek - Christmas Cake"
+# hidden until there is a photo of the angel - the image below is only a placeholder so the build passes
+status: hidden
+fixedOptions: true
+category: gotowe-kompozycje
+extraCategories:
+  - kolekcja-swiateczna
+# price: omitted = defaultPrice from src/content/settings.yaml. Add e.g. "price: 45" to override.
+stock: 5
+shortDescription: "Świeca w kształcie aniołka o zapachu Christmas Cake. Ozdoba na cały rok i upominek dla gości na komunię, chrzest i inne uroczystości."
+description: |-
+  Uroczy aniołek, który będzie piękną ozdobą wnętrza przez cały rok, a w okresie świątecznym dodatkowo podkreśli wyjątkowy klimat Bożego Narodzenia.
+
+  Może być również wyjątkowym upominkiem dla gości z okazji Pierwszej Komunii Świętej, chrztu lub innych uroczystości.
+images:
+  - image: ../../assets/site/process-pouring-wax.webp
+    alt: "Wlewanie wosku do formy podczas ręcznego odlewania świecy"
+scent:
+  name: "Christmas Cake"
+details:
+  wax: soy
+  dimensions: "Wysokość ok. 7,5 cm, szerokość ok. 6,4 cm"
