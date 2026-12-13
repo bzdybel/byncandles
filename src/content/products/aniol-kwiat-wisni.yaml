@@ -1,0 +1,19 @@
+name: "Anioł - kwiat wiśni"
+status: available
+fixedOptions: true
+category: gotowe-kompozycje
+price: 25
+stock: 5
+shortDescription: "Minimalistyczny anioł z pięknie wyprofilowanymi skrzydłami, w kaszmirowym odcieniu, otulony lekkim zapachem kwiatu wiśni."
+description: |-
+  Delikatna, minimalistyczna figurka anioła z pięknie wyprofilowanymi skrzydłami.
+
+  Subtelna forma i kaszmirowy odcień nadają jej elegancki, ponadczasowy charakter. Otulona lekkim zapachem kwiatu wiśni.
+images:
+  - image: ../../assets/products/aniol-kaszmir.webp
+    alt: "Świeca w kształcie minimalistycznego anioła ze skrzydłami, w kaszmirowym odcieniu, na trawertynowej podstawce"
+scent:
+  name: "Kwiat wiśni"
+details:
+  wax: soy
+  dimensions: "Wysokość ok. 8 cm, szerokość ok. 6,5 cm"

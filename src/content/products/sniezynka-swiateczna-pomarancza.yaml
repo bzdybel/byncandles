@@ -1,10 +1,8 @@
 name: "Śnieżynka - świąteczna pomarańcza"
 status: available
 fixedOptions: true
-category: gotowe-kompozycje
+category: kolekcja-swiateczna
 price: 20
-extraCategories:
-  - kolekcja-swiateczna
 stock: 5
 shortDescription: "Świeca sojowa w kształcie śnieżynki o świątecznym zapachu pomarańczy. Wprowadza do wnętrza ciepły, zimowy klimat."
 description: |-

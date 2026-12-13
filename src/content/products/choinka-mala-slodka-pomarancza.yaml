@@ -1,10 +1,8 @@
 name: "Mała choinka - słodka pomarańcza"
 status: available
 fixedOptions: true
-category: gotowe-kompozycje
+category: kolekcja-swiateczna
 price: 30
-extraCategories:
-  - kolekcja-swiateczna
 stock: 5
 shortDescription: "Minimalistyczna świeca w kształcie warstwowej choinki o zapachu słodkiej pomarańczy. Elegancka, delikatnie żłobiona forma."
 description: |-

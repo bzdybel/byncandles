@@ -1,0 +1,19 @@
+name: "Szkocka fioletowa krówka - nuty kwiatowe"
+status: available
+fixedOptions: true
+category: gotowe-kompozycje
+price: 49
+stock: 5
+shortDescription: "Krówka Highland w subtelnym błękitno-fioletowym odcieniu, o delikatnym, kwiatowym zapachu."
+description: |-
+  Urocza krówka Highland w subtelnym błękitno-fioletowym odcieniu.
+
+  Delikatne nuty kwiatowe nadają jej przyjemnego, subtelnego zapachu.
+images:
+  - image: ../../assets/products/krowka-highland-fioletowa.webp
+    alt: "Błękitno-fioletowa świeca w kształcie kudłatej krówki Highland na jasnym tle"
+scent:
+  name: "Nuty kwiatowe"
+details:
+  wax: soy
+  dimensions: "Wysokość ok. 8 cm, szerokość ok. 4 cm"

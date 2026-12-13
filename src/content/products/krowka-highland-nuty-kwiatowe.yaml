@@ -1,0 +1,19 @@
+name: "Szkocka krówka - nuty kwiatowe"
+status: available
+fixedOptions: true
+category: gotowe-kompozycje
+price: 49
+stock: 5
+shortDescription: "Krowa Highland w szarobeżowym, kaszmirowym odcieniu, z puszystą sierścią i delikatnymi, kwiatowymi nutami zapachu."
+description: |-
+  Urocza krowa Highland z charakterystyczną, puszystą sierścią i uroczym pyszczkiem.
+
+  Wykonana ręcznie z wosku sojowego w eleganckim odcieniu szarobeżowym, przypominającym kaszmir, o delikatnych, kwiatowych nutach zapachowych.
+images:
+  - image: ../../assets/products/krowka-highland-kaszmir.webp
+    alt: "Szarobeżowa świeca w kształcie kudłatej krówki Highland na trawertynowej podstawce, obok dzianinowego koca i gałązki eukaliptusa"
+scent:
+  name: "Nuty kwiatowe"
+details:
+  wax: soy
+  dimensions: "Wysokość ok. 8 cm, szerokość ok. 4 cm"
