@@ -92,9 +92,9 @@ const settings = defineCollection({
     bulkFulfillmentDays: z.number().int().positive().nullish().transform((v) => v ?? 7),
     /** Christmas decoration; dates as YYYY-MM-DD (Keystatic date field). */
     seasonal: z
-      .object({ enabled: z.boolean().nullish(), until: isoDay, lastOrder: isoDay })
+      .object({ enabled: z.boolean().nullish(), bar: z.boolean().nullish(), until: isoDay, lastOrder: isoDay })
       .nullish()
-      .transform((v) => ({ enabled: v?.enabled ?? false, until: v?.until || undefined, lastOrder: v?.lastOrder || undefined })),
+      .transform((v) => ({ enabled: v?.enabled ?? false, bar: v?.bar ?? true, until: v?.until || undefined, lastOrder: v?.lastOrder || undefined })),
     /**
      * Seller (unregistered business): party to the contract in the terms of sale and data controller in the privacy
      * policy. Registering a company means changing both documents.

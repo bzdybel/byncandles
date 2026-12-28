@@ -155,6 +155,7 @@ export default config({
         seasonal: fields.object(
           {
             enabled: fields.checkbox({ label: s.seasonalEnabled, description: s.seasonalEnabledHint, defaultValue: false }),
+            bar: fields.checkbox({ label: s.seasonalBar, description: s.seasonalBarHint, defaultValue: true }),
             until: fields.date({ label: s.seasonalUntil, description: s.seasonalUntilHint }),
             lastOrder: fields.date({ label: s.seasonalLastOrder, description: s.seasonalLastOrderHint }),
           },
