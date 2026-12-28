@@ -46,7 +46,7 @@ const xmas = seasonal.enabled && (!seasonal.until || new Date().toISOString().sl
   </head>
   <body>
     <a class="skip-link" href="#main">{common.skipLink}</a>
-    <Header lastOrder={xmas ? seasonal.lastOrder : undefined} />
+    <Header seasonalBar={xmas && seasonal.bar} lastOrder={xmas ? seasonal.lastOrder : undefined} />
     <main id="main">
       <slot />
     </main>

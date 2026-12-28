@@ -32,4 +32,5 @@ manufacturer:
   contact: kontakt@byncandles.pl
 seasonal:
   enabled: true
+  bar: false
   until: '2026-12-31'

@@ -6,9 +6,9 @@ import { brand, cart, common, nav } from '../i18n/pl';
 import { fill } from '../lib/i18n';
 import { NAV, SITE } from '../lib/site';
 const path = Astro.url.pathname;
-const { lastOrder } = Astro.props as { lastOrder?: string };
+const { seasonalBar, lastOrder } = Astro.props as { seasonalBar?: boolean; lastOrder?: string };
 ---
-<Seasonal part="bar" lastOrder={lastOrder} />
+{seasonalBar && <Seasonal part="bar" lastOrder={lastOrder} />}
 <header class="site-header">
   <div class="topbar">
     <span class="snow" aria-hidden="true"></span>
